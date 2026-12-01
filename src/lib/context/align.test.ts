@@ -112,6 +112,90 @@ describe("예문 mp3를 읽는 차례로 맞추기", () => {
   });
 });
 
+describe("대답말만 받아 적은 줄", () => {
+  const answers = [
+    { ja: "いいえ、医者です。", ko: "아니요, 의사예요." },
+    { ja: "はい、山田のです。", ko: "네, 야마다 것이에요." },
+  ];
+  const answerSource: CardSource = {
+    sentences: answers,
+    ordered: answers,
+    glossary: { 医者: "いしゃ", 山田: "やまだ" },
+    words: [],
+  };
+
+  it("대답으로 시작하는 다른 문장을 붙이지 않고 정해진 대답 카드로 보인다", () => {
+    const cards = buildCards(
+      [ko("아니요, 회사원이에요."), ja("いいえ?"), ja("会社員です。")],
+      answerSource,
+    );
+    expect(cards["1"].sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["いいえ", "아니요"],
+    ]);
+  });
+
+  it("はい 하나만 받아 적은 줄도 대답 카드로 보인다", () => {
+    const cards = buildCards(
+      [ko("네, 선생님 것이에요."), ja("はい。"), ja("先生のです。")],
+      answerSource,
+    );
+    expect(cards["1"].sentences.map((s) => s.ja)).toEqual(["はい"]);
+  });
+
+  it("소책자 문장이 대답말 하나뿐이면 그 문장과 맞춘다", () => {
+    const short = [
+      { ja: "山田さんですか。", ko: "야마다 씨예요?" },
+      { ja: "はい。", ko: "네." },
+    ];
+    const cards = buildCards([ja("山田さんですか"), ja("はい!")], {
+      ...answerSource,
+      sentences: short,
+      ordered: short,
+    });
+    expect(cards["1"].sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["はい。", "네."],
+    ]);
+  });
+});
+
+describe("유성음 하나만 틀린 짧은 가나 줄", () => {
+  const verbs = [
+    { ja: "走る", ko: "달리다" },
+    { ja: "貸す", ko: "빌려주다" },
+    { ja: "返す", ko: "돌려주다" },
+  ];
+  const verbSource: CardSource = {
+    sentences: verbs,
+    ordered: verbs,
+    glossary: { 走: "はし", 貸: "か", 返: "かえ" },
+    words: [],
+  };
+
+  it("앞뒤 닻 사이에 소리가 같은 문장이 있으면 뒤 닻이 아니라 그 문장으로 맞춘다", () => {
+    const cards = buildCards(
+      [ja("走る"), ja("ガス"), ko("빌려주다."), ja("ガス"), ja("返す。")],
+      verbSource,
+    );
+    expect(shown(cards, 1)).toEqual(["貸す"]);
+    expect(shown(cards, 3)).toEqual(["貸す"]);
+  });
+
+  it("소리가 같은 문장이 둘이면 고르지 않는다", () => {
+    const twins = [
+      { ja: "走る", ko: "달리다" },
+      { ja: "貸す", ko: "빌려주다" },
+      { ja: "課す", ko: "부과하다" },
+    ];
+    const cards = buildCards([ja("走る"), ja("ガス")], {
+      ...verbSource,
+      sentences: twins,
+      ordered: twins,
+      glossary: { ...verbSource.glossary, 課: "か" },
+    });
+    expect(shown(cards, 1)).toBeNull();
+  });
+});
+
 describe("한 줄에 두 번 받아 적은 말", () => {
   it("비교용 글이 같은 말 두 번이면 한 번만 남긴다", () => {
     expect(undoubled("やまだやまだ")).toBe("やまだ");

@@ -172,6 +172,19 @@ export function answerOf(
   return ko ? { ja: plain, ko } : null;
 }
 
+/**
+ * 줄이 맞장구·대답말 하나뿐인가(はい。·いいえ?·うん。·ん?). 이런 줄은 그 대답으로 시작하는
+ * 다른 소책자 문장(「いいえ、～です」)의 앞 조각과도 똑같아 보이므로, 차례 맞추기(align.ts)는
+ * 바로 뒤 줄이 그 문장의 나머지를 읽을 때만 문장을 붙이고, 아니면 정해진 대답 카드(answerOf)가 맡는다
+ */
+export function answerOnly(text: string): boolean {
+  const plain = normalizeJa(text).replace(/ー/gu, "");
+  return (
+    Object.hasOwn(ANSWER_KO, plain) ||
+    /^(?:う?うん|ん|んうん|うんうん)$/u.test(plain)
+  );
+}
+
 function plainSentence(ja: string, ko: string): CueSentence {
   return { ja, ko, ruby: [{ text: ja }] };
 }
