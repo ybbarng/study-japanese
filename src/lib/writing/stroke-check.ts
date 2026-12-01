@@ -29,6 +29,17 @@ export const STROKE_RULES = {
   shapeSamples: 32,
   /** 모양을 견주기 전에 손떨림을 누그러뜨리는 이웃 점 수(앞뒤 각각) */
   smooth: 3,
+  /**
+   * 본보기 획의 휨(시작·끝을 잇는 직선에서 가장 먼 점의 거리)이 획 크기(상자 긴 변)의
+   * 이 몫보다 작으면 사실상 곧은 획이라 휨을 보지 않는다
+   */
+  bendRel: 0.07,
+  /** 휨이 칸 한 변의 이 몫보다 작으면 손떨림과 가릴 수 없어 휨을 보지 않는다 */
+  bendAbs: 0.04,
+  /** 그은 획이 본보기와 같은 쪽으로 본보기 휨의 이 몫만큼은 굽어야 한다 */
+  bendKeep: 0.15,
+  /** 그은 획의 휨을 찾을 때 본보기 휨 자리 앞뒤로 볼 점 수(32점 기준) */
+  bendWindow: 5,
 };
 
 /** 이웃 점 평균으로 손떨림을 누그러뜨린다. 시작·끝 점은 그대로 둔다 */
@@ -78,6 +89,49 @@ const extentOf = (s: readonly Pt[]) => {
   const b = boundsOf([s]);
   return Math.max(b.w, b.h);
 };
+
+/**
+ * 획의 휨 무늬: 32점으로 다시 찍고 손떨림을 누그러뜨린 뒤, 시작·끝을 잇는 직선에서 점마다
+ * 떨어진 거리(부호는 직선의 어느 쪽인지). 시작·끝이 같은 자리면(고리) 모두 0이다.
+ */
+function bendProfile(s: readonly Pt[], rules: typeof STROKE_RULES): number[] {
+  const p = smoothed(resample(s, rules.shapeSamples), rules.smooth);
+  const a = p[0];
+  const b = p[p.length - 1];
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  if (len < 1e-6) return p.map(() => 0);
+  return p.map(
+    (q) => ((b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x)) / len,
+  );
+}
+
+/**
+ * 그은 획이 본보기 획만큼 굽었는지 본다. 본보기에서 직선과 가장 먼 점을 찾고, 그은 획의 그
+ * 자리 앞뒤에서 같은 쪽으로 굽은 정도를 본보기 휨에 대한 몫으로 준다(둘 다 자기 획 크기로
+ * 나누어 크기를 지운다). 직선으로 그으면 0, 반대쪽으로 굽히면 0보다 작다. 본보기가 사실상
+ * 곧거나 휨이 손떨림만 하면 `null`(휨을 보지 않는다).
+ */
+export function bendKept(
+  drawn: readonly Pt[],
+  target: readonly Pt[],
+  size: number,
+  rules = STROKE_RULES,
+): number | null {
+  const t = bendProfile(target, rules);
+  let k = 0;
+  for (let i = 1; i < t.length; i++) if (Math.abs(t[i]) > Math.abs(t[k])) k = i;
+  const peak = Math.abs(t[k]);
+  const ext = extentOf(target);
+  if (peak < rules.bendAbs * size || peak < rules.bendRel * ext) return null;
+  const d = bendProfile(drawn, rules);
+  const extD = extentOf(drawn) || 1;
+  const sign = Math.sign(t[k]);
+  let best = -Infinity;
+  const lo = Math.max(0, k - rules.bendWindow);
+  const hi = Math.min(d.length - 1, k + rules.bendWindow);
+  for (let i = lo; i <= hi; i++) best = Math.max(best, d[i] * sign);
+  return best / extD / (peak / ext);
+}
 
 export type StrokeVerdict =
   | { kind: "ok" }
@@ -133,12 +187,14 @@ export function judgeStroke(
   if (!tiny && rev <= near && rev < fwd * rules.clearly)
     return { kind: "reversed" };
   if (here > near) return { kind: "off" };
-  // 자리는 가까워도 굽음·고리가 없으면(직선으로 뭉갬) 다른 획이다
-  if (
-    extentOf(target) / size >= rules.shapeMin &&
-    shapeDistance(drawn, target, rules) > rules.shape
-  )
-    return { kind: "off" };
+  if (extentOf(target) / size >= rules.shapeMin) {
+    // 자리는 가까워도 굽음·고리가 없으면(직선으로 뭉갬) 다른 획이다
+    if (shapeDistance(drawn, target, rules) > rules.shape)
+      return { kind: "off" };
+    // 모양 거리로는 작은 살짝 굽은 획(き·さ)도 곧게 긋거나 반대로 굽히면 다른 획이다
+    const kept = bendKept(drawn, target, size, rules);
+    if (kept !== null && kept < rules.bendKeep) return { kind: "off" };
+  }
   return { kind: "ok" };
 }
 

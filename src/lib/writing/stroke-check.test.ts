@@ -217,6 +217,60 @@ describe("실제 가나로 혼자 쓰기: 직선으로 뭉갠 글자는 통과�
   });
 });
 
+/** 글자의 `at`번째 획만 시작·끝을 잇는 직선으로 바꾸고 나머지는 본보기대로 긋는다 */
+const oneStraightened = (ch: string, at: number) => {
+  const g = asDrawn(guideOf(ch));
+  g[at] = straightened([guideOf(ch)[at]])[0];
+  return g;
+};
+
+/** 획을 시작·끝 직선에 대해 뒤집어 굽은 쪽을 반대로 만든다 */
+const mirrored = (s: Pt[]): Pt[] => {
+  const a = s[0];
+  const b = s[s.length - 1];
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const nx = -(b.y - a.y) / len;
+  const ny = (b.x - a.x) / len;
+  return s.map((p) => {
+    const d = (p.x - a.x) * nx + (p.y - a.y) * ny;
+    return { x: p.x - 2 * d * nx, y: p.y - 2 * d * ny };
+  });
+};
+
+describe("실제 가나로 혼자 쓰기: 살짝 굽은 획도 직선으로 그으면 통과하지 않는다", () => {
+  it.each([
+    ["き", 2],
+    ["き", 3],
+    ["さ", 1],
+    ["く", 0],
+    ["せ", 1],
+    ["に", 0],
+    ["モ", 2],
+    ["ツ", 2],
+    ["ノ", 0],
+    ["ル", 0],
+  ])("%s의 %i번째(0부터) 획을 직선으로 그으면 모양이 다르다", (ch, at) => {
+    expect(writeAlone(ch, oneStraightened(ch, at))).toEqual({
+      at,
+      verdict: { kind: "off" },
+    });
+  });
+
+  it("さ의 굽은 획을 반대쪽으로 굽혀 그으면 모양이 다르다", () => {
+    const g = asDrawn(guideOf("さ"));
+    g[1] = mirrored(g[1]);
+    expect(writeAlone("さ", g)).toEqual({ at: 1, verdict: { kind: "off" } });
+  });
+
+  it.each([
+    ["ニ", 1],
+    ["キ", 2],
+    ["か", 1],
+  ])("%s의 %i번째 획처럼 거의 곧은 획은 직선으로 그어도 통과한다", (ch, at) => {
+    expect(writeAlone(ch, oneStraightened(ch, at))).toBe("done");
+  });
+});
+
 describe("가나 전체: 바른 획은 흔들리거나 크기·자리가 달라도 모두 통과한다", () => {
   const ALL = Object.keys(KANA);
   const failing = (make: (g: Pt[][]) => Pt[][]) =>
