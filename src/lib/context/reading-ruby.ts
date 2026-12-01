@@ -16,6 +16,7 @@ import { verifiedRubySegments } from "./word-bounds";
 //   숫자 자체에는 읽기를 달지 않는다.
 // - 서로 다른 한자 둘 이상인 덩어리에 걸린 읽기가 낱말 둘에 걸쳤을 수 있으면(앞 한자가 낱말 표 읽기로 맞고
 //   뒤에 활용 꼬리가 붙음) 둘로 가를 수 있을 때만 나눠 달고, 아니면 비운다(acrossWords).
+//   숫자 바로 뒤 덩어리(3日前)는 조수사 한자와 뒤 낱말을 가르고, 못 가르면 비운다(acrossCounter).
 // - 문장 읽기가 있으면 낱말 표 읽기로 되돌아가지 않는다. 낱말 표는 활용형을 먼저 잡아 틀리기 쉽다
 //   (はいれます의 入れ를 いれる로). 틀린 읽기를 다느니 안 단다.
 // 문장 읽기가 없을 때만 자리가 확인된 낱말의 읽기를 단다(verifiedRubySegments).
@@ -243,7 +244,12 @@ export function rubyFromReading(
     at += t.length;
     if (KANJI_RUN.test(t)) {
       const r = readings[k++];
-      const across = r ? acrossWords(text, start, t, r, glossary) : null;
+      const afterNumber = /[0-9０-９]/u.test(text[start - 1] ?? "");
+      const across = !r
+        ? null
+        : afterNumber
+          ? acrossCounter(text, start, t, r, glossary)
+          : acrossWords(text, start, t, r, glossary);
       if (r && across === null) {
         out.push({ text: t, reading: r });
         continue;
@@ -304,6 +310,74 @@ function acrossWords(
   }
   return null;
 }
+
+/**
+ * 숫자 바로 뒤 한자 덩어리(3日前·5分待って·4年間英語)에 읽기 하나가 걸렸을 때, 앞의 조수사 한자와
+ * 뒤 낱말을 가른다. 숫자 뒤 앞 한자는 소리가 바뀌어(日=か, 分=ぷん) 낱말 표 읽기로 맞출 수 없으므로,
+ * 뒷부분을 낱말 표의 낱말들로 가르고 남은 앞 읽기를 조수사에 단다.
+ * - 덩어리 통째가 낱말 표에 있거나(時間) 서로 다른 한자가 둘 미만이면 null: 덩어리 읽기 그대로.
+ * - 조수사는 짧은 것부터 두 글자까지 본다(分以上時間에서 分 하나). 같은 길이에서 가르는 방법이 여럿이면 조각이 적은
+ *   것을 고르고, 그래도 읽기가 갈리면 비운다([]).
+ * - 가르지 못하면: 뒤에 활용 꼬리가 붙었거나 세 글자 이상이면 비운다([]). 두 글자면 조수사끼리 붙은
+ *   말(万人·回目)이 많아 덩어리 읽기를 둔다(null). 틀린 경계보다 빈 읽기가 낫다.
+ */
+function acrossCounter(
+  text: string,
+  at: number,
+  run: string,
+  reading: string,
+  glossary: Glossary,
+): RubySegment[] | null {
+  const chars = [...run];
+  if (new Set(chars).size < 2) return null;
+  if (run in glossary || runReading(text, at, run, glossary)) return null;
+  const known = (from: number, to: number): string | undefined => {
+    const word = chars.slice(from, to).join("");
+    const offset = chars.slice(0, from).join("").length;
+    const r = runReading(text, at + offset, word, glossary) ?? glossary[word];
+    return r ? normalizeJa(r) : undefined;
+  };
+  /** chars[from..]을 아는 낱말들로 가르는 방법 모두 */
+  const words = (from: number): RubySegment[][] => {
+    if (from === chars.length) return [[]];
+    const out: RubySegment[][] = [];
+    for (let to = chars.length; to > from; to--) {
+      const r = known(from, to);
+      if (!r) continue;
+      const text = chars.slice(from, to).join("");
+      for (const rest of words(to)) out.push([{ text, reading: r }, ...rest]);
+    }
+    return out;
+  };
+  for (let m = 1; m <= Math.min(MAX_COUNTER, chars.length - 1); m++) {
+    const found = words(m).flatMap((tail) => {
+      const joined = tail.map((s) => s.reading).join("");
+      const head = reading.slice(0, reading.length - joined.length);
+      return reading.endsWith(joined) && head && !BAD_START.test(head)
+        ? [[{ text: chars.slice(0, m).join(""), reading: head }, ...tail]]
+        : [];
+    });
+    if (!found.length) continue;
+    const fewest = Math.min(...found.map((s) => s.length));
+    const kept = found.filter((s) => s.length === fewest);
+    const same = kept.every(
+      (s) => JSON.stringify(s) === JSON.stringify(kept[0]),
+    );
+    return same ? kept[0] : [];
+  }
+  const after = text.slice(at + run.length);
+  const tailOfVerb =
+    /^[ぁ-ゖ]/u.test(after) &&
+    !PARTICLE_START.test(after[0]) &&
+    !COUNTER_FOLLOW.test(after);
+  return tailOfVerb || chars.length > 2 ? [] : null;
+}
+
+/** 조수사의 가장 긴 글자 수(年間·時間·万円). 더 길면 뒤 낱말까지 먹은 것으로 본다(分以上) */
+const MAX_COUNTER = 2;
+/** 숫자 + 조수사 뒤에 흔히 붙는 말(3万人ほど·2時間くらい). 활용 꼬리로 보지 않는다 */
+const COUNTER_FOLLOW =
+  /^(?:くらい|ぐらい|ほど|ずつ|ばかり|まで|しか|だけ|ごと|おき)/u;
 
 /** 합성어 뒤에 흔히 오는 조사·だ·さん의 첫 글자 */
 const PARTICLE_START = /^[はがをにでとものへやかだじよねなさ]$/u;
