@@ -25,7 +25,7 @@ pnpm verify:app --flows lecture --lesson 12 --views desktop
 pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 ```
 
-- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기). 쉼표로 여럿.
+- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기). 쉼표로 여럿.
 - `--lesson`: 일무따 강 번호(기본 1). 고친 기능이 특정 강에 걸리면 그 강으로 돌린다.
 - 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
 - 처음 돌릴 때 브라우저가 없다고 하면 `pnpm exec playwright install chromium`.
@@ -53,5 +53,6 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 - [maps/lecture.md](maps/lecture.md) 강 화면 강의 재생: 재생 위치, 지금 하는 말 칸이 재생을 따라감
 - [maps/pictures.md](maps/pictures.md) 낱말 그림 붙은 비율
 - [maps/kana-write.md](maps/kana-write.md) 가나 써 보기 채점
+- [maps/kana-offline.md](maps/kana-offline.md) 가나 화면 받아 두기: 저절로 받기, 끊겨도 가나 화면·소리·획 데이터, 받지 않았을 때 안내
 
 새 기능을 지도에 더할 때: `maps/<기능>.md`를 같은 네 칸으로 쓰고, `flows/<기능>.ts`에 조작을 두고 `run.ts`의 `--flows`에 이름을 더한다. 판정 계산은 `judge.ts`의 순수 함수로 떼어 시험한다.
