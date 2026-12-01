@@ -1,5 +1,6 @@
 // 강 화면 확인: 강의가 실제로 재생되어 위치가 늘어나는지, "지금 하는 말" 칸이 재생 위치를 따라가는지,
-// 낱말에 그림이 얼마나 붙는지. 지도: .claude/skills/verify-app/maps/lecture.md, maps/pictures.md
+// 낱말에 그림이 얼마나 붙는지. 일무따 강·일문따 과 둘 다 같은 판정을 한다.
+// 지도: .claude/skills/verify-app/maps/lecture.md, maps/lecture-ilmunta.md, maps/pictures.md
 
 import type { Locator, Page } from "@playwright/test";
 import type { Evidence } from "../evidence";
@@ -9,9 +10,12 @@ import {
   coverage,
   cueCandidates,
   followPair,
+  itemOfSrc,
+  type LectureBook,
+  lectureItem,
   matchedCue,
   type Segment,
-  sampleJa,
+  sampleCues,
   shownSegments,
 } from "../judge";
 
@@ -43,10 +47,6 @@ export async function fetchTranscript(
   const t = (await res.json()) as Transcript;
   return Array.isArray(t.segments) ? t : null;
 }
-
-/** 일무따 강의 자막 항목 이름(`L01`) */
-export const lectureItem = (lesson: number) =>
-  `L${String(lesson).padStart(2, "0")}`;
 
 const audio = (page: Page) =>
   page.evaluate(() => {
@@ -84,21 +84,43 @@ async function waitUntil(fn: () => Promise<boolean>, ms: number) {
   return false;
 }
 
+/**
+ * 책마다 강의 화면을 열고 강의를 처음부터 트는 길. 일무따는 강 화면 강의 단계의 "강의 듣기",
+ * 일문따는 과 화면의 "처음부터 듣기"(새 DB라 들은 강의가 없어 첫 강의부터 차례로)
+ */
+async function openAndPlay(
+  page: Page,
+  book: LectureBook,
+  lesson: number,
+  password: string,
+) {
+  if (book === "ilmuta") {
+    await login(page, password, `/ilmuta/${lesson}?step=lecture`);
+    await page
+      .getByRole("button", { name: /강의 듣기/ })
+      .first()
+      .click();
+    return;
+  }
+  await login(page, password, `/ilmunta/${lesson}`);
+  await page
+    .getByRole("region", { name: "강의와 예문" })
+    .getByRole("button", { name: /처음부터 듣기/ })
+    .click();
+}
+
 export async function lectureFlow(opts: {
   page: Page;
   ev: Evidence;
   view: string;
+  book: LectureBook;
   lesson: number;
   password: string;
 }) {
-  const { page, ev, view, lesson, password } = opts;
-  const flow = "lecture";
-  const tag = `${view}-lecture-${lesson}`;
-  await login(page, password, `/ilmuta/${lesson}?step=lecture`);
-  await page
-    .getByRole("button", { name: /강의 듣기/ })
-    .first()
-    .click();
+  const { page, ev, view, book, lesson, password } = opts;
+  const flow = book === "ilmuta" ? "lecture" : "lecture-ilmunta";
+  const tag = `${view}-${flow}-${lesson}`;
+  await openAndPlay(page, book, lesson, password);
 
   // 1. 재생이 시작되는가
   const started = await waitUntil(async () => {
@@ -133,10 +155,11 @@ export async function lectureFlow(opts: {
   });
 
   // 3. 지금 하는 말 칸이 재생 위치의 자막 줄을 보이는가
-  // 재생 중인 파일 이름(L01.mp3 → L01)이 곧 자막 항목이다. 다른 항목으로 대신 판정하지 않는다
-  const item = a0.src.replace(/\.[^.]+$/, "");
-  const expected = lectureItem(lesson);
-  const tr = await fetchTranscript(page, "ilmuta", item);
+  // 재생 중인 파일 이름(L01.mp3 → L01, L01-01.MP3 → L01-01)이 곧 자막 항목이다.
+  // 다른 항목으로 대신 판정하지 않는다
+  const item = itemOfSrc(a0.src);
+  const expected = lectureItem(book, lesson);
+  const tr = await fetchTranscript(page, book, item);
   if (item !== expected || !tr || tr.segments.length === 0) {
     ev.check({
       flow,
@@ -155,7 +178,16 @@ export async function lectureFlow(opts: {
     .getByRole("region", { name: "지금 하는 말" })
     .locator("visible=true")
     .first();
-  for (const [i, s] of sampleJa(lines, 3).entries()) {
+  const samples = sampleCues(lines, 3);
+  if (samples.length === 0)
+    ev.check({
+      flow,
+      view,
+      name: "옮겨 볼 자막 줄",
+      ok: false,
+      detail: `자막 ${lines.length}줄 중 1.5초 넘는 줄이 없다`,
+    });
+  for (const [i, s] of samples.entries()) {
     await seek(page, s.start + Math.min(1, (s.end - s.start) / 2));
     await new Promise((r) => setTimeout(r, 1200));
     const at = (await audio(page))?.t ?? 0;
@@ -170,7 +202,7 @@ export async function lectureFlow(opts: {
     ev.check({
       flow,
       view,
-      name: `옮긴 자리의 자막 줄이 보임(${i + 1}/3)`,
+      name: `옮긴 자리의 자막 줄이 보임(${i + 1}/${samples.length})`,
       ok: !!hit,
       detail: hit
         ? `${at.toFixed(1)}초에 ${hit.start.toFixed(1)}초 시작 줄이 칸에 보임`
@@ -227,7 +259,11 @@ export async function picturesFlow(opts: {
     `낱말 ${c.total}개 중 그린 그림 ${c.picture}(${(c.pictureRate * 100).toFixed(0)}%), 그림 문자 ${c.emoji}, 없음 ${c.none} → 무엇이든 붙음 ${(c.anyRate * 100).toFixed(0)}%`;
 
   type Mark = "picture" | "emoji" | "none";
-  const lecture = await fetchTranscript(page, "ilmuta", lectureItem(lesson));
+  const lecture = await fetchTranscript(
+    page,
+    "ilmuta",
+    lectureItem("ilmuta", lesson),
+  );
   const cardMarks = [lecture].flatMap((t) =>
     Object.values(t?.cards ?? {}).flatMap((card) =>
       card.words.map(

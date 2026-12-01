@@ -19,21 +19,23 @@ description: study-japanese 앱을 로컬에 실제 교재로 띄워 사람처�
 ## 돌리는 법
 
 ```sh
-pnpm verify:app                        # 빌드 → 띄우기 → 기능 전부 → 정리(3분쯤)
+pnpm verify:app                        # 빌드 → 띄우기 → 기능 전부(두 책 강의 포함) → 정리(4분쯤)
 pnpm verify:app --no-build             # 방금 빌드했으면
 pnpm verify:app --flows lecture --lesson 12 --views desktop
+pnpm verify:app --flows lecture --book ilmunta --lesson 5
 pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 ```
 
 - `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기). 쉼표로 여럿.
-- `--lesson`: 일무따 강 번호(기본 1). 고친 기능이 특정 강에 걸리면 그 강으로 돌린다.
+- `--book`: 강의 흐름을 돌릴 책. `ilmuta`(일무따 강), `ilmunta`(일문따 과), 기본은 둘 다(`ilmuta,ilmunta`). 판정 이름은 일무따 `lecture`, 일문따 `lecture-ilmunta`. `pictures`는 일무따만 본다.
+- `--lesson`: 일무따 강·일문따 과 번호(기본 1, 두 책에 같이 쓴다). 고친 기능이 특정 강·과에 걸리면 그 번호로 돌린다.
 - 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
 - 처음 돌릴 때 브라우저가 없다고 하면 `pnpm exec playwright install chromium`.
 - git worktree에서 돌릴 때: 실제 교재(content/·media/)는 git 밖이라 worktree에 없다. 복사·링크하지 말고 `VERIFY_DATA_ROOT=<원래 저장소> pnpm verify:app …`로 원래 저장소의 폴더를 읽기만 하게 가리킨다. 빌드·증거 폴더는 worktree 쪽에 생긴다.
 
 ## 스크립트가 하는 일(scripts/verify/)
 
-1. **띄우기 전 읽기 전용 점검**(`instance.ts` `preflight`): `content/textbook/ilmuta.json`, `content/transcripts/ilmuta/`, `media/ilmuta`, `media/kana`가 있는지. 없으면 띄우지 않는다(docs/DEPLOY.md의 git 밖 데이터).
+1. **띄우기 전 읽기 전용 점검**(`instance.ts` `preflight`): `content/textbook/ilmuta.json`·`ilmunta.json`, `content/transcripts/ilmuta/`·`ilmunta/`, `media/ilmuta`·`media/ilmunta`, `media/kana`가 있는지. 없으면 띄우지 않는다(docs/DEPLOY.md의 git 밖 데이터).
 2. **이 인스턴스를 조작해도 되는지**: 3490~3499에서 빈 포트를 고르고(남이 쓰는 포트는 건드리지 않음), 주소가 127.0.0.1이 아니면 멈춘다. 학습 기록 DB는 `data/study.db`(운영에서 받은 것)가 아니라 매번 새 임시 폴더. 암호는 `.env.local`을 읽지 않고 띄울 때마다 새로 만든다. 브라우저는 로컬 밖 요청을 막고 `events.jsonl`에 `blocked`로 적는다.
 3. **띄우기와 준비 신호**: `next start --hostname 127.0.0.1`(자기 프로세스 묶음), `/login`이 200을 주면 준비됨. 60초 넘으면 실패.
 4. **조작**: 기능 지도(아래)의 길을 실제 선택자로 따라간다.
@@ -50,7 +52,8 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 
 기능마다 사용자 눈으로 가는 길, 조작법(선택자), 끝 상태, 걸리는 점을 적는다. 화면을 고쳐 선택자나 문구가 바뀌면 지도와 `scripts/verify/flows/`를 함께 고친다.
 
-- [maps/lecture.md](maps/lecture.md) 강 화면 강의 재생: 재생 위치, 지금 하는 말 칸이 재생을 따라감
+- [maps/lecture.md](maps/lecture.md) 일무따 강 화면 강의 재생: 재생 위치, 지금 하는 말 칸이 재생을 따라감
+- [maps/lecture-ilmunta.md](maps/lecture-ilmunta.md) 일문따 과 화면 강의 재생: 같은 판정을 과의 첫 강의(`L<과>-01`)로
 - [maps/pictures.md](maps/pictures.md) 낱말 그림 붙은 비율
 - [maps/kana-write.md](maps/kana-write.md) 가나 써 보기 채점
 - [maps/kana-offline.md](maps/kana-offline.md) 가나 화면 받아 두기: 저절로 받기, 끊겨도 가나 화면·소리·획 데이터, 받지 않았을 때 안내

@@ -1,8 +1,8 @@
 /**
  * 앱 확인: 로컬에 실제 교재로 앱을 띄워 사람처럼 조작하고 그림·로그 증거를 남긴다.
  *
- *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline] [--lesson 1] [--views phone,desktop]
- *                   [--no-build] [--min-picture-rate 0.5]
+ *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline] [--book ilmuta,ilmunta] [--lesson 1]
+ *                   [--views phone,desktop] [--no-build] [--min-picture-rate 0.5]
  *
  * 왜: "끝났다"고 했다가 학습자 화면에서 틀린 일이 되풀이됐다(운영 오디오 404, 그림이 낱말 30%에만).
  * 가짜 교재 E2E와 GET만 하는 `pnpm check:prod`가 못 보는 화면 동작(재생 위치가 늘어나는지,
@@ -27,6 +27,7 @@ import {
   start,
   stop,
 } from "./instance";
+import type { LectureBook } from "./judge";
 
 const { values } = parseArgs({
   options: {
@@ -35,6 +36,7 @@ const { values } = parseArgs({
       default: "lecture,pictures,kana-write,kana-offline",
     },
     lesson: { type: "string", default: "1" },
+    book: { type: "string", default: "ilmuta,ilmunta" },
     views: { type: "string", default: "phone,desktop" },
     "no-build": { type: "boolean", default: false },
     "min-picture-rate": { type: "string", default: "0.5" },
@@ -43,6 +45,10 @@ const { values } = parseArgs({
 const flows = new Set(values.flows.split(","));
 const views = values.views.split(",");
 const lesson = Number(values.lesson);
+const books = values.book.split(",") as LectureBook[];
+for (const b of books)
+  if (b !== "ilmuta" && b !== "ilmunta")
+    throw new Error(`모르는 책: ${b}(ilmuta·ilmunta)`);
 const minRate = Number(values["min-picture-rate"]);
 
 const VIEWPORTS = {
@@ -158,16 +164,18 @@ async function main() {
       }
     };
     if (flows.has("lecture"))
-      await step("lecture", () =>
-        lectureFlow({
-          page,
-          ev,
-          view,
-          lesson,
-          password: inst?.password ?? "",
-        }),
-      );
-    if (flows.has("pictures") && view === "desktop")
+      for (const book of books)
+        await step(book === "ilmuta" ? "lecture" : "lecture-ilmunta", () =>
+          lectureFlow({
+            page,
+            ev,
+            view,
+            book,
+            lesson,
+            password: inst?.password ?? "",
+          }),
+        );
+    if (flows.has("pictures") && view === "desktop" && books.includes("ilmuta"))
       await step("pictures", () =>
         picturesFlow({ page, ev, view, lesson, minRate }),
       );

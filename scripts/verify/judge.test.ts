@@ -4,9 +4,12 @@ import {
   coverage,
   cueCandidates,
   followPair,
+  itemOfSrc,
+  lectureItem,
   matchedCue,
   normalize,
   type Segment,
+  sampleCues,
   sampleJa,
   shownSegments,
 } from "./judge";
@@ -155,5 +158,37 @@ describe("advanced", () => {
 
   it("멈춰 있으면 거짓이다", () => {
     expect(advanced(10, 10.2, 5)).toBe(false);
+  });
+});
+
+describe("sampleCues", () => {
+  it("일본어 줄이 있으면 일본어 줄만 고른다", () => {
+    expect(sampleCues(SEGMENTS, 3).map((s) => s.start)).toEqual([4, 7, 20]);
+  });
+
+  it("일본어 줄이 없으면 한국어 줄로 대신 고른다", () => {
+    const ko = [
+      seg(0, 4, "첫 설명입니다", "ko"),
+      seg(4, 4.5, "짧음", "ko"),
+      seg(5, 9, "둘째 설명입니다", "ko"),
+    ];
+    expect(sampleCues(ko, 3).map((s) => s.start)).toEqual([0, 5]);
+  });
+});
+
+describe("lectureItem", () => {
+  it("일무따는 강마다 강의 하나라 두 자리 강 번호다", () => {
+    expect(lectureItem("ilmuta", 3)).toBe("L03");
+  });
+
+  it("일문따는 과의 첫 강의(-01)다", () => {
+    expect(lectureItem("ilmunta", 12)).toBe("L12-01");
+  });
+});
+
+describe("itemOfSrc", () => {
+  it("대문자 확장자도 떼고 자막 항목 이름만 남긴다", () => {
+    expect(itemOfSrc("L05-02.MP3")).toBe("L05-02");
+    expect(itemOfSrc("L01.mp3")).toBe("L01");
   });
 });

@@ -91,6 +91,21 @@ export function sampleJa(segments: Segment[], n: number): Segment[] {
   );
 }
 
+/**
+ * 옮겨 볼 자막 줄 `n`개. 일본어 줄(`sampleJa`)을 먼저 쓰고, 일본어 줄이 하나도 없으면
+ * (한국어 설명만 있는 강의) 1.5초 넘는 줄을 언어와 상관없이 고르게 고른다
+ */
+export function sampleCues(segments: Segment[], n: number): Segment[] {
+  const ja = sampleJa(segments, n);
+  if (ja.length > 0) return ja;
+  const any = segments.filter((s) => s.end - s.start >= 1.5);
+  if (any.length <= n) return any;
+  return Array.from(
+    { length: n },
+    (_, i) => any[Math.floor(((i + 0.5) * any.length) / n)],
+  );
+}
+
 export interface Coverage {
   total: number;
   picture: number;
@@ -116,6 +131,22 @@ export function coverage(marks: ("picture" | "emoji" | "none")[]): Coverage {
     pictureRate: total ? picture / total : 0,
     anyRate: total ? (picture + emoji) / total : 0,
   };
+}
+
+export type LectureBook = "ilmuta" | "ilmunta";
+
+/**
+ * 강의를 처음부터 틀었을 때 먼저 나올 강의 자막 항목 이름. 일무따는 강마다 강의 하나(`L01`),
+ * 일문따는 과마다 강의 여럿이라 첫 강의(`L01-01`)다. 자막 API와 오디오 파일 이름이 같다.
+ */
+export function lectureItem(book: LectureBook, lesson: number): string {
+  const no = String(lesson).padStart(2, "0");
+  return book === "ilmuta" ? `L${no}` : `L${no}-01`;
+}
+
+/** 재생 중인 파일 주소의 끝 이름에서 확장자를 뺀 자막 항목 이름(`L01-01.MP3` → `L01-01`) */
+export function itemOfSrc(src: string): string {
+  return src.replace(/\.[^.]+$/, "");
 }
 
 /** 재생 위치가 실제로 늘어났는지: `waited`초 기다리는 동안 그 절반 넘게 나아갔으면 참 */

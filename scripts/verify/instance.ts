@@ -74,6 +74,9 @@ export function preflight(opts: { needBuild: boolean }): string[] {
   need(DATA_ROOT, "content/textbook/ilmuta.json", "실제 교재 글");
   need(DATA_ROOT, "content/transcripts/ilmuta", "실제 강의 자막");
   need(DATA_ROOT, "media/ilmuta", "실제 교재 오디오");
+  need(DATA_ROOT, "content/textbook/ilmunta.json", "일문따 교재 글");
+  need(DATA_ROOT, "content/transcripts/ilmunta", "일문따 강의 자막");
+  need(DATA_ROOT, "media/ilmunta", "일문따 교재 오디오");
   need(DATA_ROOT, "media/kana", "가나 소리");
   if (opts.needBuild)
     need(REPO, ".next/BUILD_ID", "--no-build로 부르면 빌드가 있어야 한다");
