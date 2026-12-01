@@ -184,6 +184,76 @@ describe("받아 적은 글 카드", () => {
   });
 });
 
+describe("같은 일본어가 뜻이 다른 짝으로 두 번 나올 때", () => {
+  const twoMeanings: CardSource = {
+    sentences: [
+      { ja: "おまたせ。", ko: "일어나세요." },
+      { ja: "おまたせ。", ko: "나가세요." },
+    ],
+    origin: "transcript",
+    glossary: {},
+    words: [],
+  };
+  const meanings = (cards: ReturnType<typeof buildCards>) =>
+    Object.fromEntries(
+      Object.entries(cards).map(([k, c]) => [k, c.sentences[0]?.ko]),
+    );
+
+  it("일본어 뒤나 앞에 붙은 한국어 줄과 같은 뜻의 짝을 고른다", () => {
+    const cards = buildCards(
+      [
+        ja("おまたせ"),
+        ko("일어나세요."),
+        ja("おまたせ"),
+        ja("ねえ"),
+        ko("다른 이야기."),
+        ja("おまたせ"),
+        ko("나가세요."),
+        ja("おまたせ"),
+      ],
+      twoMeanings,
+    );
+    expect(meanings(cards)).toEqual({
+      "0": "일어나세요.",
+      "2": "일어나세요.",
+      "5": "나가세요.",
+      "7": "나가세요.",
+    });
+  });
+
+  it("앞뒤 한국어 줄로 가를 수 없으면 앞의 짝을 쓴다", () => {
+    const cards = buildCards(
+      [ko("다른 이야기."), ja("おまたせ"), ko("또 다른 이야기.")],
+      twoMeanings,
+    );
+    expect(meanings(cards)).toEqual({ "1": "일어나세요." });
+  });
+
+  it("같은 일본어·같은 뜻의 짝은 하나로 합쳐 문장을 한 번만 보인다", () => {
+    const same: CardSource = {
+      ...twoMeanings,
+      sentences: [
+        { ja: "おまたせ。", ko: "일어나세요." },
+        { ja: "おまたせ", ko: "일어나세요" },
+      ],
+    };
+    const card = buildCards([ja("おまたせ"), ko("나가세요.")], same)["0"];
+    expect(card.sentences.map((s) => s.ko)).toEqual(["일어나세요."]);
+  });
+
+  it("받아 적은 뜻이 오타로 조금 다르면 같은 뜻으로 보고 앞의 짝을 쓴다", () => {
+    const typo: CardSource = {
+      ...twoMeanings,
+      sentences: [
+        { ja: "おまたせ。", ko: "물을 마셔요." },
+        { ja: "おまたせ。", ko: "무들 마셔요." },
+      ],
+    };
+    const card = buildCards([ja("おまたせ"), ko("무들 마셔요.")], typo)["0"];
+    expect(card.sentences.map((s) => s.ko)).toEqual(["물을 마셔요."]);
+  });
+});
+
 describe("비교용 글", () => {
   it("문장이 여럿인 항목은 충분히 긴 조각을 따로 둔다(짧은 맞장구는 빼고)", () => {
     expect(

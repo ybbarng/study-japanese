@@ -16,6 +16,7 @@ import {
   matchSegment,
   normalizeJa,
   type PieceMatch,
+  similarity,
   splitSentences,
 } from "./match";
 import { rubyFromReading } from "./reading-ruby";
@@ -182,6 +183,78 @@ function uniqueSentences(sentences: Sentence[]): Sentence[] {
     seen.add(key);
     return true;
   });
+}
+
+const hangulOf = (t: string) => t.replace(/[^가-힣]/gu, "");
+
+/**
+ * 받아 적은 뜻 둘을 같은 뜻으로 볼 닮음(한글만 견준다). 받아쓰기 오타(「약을」→「야들」)는
+ * 같은 뜻으로 합치고, 짧은 말의 다른 뜻(「앉으세요」·「드세요」 닮음 0.5)은 가른다
+ */
+const HEARD_SAME_MEANING = 0.6;
+
+/**
+ * 두 한국어 뜻이 같은 뜻인가: 한글만 남겨 같거나 한쪽이 다른 쪽을 품는다(빈 뜻은 어느 뜻과도 같다).
+ * heard면(받아 적은 뜻) 오타를 견뎌 HEARD_SAME_MEANING 이상 닮아도 같은 뜻으로 본다
+ */
+function sameMeaning(a: string, b: string, heard: boolean): boolean {
+  const x = hangulOf(a);
+  const y = hangulOf(b);
+  if (x === "" || y === "" || x.includes(y) || y.includes(x)) return true;
+  return heard && similarity(x, y) >= HEARD_SAME_MEANING;
+}
+
+/**
+ * 같은 글·같은 뜻의 문장은 하나만 남긴다. 같은 글이라도 뜻이 다르면 둘 다 남긴다
+ * (짧은 말은 자리에 따라 뜻이 다르다: 앉으라는 말·먹으라는 말). 어느 짝을 쓸지는 contextChoice가 고른다.
+ * heard면 뜻이 받아 적은 글이라 오타를 같은 뜻으로 본다
+ */
+function distinctSentences(sentences: Sentence[], heard: boolean): Sentence[] {
+  const kept = new Map<string, Sentence[]>();
+  return sentences.filter((s) => {
+    const key = normalizeJa(s.ja);
+    if (key === "") return false;
+    const same = kept.get(key) ?? [];
+    if (same.some((k) => sameMeaning(k.ko, s.ko, heard))) return false;
+    kept.set(key, [...same, s]);
+    return true;
+  });
+}
+
+/** 한국어 뜻 줄이 짝의 뜻과 맞는 정도로 볼 최소 닮음(한글만 견준다) */
+const NEIGHBOR_MEANING_SIMILARITY = 0.8;
+
+/**
+ * 같은 글로 뜻이 다른 짝이 여럿일 때 이 줄에 맞는 짝을 고른다.
+ * 바로 뒤 한국어 줄(뜻을 읽은 줄)을 먼저, 없거나 가르지 못하면 바로 앞 한국어 줄을 본다.
+ * 그 줄과 뜻이 맞는 짝이 하나뿐일 때만 고르고, 아니면 처음 맞춘 짝을 그대로 둔다.
+ */
+function contextChoice(
+  index: number,
+  sentences: Sentence[],
+  segments: RepairSegment[],
+  i: number,
+): number {
+  const key = normalizeJa(sentences[index].ja);
+  const same = sentences.flatMap((s, k) =>
+    normalizeJa(s.ja) === key && hangulOf(s.ko) !== "" ? [k] : [],
+  );
+  if (same.length < 2) return index;
+  for (const near of [segments[i + 1], segments[i - 1]]) {
+    if (near?.lang !== "ko") continue;
+    const line = hangulOf(near.text);
+    if (line === "") continue;
+    const fits = same.filter((k) => {
+      const ko = hangulOf(sentences[k].ko);
+      return (
+        line.includes(ko) ||
+        ko.includes(line) ||
+        similarity(line, ko) >= NEIGHBOR_MEANING_SIMILARITY
+      );
+    });
+    if (fits.length === 1) return fits[0];
+  }
+  return index;
 }
 
 /** 소책자 항목 안 문장 조각을 따로 비교할 때 조각의 최소 길이(짧은 맞장구는 여러 항목에 걸린다) */
@@ -523,7 +596,10 @@ function matchCards(
   segments: RepairSegment[],
   source: CardSource,
 ): Record<string, CueCard> {
-  const sentences = uniqueSentences(source.sentences);
+  const sentences = distinctSentences(
+    source.sentences,
+    source.origin === "transcript",
+  );
   const toKana = (t: string) => kanaOf(t, source.glossary);
   const candidates: MatchCandidate[] = sentences.map((s) => ({
     forms: candidateForms(s, toKana),
@@ -537,10 +613,16 @@ function matchCards(
     const text = once === normalizeJa(seg.text) ? seg.text : once;
     const split = matchSegment(text, candidates, toKana);
     // 짧은 문장이 붙은 줄(ええ。…)은 조각으로 나누면 짧은 조각을 못 맞추니 줄 통째로도 견준다
-    const pieces =
+    const found =
       split.length > 1 && split.some((p) => p.index < 0)
         ? (wholeLineMatch(text, candidates, toKana) ?? split)
         : split;
+    // 같은 글로 뜻이 다른 짝이 있으면 앞뒤 한국어 줄에 맞는 짝으로 바꾼다
+    const pieces = found.map((p) =>
+      p.index >= 0
+        ? { ...p, index: contextChoice(p.index, sentences, segments, i) }
+        : p,
+    );
     if (!pieces.every((p) => p.index >= 0) || pieces.length === 0) {
       // 줄 전체가 아는 낱말 하나면 낱말 카드로(받아쓰기 대신 교재 낱말의 표기·읽는 법·뜻)
       const lineWord = lineWordOf(seg.text);
