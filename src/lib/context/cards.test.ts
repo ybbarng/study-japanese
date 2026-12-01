@@ -252,6 +252,38 @@ describe("같은 일본어가 뜻이 다른 짝으로 두 번 나올 때", () =>
     const card = buildCards([ja("おまたせ"), ko("무들 마셔요.")], typo)["0"];
     expect(card.sentences.map((s) => s.ko)).toEqual(["물을 마셔요."]);
   });
+
+  /** 받아 적은 뜻 a·b를 짝으로 두고 b를 읽은 줄 뒤에서 카드가 고른 뜻(같은 뜻으로 합치면 a) */
+  const chosenAfter = (a: string, b: string) => {
+    const pair: CardSource = {
+      ...twoMeanings,
+      sentences: [
+        { ja: "おまたせ。", ko: a },
+        { ja: "おまたせ。", ko: b },
+      ],
+    };
+    return buildCards([ja("おまたせ"), ko(b)], pair)["0"].sentences[0].ko;
+  };
+
+  it.each([
+    ["앉으세요.", "드세요."],
+    ["가요.", "와요."],
+    ["가세요.", "오세요."],
+    ["사과예요.", "사자예요."],
+  ])("짧은 말 「%s」·「%s」는 닮았어도 뜻이 달라 따로 남긴다", (a, b) => {
+    expect(chosenAfter(a, b)).toBe(b);
+  });
+
+  it.each([
+    ["선물.", "산물."],
+    ["선물이에요.", "산물이에요."],
+    ["점심 먹어요.", "잠심 먹어요."],
+  ])(
+    "자모 하나만 다른 글자가 든 「%s」·「%s」는 받아쓰기 오타로 보고 합친다",
+    (a, b) => {
+      expect(chosenAfter(a, b)).toBe(a);
+    },
+  );
 });
 
 describe("문장이 곧 그 낱말인 카드의 낱말 칩", () => {

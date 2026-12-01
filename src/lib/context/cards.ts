@@ -19,6 +19,7 @@ import {
   similarity,
   splitSentences,
 } from "./match";
+import { jamoDistance } from "./meaning";
 import { rubyFromReading } from "./reading-ruby";
 import { type RepairSegment, repairCards, wordSentence } from "./repair";
 import { plainForm } from "./review";
@@ -187,21 +188,35 @@ function uniqueSentences(sentences: Sentence[]): Sentence[] {
 
 const hangulOf = (t: string) => t.replace(/[^가-힣]/gu, "");
 
+/** 받아쓰기 오타로 볼 다른 글자 수의 상한 */
+const MAX_TYPO_SYLLABLES = 2;
+
 /**
- * 받아 적은 뜻 둘을 같은 뜻으로 볼 닮음(한글만 견준다). 받아쓰기 오타(「약을」→「야들」)는
- * 같은 뜻으로 합치고, 짧은 말의 다른 뜻(「앉으세요」·「드세요」 닮음 0.5)은 가른다
+ * 한글만 남긴 두 뜻이 받아쓰기 오타 차이인가(「물을」→「무들」, 「선물」→「산물」).
+ * 글자 수가 같고, 다른 글자가 둘 이하이면서 전체의 절반을 넘지 않고, 다른 글자마다 자모 하나만 다르다.
+ * 닮음 비율 하나로 보면 짧은 말의 다른 뜻(「가세요」·「오세요」는 세 글자 중 둘이 같다)이 합쳐진다.
+ * 글자 수가 다른 짝(「앉으세요」·「드세요」)과 자모 둘 이상 다른 글자(가→와)는 다른 말로 본다
  */
-const HEARD_SAME_MEANING = 0.6;
+function heardTypo(x: string, y: string): boolean {
+  if (x.length !== y.length) return false;
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] === y[i]) continue;
+    if (jamoDistance(x[i], y[i]) !== 1) return false;
+    diff++;
+  }
+  return diff <= MAX_TYPO_SYLLABLES && diff * 2 <= x.length;
+}
 
 /**
  * 두 한국어 뜻이 같은 뜻인가: 한글만 남겨 같거나 한쪽이 다른 쪽을 품는다(빈 뜻은 어느 뜻과도 같다).
- * heard면(받아 적은 뜻) 오타를 견뎌 HEARD_SAME_MEANING 이상 닮아도 같은 뜻으로 본다
+ * heard면(받아 적은 뜻) 받아쓰기 오타 차이(heardTypo)도 같은 뜻으로 본다
  */
 function sameMeaning(a: string, b: string, heard: boolean): boolean {
   const x = hangulOf(a);
   const y = hangulOf(b);
   if (x === "" || y === "" || x.includes(y) || y.includes(x)) return true;
-  return heard && similarity(x, y) >= HEARD_SAME_MEANING;
+  return heard && heardTypo(x, y);
 }
 
 /**
