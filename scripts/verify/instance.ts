@@ -16,6 +16,14 @@ import path from "node:path";
 
 export const REPO = path.resolve(import.meta.dirname, "..", "..");
 
+/**
+ * 실제 교재(content/·media/)를 읽을 저장소. 기본은 이 저장소. git worktree에는 git 밖 교재가
+ * 없으므로 `VERIFY_DATA_ROOT=<원래 저장소>`로 그쪽 폴더를 읽기만 하게 가리킨다(복사·링크하지 않는다).
+ */
+export const DATA_ROOT = process.env.VERIFY_DATA_ROOT
+  ? path.resolve(process.env.VERIFY_DATA_ROOT)
+  : REPO;
+
 export interface Instance {
   baseUrl: string;
   port: number;
@@ -55,20 +63,20 @@ export function assertLocal(url: string) {
  */
 export function preflight(opts: { needBuild: boolean }): string[] {
   const lines: string[] = [];
-  const need = (rel: string, why: string) => {
-    const p = path.join(REPO, rel);
+  const need = (root: string, rel: string, why: string) => {
+    const p = path.join(root, rel);
     if (!existsSync(p))
       throw new Error(
-        `${rel}이 없다(${why}). docs/DEPLOY.md의 git 밖 데이터를 먼저 둔다`,
+        `${p}이 없다(${why}). docs/DEPLOY.md의 git 밖 데이터를 먼저 두거나 VERIFY_DATA_ROOT로 가리킨다`,
       );
-    lines.push(`있음: ${rel}`);
+    lines.push(`있음: ${p}`);
   };
-  need("content/textbook/ilmuta.json", "실제 교재 글");
-  need("content/transcripts/ilmuta", "실제 강의 자막");
-  need("media/ilmuta", "실제 교재 오디오");
-  need("media/kana", "가나 소리");
+  need(DATA_ROOT, "content/textbook/ilmuta.json", "실제 교재 글");
+  need(DATA_ROOT, "content/transcripts/ilmuta", "실제 강의 자막");
+  need(DATA_ROOT, "media/ilmuta", "실제 교재 오디오");
+  need(DATA_ROOT, "media/kana", "가나 소리");
   if (opts.needBuild)
-    need(".next/BUILD_ID", "--no-build로 부르면 빌드가 있어야 한다");
+    need(REPO, ".next/BUILD_ID", "--no-build로 부르면 빌드가 있어야 한다");
   return lines;
 }
 
@@ -106,8 +114,8 @@ export async function start(logFile: string): Promise<Instance> {
       detached: true,
       env: {
         ...process.env,
-        CONTENT_DIR: path.join(REPO, "content"),
-        MEDIA_DIR: path.join(REPO, "media"),
+        CONTENT_DIR: path.join(DATA_ROOT, "content"),
+        MEDIA_DIR: path.join(DATA_ROOT, "media"),
         DATA_DIR: dataDir,
         // .env.local보다 프로세스 환경이 먼저다. 운영 암호를 쓰지 않는다
         SITE_PASSWORD: password,

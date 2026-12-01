@@ -29,6 +29,7 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 - `--lesson`: 일무따 강 번호(기본 1). 고친 기능이 특정 강에 걸리면 그 강으로 돌린다.
 - 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
 - 처음 돌릴 때 브라우저가 없다고 하면 `pnpm exec playwright install chromium`.
+- git worktree에서 돌릴 때: 실제 교재(content/·media/)는 git 밖이라 worktree에 없다. 복사·링크하지 말고 `VERIFY_DATA_ROOT=<원래 저장소> pnpm verify:app …`로 원래 저장소의 폴더를 읽기만 하게 가리킨다. 빌드·증거 폴더는 worktree 쪽에 생긴다.
 
 ## 스크립트가 하는 일(scripts/verify/)
 
