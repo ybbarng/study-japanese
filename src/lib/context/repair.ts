@@ -232,6 +232,7 @@ export function findHangulWords(text: string, words: CueWord[]): HangulHit[] {
       if (KOREAN_WORDS.has(piece)) continue;
       const phones = hangulPhones(piece);
       for (const f of focus) {
+        if (insertedEo(phones, f.phones)) continue;
         const score = hangulMatchScore(phones, f.phones);
         if (score > 0 && score > (hit?.score ?? 0))
           hit = { end: run.at + k, word: f.word, score };
@@ -255,6 +256,19 @@ export function findHangulWords(text: string, words: CueWord[]): HangulHit[] {
     }
   });
   return out;
+}
+
+/**
+ * 한글 자모열이 낱말 자모열에 ㅓ(O) 하나만 더 끼운 꼴인가. 한국어 활용 꼴(주다+어지다 → 주어진)은
+ * 줄기 뒤에 '어'가 끼어 일본어 낱말(しゅじん)과 소리 하나 차이로 닮는다. 일본어를 한글로 받아 적을 때는
+ * お를 ㅓ로 바꿔 적을 뿐(가이머노 → かいもの) 홀로 든 '어'를 덧붙이지 않으므로, 이 꼴은 낱말로 보지 않는다
+ */
+function insertedEo(hangul: string, kana: string): boolean {
+  if (hangul.length !== kana.length + 1) return false;
+  for (let k = 0; k < hangul.length; k++)
+    if (hangul[k] === "O" && hangul.slice(0, k) + hangul.slice(k + 1) === kana)
+      return true;
+  return false;
 }
 
 /** 찾은 자리 뒤에 일본어 표기를 덧붙인 글 */

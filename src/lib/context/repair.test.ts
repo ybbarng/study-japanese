@@ -77,6 +77,26 @@ describe("한글로 적힌 일본어 낱말 찾기", () => {
     expect(findHangulWords("단 샤는", words)).toEqual([]);
   });
 
+  it("한국어 활용 꼴에 끼는 '어'(주다+어지다)가 낱말 소리에 하나 더 붙은 것만으로는 낱말로 보지 않는다", () => {
+    const fake: CueWord = { ja: "珠陣", reading: "しゅじん", ko: "가짜 낱말" };
+    expect(findHangulWords("주어진 말로 바꾸세요", [fake])).toEqual([]);
+    // '어' 없이 소리가 같으면 그대로 찾는다
+    expect(
+      findHangulWords("슈진 말로 바꾸세요", [fake]).map((h) => h.word.ja),
+    ).toEqual(["珠陣"]);
+  });
+
+  it("한글로 적은 일본어의 받침 ㄹ(를)이나 ㅓ로 적은 お는 그대로 찾는다", () => {
+    const give: CueWord = { ja: "呉れる", reading: "くれる", ko: "주다" };
+    const shop: CueWord = { ja: "買物", reading: "かいもの", ko: "쇼핑" };
+    expect(
+      findHangulWords("그래를 붙여요", [give]).map((h) => h.word.ja),
+    ).toEqual(["呉れる"]);
+    expect(
+      findHangulWords("가이머노 가요", [shop]).map((h) => h.word.ja),
+    ).toEqual(["買物"]);
+  });
+
   it("찾은 자리 뒤에 일본어 표기를 덧붙인다", () => {
     const text = "타마고나 달걀";
     expect(annotate(text, findHangulWords(text, words))).toBe(
