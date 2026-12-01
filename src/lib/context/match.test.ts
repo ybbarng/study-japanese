@@ -113,6 +113,27 @@ describe("가나로 푼 글끼리만 닮은 짝", () => {
     expect(hit.index).toBe(0);
   });
 
+  it("믿기 어려운 짝은 기준을 넘은 후보를 모두 함께 내준다(옆 한국어 줄로 고르게)", () => {
+    // 받아 적은 글을 가나로 풀어도 모르는 한자(竹田)는 남는다
+    const line = normalizeJa("竹田さにきのうしかられました");
+    const hit = bestCandidate(
+      [line],
+      [
+        cand("父にきのうしかられました", "ちちにきのうしかられました"),
+        cand("母にきのうしかられました", "ははにきのうしかられました"),
+      ],
+    );
+    expect(hit.doubtful).toBe(true);
+    expect([...(hit.alternatives ?? [])].sort()).toEqual([0, 1]);
+  });
+
+  it("はい로 시작하는 글과 いいえ로 시작하는 글은 맞추지 않는다", () => {
+    expect(compatible("いいえかりませんでした", "はいかりませんでした")).toBe(
+      false,
+    );
+    expect(compatible("ううんかりなかった", "うんかりなかった")).toBe(true);
+  });
+
   it("받아 적은 글이 가나뿐이면 가나로 푼 후보와 맞춘다", () => {
     const hit = bestCandidate(
       ["きのうはてすとじゃなかった"],

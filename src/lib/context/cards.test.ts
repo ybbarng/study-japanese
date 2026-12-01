@@ -234,6 +234,25 @@ describe("소리가 같은 다른 낱말 문장", () => {
     expect(first(cards, 0)).toEqual(["空く"]);
   });
 
+  it("낱말 목록 차례로 같은 소리 낱말을 고른다(뒤 낱말 바로 앞, 앞 낱말 바로 뒤)", () => {
+    const list = [
+      heat,
+      { ja: "冷たい", ko: "차갑다", reading: "つめたい" },
+      warm,
+      { ja: "寒い", ko: "춥다", reading: "さむい" },
+    ];
+    const cards = buildCards(
+      [ja("暑い"), ja("冷たい"), ja("暑い"), ja("寒い")],
+      {
+        sentences: list,
+        glossary: { ...glossary, 冷: "つめ", 寒: "さむ" },
+        words: [],
+      },
+    );
+    expect(first(cards, 0)).toEqual(["熱い"]);
+    expect(first(cards, 2)).toEqual(["暑い"]);
+  });
+
   it("옆 일본어 줄에 나온 한자로 같은 소리 낱말을 고른다", () => {
     const cards = buildCards([ja("雨です"), ja("この飴は甘いです")], {
       sentences: [
@@ -291,6 +310,21 @@ describe("받아쓰기가 낱말을 크게 틀린 줄", () => {
       scolded,
     );
     expect(shownJa(cards, 0)).toEqual(["父にきのうしかられました。"]);
+  });
+
+  it("믿기 어려운 후보가 여럿이면 옆 한국어 줄 뜻에 맞는 것을 고른다", () => {
+    const cards = buildCards(
+      [ja("竹田さにきのうしかられました"), ko("어머니에게 어제 혼났어요.")],
+      {
+        ...scolded,
+        sentences: [
+          ...scolded.sentences,
+          { ja: "母にきのうしかられました。", ko: "어머니에게 어제 혼났어요." },
+        ],
+        glossary: { 父: "ちち", 母: "はは" },
+      },
+    );
+    expect(shownJa(cards, 0)).toEqual(["母にきのうしかられました。"]);
   });
 
   it("옆 한국어 줄이 뒷받침하지 않으면 붙이지 않는다", () => {
@@ -640,6 +674,35 @@ describe("원문이 없는 오디오의 받아 적은 줄", () => {
     })["0"];
     expect(booked.sentences.map((s) => s.ja)).toEqual([
       "ううん、会わなかった。",
+    ]);
+  });
+
+  it("한자가 어긋나도 바로 앞 물음 줄에 그 문장의 한자가 나오면 한자만 잘못 적은 것으로 보고 붙인다", () => {
+    const drill = {
+      ...heard,
+      sentences: [
+        { ja: "いいえ、まだ消していません。", ko: "아니요, 아직 안 지웠어요." },
+      ],
+      glossary: { 消: "け" },
+    };
+    const cards = buildCards(
+      [ja("字はもう消しましたか"), ja("いいえまだ決していません")],
+      drill,
+    );
+    expect(cards["1"].sentences.map((s) => s.ja)).toEqual([
+      "いいえ、まだ消していません。",
+    ]);
+  });
+
+  it("「대답 + 말 + 소책자 문장의 나머지」 꼴의 줄은 그 문장을 붙인다", () => {
+    const drill = {
+      ...heard,
+      sentences: [{ ja: "いいえ、寝ませんでした。", ko: "아니요, 안 잤어요." }],
+      glossary: { 寝: "ね", 時: "じ" },
+    };
+    const card = buildCards([ja("いえ12時に寝ませんでした")], drill)["0"];
+    expect(card.sentences.map((s) => s.ja)).toEqual([
+      "いいえ、寝ませんでした。",
     ]);
   });
 

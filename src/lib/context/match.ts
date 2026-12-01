@@ -72,10 +72,14 @@ function negatives(s: string): number {
  * 글자는 닮아도 뜻이 다른 짝을 거른다.
  * ① 부정 표현(ない·なかった·ません…) 수가 다르면 긍정·부정이 뒤집힌 문장이다.
  * ② 둘 다 한자가 있는데 같은 한자가 하나도 없으면 다른 낱말을 넣은 문장이다(山/川).
- * 대답 머리(うん/ううん)는 받아쓰기가 자주 뒤바꿔 적으므로 가르지 않는다.
+ * ③ 한쪽은 はい로, 다른 쪽은 いいえ로 시작한다(대답이 뒤집혔다).
+ * 대답 머리 うん/ううん은 받아쓰기가 자주 뒤바꿔 적으므로 가르지 않는다.
  */
 export function compatible(a: string, b: string): boolean {
   if (negatives(a) !== negatives(b)) return false;
+  const yesNo = (s: string) =>
+    s.startsWith("はい") ? 1 : s.startsWith("いいえ") ? -1 : 0;
+  if (yesNo(a) * yesNo(b) < 0) return false;
   return kanjiAgree(a, b);
 }
 
@@ -99,6 +103,8 @@ export interface PieceMatch {
   score: number;
   /** 한자가 어긋나 글만으로는 믿기 어려운 짝(옆 한국어 줄로 확인해야 쓴다, bestCandidate) */
   doubtful?: boolean;
+  /** doubtful일 때 기준을 넘은 믿기 어려운 후보 전부(닮은 차례). 옆 한국어 줄로 이 가운데서 고른다 */
+  alternatives?: number[];
 }
 
 /**
@@ -115,10 +121,16 @@ export interface PieceMatch {
 export function bestCandidate(
   pieceForms: string[],
   candidates: MatchCandidate[],
-): { index: number; score: number; doubtful?: boolean } {
+): {
+  index: number;
+  score: number;
+  doubtful?: boolean;
+  alternatives?: number[];
+} {
   let best = { index: -1, score: 0 };
   let bestAgrees = false;
   let doubt = { index: -1, score: 0 };
+  const doubts = new Map<number, number>();
   const written = pieceForms[0] ?? "";
   for (let i = 0; i < candidates.length; i++) {
     const agrees = kanjiAgree(written, candidates[i].forms[0] ?? "");
@@ -130,6 +142,7 @@ export function bestCandidate(
         if (score < need || !compatible(p, f)) continue;
         if (!agrees && editDistance(p, f) > MISHEARD_EDITS) {
           if (score > doubt.score) doubt = { index: i, score };
+          doubts.set(i, Math.max(score, doubts.get(i) ?? 0));
           continue;
         }
         if (
@@ -142,7 +155,14 @@ export function bestCandidate(
       }
     }
   }
-  if (best.index < 0 && doubt.index >= 0) return { ...doubt, doubtful: true };
+  if (best.index < 0 && doubt.index >= 0)
+    return {
+      ...doubt,
+      doubtful: true,
+      alternatives: [...doubts.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .map(([k]) => k),
+    };
   return best;
 }
 
