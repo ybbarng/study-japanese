@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   advanced,
-  coverage,
   cueCandidates,
   followPair,
   itemOfSrc,
@@ -12,6 +11,7 @@ import {
   sampleCues,
   sampleJa,
   shownSegments,
+  shownStatus,
 } from "./judge";
 
 // 교재 문장을 옮기지 않으려고 모양만 같은 가짜 줄을 쓴다
@@ -134,20 +134,19 @@ describe("sampleJa", () => {
   });
 });
 
-describe("coverage", () => {
-  it("그림·그림 문자·없음을 세고 비율을 낸다", () => {
-    expect(coverage(["picture", "picture", "emoji", "none"])).toEqual({
-      total: 4,
-      picture: 2,
-      emoji: 1,
-      none: 1,
-      pictureRate: 0.5,
-      anyRate: 0.75,
-    });
+describe("shownStatus", () => {
+  it("화면에 그림이나 그림 문자가 붙었으면 그대로 둔다", () => {
+    expect(shownStatus("ええ", "picture")).toBe("picture");
+    expect(shownStatus("テスト語", "emoji")).toBe("emoji");
   });
 
-  it("낱말이 없으면 비율은 0이다", () => {
-    expect(coverage([]).pictureRate).toBe(0);
+  it("그림이 없으면 그리지 않는 낱말은 noDraw, 아니면 missing이다", () => {
+    expect(shownStatus("ええ", "none")).toBe("noDraw");
+    expect(shownStatus("テスト語", "none")).toBe("missing");
+  });
+
+  it("그림 표에 있어도 화면에 그림이 없으면 빠진 것으로 센다", () => {
+    expect(shownStatus("傘", "none")).toBe("missing");
   });
 });
 

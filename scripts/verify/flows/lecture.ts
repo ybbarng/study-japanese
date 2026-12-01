@@ -3,11 +3,10 @@
 // 지도: .claude/skills/verify-app/maps/lecture.md, maps/lecture-ilmunta.md, maps/pictures.md
 
 import type { Locator, Page } from "@playwright/test";
+import { drawCoverage, type PictureStatus } from "@/lib/pictures/no-draw";
 import type { Evidence } from "../evidence";
 import {
   advanced,
-  type Coverage,
-  coverage,
   cueCandidates,
   followPair,
   itemOfSrc,
@@ -17,12 +16,16 @@ import {
   type Segment,
   sampleCues,
   shownSegments,
+  shownStatus,
 } from "../judge";
 
 interface Transcript {
   item: string;
   segments: Segment[];
-  cards?: Record<string, { words: { picture?: string; emoji?: string }[] }>;
+  cards?: Record<
+    string,
+    { words: { ja: string; picture?: string; emoji?: string }[] }
+  >;
 }
 
 export async function login(page: Page, password: string, next: string) {
@@ -255,29 +258,42 @@ export async function picturesFlow(opts: {
 }) {
   const { page, ev, view, lesson, minRate } = opts;
   const flow = "pictures";
-  const fmt = (c: Coverage) =>
-    `낱말 ${c.total}개 중 그린 그림 ${c.picture}(${(c.pictureRate * 100).toFixed(0)}%), 그림 문자 ${c.emoji}, 없음 ${c.none} → 무엇이든 붙음 ${(c.anyRate * 100).toFixed(0)}%`;
-
   type Mark = "picture" | "emoji" | "none";
+  type Shown = { ja: string; status: PictureStatus };
+  // 그리지 않는 낱말(인사말·문법어·추상어 등, no-draw-words.ts)은 분모에서 뺀다
+  const judge = (words: Shown[]) => {
+    const c = drawCoverage(words.map((w) => w.status));
+    const n = (s: PictureStatus) => words.filter((w) => w.status === s).length;
+    const missing = [
+      ...new Set(words.filter((w) => w.status === "missing").map((w) => w.ja)),
+    ];
+    return {
+      ok: c.total > 0 && c.rate >= minRate,
+      detail: `낱말 ${c.total}개: 그린 그림 ${n("picture")}, 그림 문자 ${n("emoji")}, 그리지 않음 ${c.noDraw}, 빠짐 ${c.missing} → 그릴 대상 ${c.targets}개 중 붙음 ${(c.rate * 100).toFixed(0)}%, 기준 ${(minRate * 100).toFixed(0)}%${missing.length ? ` (빠진 낱말: ${missing.join(" ")})` : ""}`,
+    };
+  };
+
   const lecture = await fetchTranscript(
     page,
     "ilmuta",
     lectureItem("ilmuta", lesson),
   );
-  const cardMarks = [lecture].flatMap((t) =>
-    Object.values(t?.cards ?? {}).flatMap((card) =>
-      card.words.map(
-        (w): Mark => (w.picture ? "picture" : w.emoji ? "emoji" : "none"),
-      ),
+  const cardWords = Object.values(lecture?.cards ?? {}).flatMap((card) =>
+    card.words.map(
+      (w): Shown => ({
+        ja: w.ja,
+        status: shownStatus(
+          w.ja,
+          w.picture ? "picture" : w.emoji ? "emoji" : "none",
+        ),
+      }),
     ),
   );
-  const cards = coverage(cardMarks);
   ev.check({
     flow,
     view,
     name: `강의 자막 카드 낱말의 그림(${lesson}강)`,
-    ok: cards.total > 0 && cards.anyRate >= minRate,
-    detail: `${fmt(cards)}, 기준 ${(minRate * 100).toFixed(0)}%`,
+    ...judge(cardWords),
   });
 
   await page.goto(`/ilmuta/${lesson}?step=conversation`);
@@ -299,26 +315,26 @@ export async function picturesFlow(opts: {
   await section.scrollIntoViewIfNeeded();
   // 그림 표는 따로 받아 오므로 그림이 나타날 때까지 잠깐 기다린다
   await page.waitForLoadState("networkidle").catch(() => {});
-  const marks = await section
-    .locator("li")
-    .evaluateAll((lis) =>
-      lis.map((li) =>
-        li.querySelector('img[src*="/pictures/words/"]')
-          ? "picture"
-          : li.querySelector("span[aria-hidden]")
-            ? "emoji"
-            : "none",
-      ),
-    );
-  const dom = coverage(marks as ("picture" | "emoji" | "none")[]);
+  const marks = await section.locator("li").evaluateAll((lis) =>
+    lis.map((li) => ({
+      ja: li.getAttribute("data-word") ?? "",
+      mark: li.querySelector('img[src*="/pictures/words/"]')
+        ? "picture"
+        : li.querySelector("span[aria-hidden]")
+          ? "emoji"
+          : "none",
+    })),
+  );
+  const domWords = marks.map(
+    (m): Shown => ({ ja: m.ja, status: shownStatus(m.ja, m.mark as Mark) }),
+  );
   const file = `${view}-pictures-${lesson}-conversation-words.png`;
   await section.screenshot({ path: ev.file(file) });
   ev.check({
     flow,
     view,
     name: `회화에 나온 낱말 화면의 그림(${lesson}강)`,
-    ok: dom.total > 0 && dom.anyRate >= minRate,
-    detail: `${fmt(dom)}, 기준 ${(minRate * 100).toFixed(0)}%`,
+    ...judge(domWords),
     shot: file,
   });
 }

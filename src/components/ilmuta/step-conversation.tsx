@@ -118,6 +118,7 @@ export function StepConversation({ data, listens }: StepProps) {
             {lesson.conversationWords.map((w) => (
               <li
                 key={w.ja}
+                data-word={w.ja}
                 className="rounded-xl bg-bg-raised px-3 py-2 text-center"
               >
                 <WordPicture ja={w.ja} size={40} className="mx-auto block" />

@@ -2,6 +2,7 @@
 // 브라우저·서버 없이 시험한다(judge.test.ts).
 
 import { cueText, type Transcript, transcriptCues } from "@/lib/context/cues";
+import { noDrawKind, type PictureStatus } from "@/lib/pictures/no-draw";
 
 export interface Segment {
   start: number;
@@ -106,31 +107,16 @@ export function sampleCues(segments: Segment[], n: number): Segment[] {
   );
 }
 
-export interface Coverage {
-  total: number;
-  picture: number;
-  emoji: number;
-  none: number;
-  /** 그린 그림 비율(0~1) */
-  pictureRate: number;
-  /** 그림이나 그림 문자가 붙은 비율(0~1) */
-  anyRate: number;
-}
-
-/** 낱말마다 붙은 것(그림·그림 문자·없음)을 센다 */
-export function coverage(marks: ("picture" | "emoji" | "none")[]): Coverage {
-  const count = (k: string) => marks.filter((m) => m === k).length;
-  const total = marks.length;
-  const picture = count("picture");
-  const emoji = count("emoji");
-  return {
-    total,
-    picture,
-    emoji,
-    none: count("none"),
-    pictureRate: total ? picture / total : 0,
-    anyRate: total ? (picture + emoji) / total : 0,
-  };
+/**
+ * 화면에서 읽은 낱말 표시를 그릴 대상 기준 상태로 바꾼다. 화면에 그림이 없을 때만
+ * 그리지 않는 표(no-draw-words.ts)를 보고, 표에 있으면 분모에서 뺄 "noDraw"로 둔다
+ */
+export function shownStatus(
+  ja: string,
+  mark: "picture" | "emoji" | "none",
+): PictureStatus {
+  if (mark !== "none") return mark;
+  return noDrawKind(ja) ? "noDraw" : "missing";
 }
 
 export type LectureBook = "ilmuta" | "ilmunta";

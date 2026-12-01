@@ -10,6 +10,7 @@ import { ilmuntaLessonPairs } from "@/lib/context/ilmunta-pairs";
 import { koreanVocab } from "@/lib/context/korean-vocab-server";
 import { contextExtras } from "@/lib/context/lesson-names-server";
 import { prepareReview } from "@/lib/context/review";
+import { pictureStatus } from "@/lib/pictures/no-draw";
 import {
   contentDir,
   loadIlmuta,
@@ -59,6 +60,8 @@ type Tally = {
   /** 서로 다른 낱말 수와 그중 그림이 붙은 수 */
   distinct: Set<string>;
   distinctEmoji: Set<string>;
+  /** 서로 다른 낱말 중 그리지 않는 낱말(no-draw-words.ts). 그릴 대상 비율의 분모에서 뺀다 */
+  distinctNoDraw: Set<string>;
   /** 바로 맞추지 못하고 차례·앞뒤 맥락·소리로 채운 일본어 구간(align.ts·repair.ts) */
   inferred: number;
   /** 원문 없는 오디오에서 흐림 대신 "받아 적은 글"로 보이는 일본어 구간(cards.ts의 noBookText) */
@@ -81,6 +84,7 @@ const blank = (): Tally => ({
   emojiChips: 0,
   distinct: new Set(),
   distinctEmoji: new Set(),
+  distinctNoDraw: new Set(),
   inferred: 0,
   heard: 0,
   koWhole: 0,
@@ -151,7 +155,8 @@ for (const book of ["ilmuta", "ilmunta"] as const) {
         if (w.emoji || w.picture) {
           tally.emojiChips++;
           tally.distinctEmoji.add(w.ja);
-        }
+        } else if (pictureStatus(w.ja, w) === "noDraw")
+          tally.distinctNoDraw.add(w.ja);
       }
     });
   }
@@ -160,7 +165,7 @@ for (const book of ["ilmuta", "ilmunta"] as const) {
 const pct = (n: number, d: number) =>
   d === 0 ? "-" : `${Math.round((n / d) * 100)}%`;
 console.log(
-  "묶음\t파일\t일본어 구간(원래→내줌)\t문장 맞춤\t구간 전체 맞춤\t낱말 있음\t그림 붙은 칩\t그림 붙은 낱말(서로 다른)\t맥락으로 채움\t받아쓰기로 남음\t그중 받아 적은 글(뜻 없음)\t흐림\t한국어 줄→낱말\t한국어 줄 표기 덧붙임\t교정으로 올린 줄\t교정으로 한국어로 돌린 줄(숨김 포함)",
+  "묶음\t파일\t일본어 구간(원래→내줌)\t문장 맞춤\t구간 전체 맞춤\t낱말 있음\t그림 붙은 칩\t그림 붙은 낱말(서로 다른)\t그릴 대상 중 그림 붙은 낱말\t맥락으로 채움\t받아쓰기로 남음\t그중 받아 적은 글(뜻 없음)\t흐림\t한국어 줄→낱말\t한국어 줄 표기 덧붙임\t교정으로 올린 줄\t교정으로 한국어로 돌린 줄(숨김 포함)",
 );
 for (const [key, t] of Object.entries(tallies))
   console.log(
@@ -173,6 +178,7 @@ for (const [key, t] of Object.entries(tallies))
       `${t.word} (${pct(t.word, t.ja)})`,
       `${t.emojiChips}/${t.chips} (${pct(t.emojiChips, t.chips)})`,
       `${t.distinctEmoji.size}/${t.distinct.size} (${pct(t.distinctEmoji.size, t.distinct.size)})`,
+      `${t.distinctEmoji.size}/${t.distinct.size - t.distinctNoDraw.size} (${pct(t.distinctEmoji.size, t.distinct.size - t.distinctNoDraw.size)})`,
       `${t.inferred} (${pct(t.inferred, t.ja)})`,
       `${t.ja - t.whole} (${pct(t.ja - t.whole, t.ja)})`,
       `${t.heard} (${pct(t.heard, t.ja)})`,
