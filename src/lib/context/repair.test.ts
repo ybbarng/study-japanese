@@ -138,6 +138,24 @@ describe("이웃 문장으로 받아쓰기 채우기", () => {
     expect(out["2"]).toBeUndefined();
   });
 
+  it("한국어 뜻을 가나로 적은 줄은 바로 앞 카드 뜻과 소리가 닮으면 그 카드를 받는다", () => {
+    const fish: CueWord = { ja: "魚", reading: "さかな", ko: "물고기" };
+    const echo = repairCards(
+      [ja("魚", 0), ja("ムルコギ", 2)],
+      { "0": lead(fish) },
+      [fish],
+      plain,
+    );
+    expect(echo["1"]?.sentences.map((s) => s.ja)).toEqual(["魚"]);
+    const other = repairCards(
+      [ja("魚", 0), ja("ちょうそ", 2)],
+      { "0": lead(fish) },
+      [fish],
+      plain,
+    );
+    expect(other["1"]).toBeUndefined();
+  });
+
   it("멀리 떨어진 문장으로는 채우지 않는다", () => {
     const out = repairCards(
       [ja("卵", 0), ja("たまこ", 60)],

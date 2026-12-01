@@ -195,9 +195,32 @@ function fillFromNeighbors(
       fits(base[String(before)])
     )
       pick = before;
+    // 가나만인 줄은 강사가 한국어 뜻을 말한 것을 가나로 적은 것일 수 있다
+    // (易しい 뒤 「シップタ」= 쉽다, ありがとう 뒤 「こまわ」= 고마워).
+    // 바로 앞 줄의 카드 뜻(한국어)과 소리가 닮으면 그 카드를 함께 보인다
+    if (
+      pick < 0 &&
+      before >= 0 &&
+      before === i - 1 &&
+      /^[ぁ-ゖァ-ヺー\s\p{P}]+$/u.test(seg.text.trim())
+    )
+      pick = koreanEcho(phones, base[String(before)]) ? before : -1;
     if (pick < 0) return;
     cards[String(i)] = { ...base[String(pick)], inferred: true };
   });
+}
+
+/** 한국어 뜻을 가나로 적은 줄로 볼 소리 닮음 */
+const KOREAN_ECHO_SIMILARITY = 0.55;
+
+/** 줄 소리(phones)가 카드 문장 하나의 첫 한국어 뜻과 닮았나 */
+function koreanEcho(phones: string, card: CueCard): boolean {
+  if (card.sentences.length !== 1) return false;
+  const ko = card.sentences[0].ko
+    .split(/[,，(（]/u)[0]
+    .replace(/[^가-힣]/gu, "");
+  if ([...ko].length < 2) return false;
+  return phoneSimilarity(phones, hangulPhones(ko)) >= KOREAN_ECHO_SIMILARITY;
 }
 
 /** 한글이 이어진 조각과 그 시작 위치 */
