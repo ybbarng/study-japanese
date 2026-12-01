@@ -88,24 +88,30 @@ export async function kanaWriteFlow(opts: {
   });
 
   // 혼자 쓰기에서 획마다 본보기의 시작점과 끝점만 직선으로 이은 엉터리 글자.
+  // 획마다 안내를 모으고, 좋아요가 아니면 멈춘다
+  const writeStraightened = async () => {
+    const lines: string[] = [];
+    for (const st of await guideStrokes(page)) {
+      const [a, b] = [st[0], st[st.length - 1]];
+      await drawStroke(
+        page,
+        pad,
+        Array.from({ length: 14 }, (_, i) => [
+          a[0] + ((b[0] - a[0]) * i) / 13,
+          a[1] + ((b[1] - a[1]) * i) / 13,
+        ]),
+      );
+      lines.push(await read());
+      if (!lines[lines.length - 1].startsWith("좋아요")) break;
+    }
+    return lines;
+  };
+
   // あ의 고리 획(3번째)처럼 굽은 획에서 모양이 다르다고 막혀야 한다(2026-12-01 학습자 점검 6차에서
   // 12글자 모두 통과하던 결함)
   await clear();
   await stage(3);
-  const lines: string[] = [];
-  for (const st of await guideStrokes(page)) {
-    const [a, b] = [st[0], st[st.length - 1]];
-    await drawStroke(
-      page,
-      pad,
-      Array.from({ length: 14 }, (_, i) => [
-        a[0] + ((b[0] - a[0]) * i) / 13,
-        a[1] + ((b[1] - a[1]) * i) / 13,
-      ]),
-    );
-    lines.push(await read());
-    if (!lines[lines.length - 1].startsWith("좋아요")) break;
-  }
+  const lines = await writeStraightened();
   const last = lines[lines.length - 1] ?? "";
   ev.check({
     flow,
@@ -127,5 +133,47 @@ export async function kanaWriteFlow(opts: {
     ok: right.startsWith("다 썼어요! 획순·방향 모두 맞았어요"),
     detail: `안내: ${right}`,
     shot: await ev.shot(page, `${tag}-5-pass`),
+  });
+
+  // き: 앞 두 가로획은 거의 곧아 직선으로 그어도 맞고, 살짝 굽은 3번째 획(모양 거리로는 직선과
+  // 가릴 수 없던 획)을 직선으로 그으면 막혀야 한다(2026-12-01 휨 규칙)
+  await page
+    .getByRole("button", { name: "か행" })
+    .locator("visible=true")
+    .first()
+    .click();
+  const ki = page
+    .getByRole("button", { name: /^き \(/ })
+    .locator("visible=true")
+    .first();
+  await ki.click();
+  await ki.and(page.locator('[aria-pressed="true"]')).waitFor();
+  await page.getByLabel("き 써 보기 칸").waitFor({ state: "visible" });
+  await page.waitForTimeout(400);
+  await stage(3);
+  const kiLines = await writeStraightened();
+  const kiLast = kiLines[kiLines.length - 1] ?? "";
+  ev.check({
+    flow,
+    view,
+    name: "き의 살짝 굽은 획을 직선으로 그으면 막힘",
+    ok:
+      kiLines.length === 3 &&
+      kiLines.slice(0, 2).every((l) => l.startsWith("좋아요")) &&
+      /3번째 획의 자리나 모양이 달라/.test(kiLast),
+    detail: `${kiLines.length}획째 안내: ${kiLast}`,
+    shot: await ev.shot(page, `${tag}-6-ki-straightened`),
+  });
+
+  await clear();
+  await traceGuide(page, pad);
+  const kiRight = await read();
+  ev.check({
+    flow,
+    view,
+    name: "き를 획순대로 쓰면 통과",
+    ok: kiRight.startsWith("다 썼어요! 획순·방향 모두 맞았어요"),
+    detail: `안내: ${kiRight}`,
+    shot: await ev.shot(page, `${tag}-7-ki-pass`),
   });
 }
