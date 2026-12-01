@@ -6,6 +6,7 @@ import {
   splitOkurigana,
 } from "@/lib/ilmuta/ruby";
 import { pictureOf } from "@/lib/pictures";
+import { KANJI_RANGE } from "@/lib/text/scripts";
 import type { Sentence } from "@/lib/textbook/schema";
 import { alignInOrder, undoubled } from "./align";
 import type { CueCard, CueOrigin, CueWord } from "./card-schema";
@@ -307,7 +308,7 @@ function neighborFit(
   return null;
 }
 
-const KANJI_CHARS = /[㐀-鿿豈-﫿々]/gu;
+const KANJI_CHARS = new RegExp(`[${KANJI_RANGE}々]`, "gu");
 
 /**
  * 가까운 일본어 줄(뒤·앞, 그다음 둘째 뒤·앞)에 같은 소리 문장 가운데 하나에만 있는 한자가 나오면 그 문장

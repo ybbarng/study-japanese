@@ -4,6 +4,7 @@ import {
   type RubySegment,
   splitOkurigana,
 } from "@/lib/ilmuta/ruby";
+import { KANJI_RANGE } from "@/lib/text/scripts";
 
 // 받아 적은 글(교재 원문이 아님)에 읽는 법·낱말 칩을 달 때, 찾은 낱말이 정말 그 자리의 낱말인지 확인한다.
 // 화면을 모르는 순수 함수다. 초급자는 큰 글씨 위 읽는 법과 칩을 믿으므로, 확인되지 않으면 차라리 달지 않는다.
@@ -17,8 +18,8 @@ import {
 // ④ 히라가나 낱말 앞에 조사가 아닌 히라가나가 붙어 있으면 다른 말의 일부일 수 있다(ないくらい 속 いくら).
 // ⑤ 앞뒤로 읽기를 가를 수 없는 낱말은 달지 않는다(方: かた·ほう, を·が 앞이 아닌 何: なに·なん).
 
-const KANJI = /[㐀-鿿豈-﫿々〆]/u;
-const ALL_KANJI = /^[㐀-鿿豈-﫿々〆]+$/u;
+const KANJI = new RegExp(`[${KANJI_RANGE}々〆]`, "u");
+const ALL_KANJI = new RegExp(`^[${KANJI_RANGE}々〆]+$`, "u");
 const KATAKANA = /[ァ-ヺー]/u;
 const DIGIT = /[0-9０-９]/u;
 /** 한 글자 한자 명사 뒤에 바로 올 수 있는 조사·말 */

@@ -18,6 +18,10 @@ describe("받아 적은 글 속 낱말 자리 확인", () => {
     expect(fits("お父様が来た", "父")).toBe(false);
   });
 
+  it("한자 낱말 뒤에 붙은 한글 음절은 한자로 보지 않아 낱말 자리로 본다", () => {
+    expect(fits("彼氏야", "彼氏")).toBe(true);
+  });
+
   it("붙은 한자 덩어리가 두 글자 이상 아는 낱말로 빈틈없이 나뉘면 그 낱말들로 본다", () => {
     const compounds = kanjiCompounds(["日本", "料理", "運転", "手"]);
     const text = "日本料理を作る";

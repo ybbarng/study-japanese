@@ -4,6 +4,7 @@ import {
   type RubySegment,
   splitOkurigana,
 } from "@/lib/ilmuta/ruby";
+import { KANJI_RANGE } from "@/lib/text/scripts";
 import { normalizeJa } from "./match";
 import { numberReadings } from "./number-reading";
 import { verifiedRubySegments } from "./word-bounds";
@@ -21,10 +22,15 @@ import { verifiedRubySegments } from "./word-bounds";
 //   (はいれます의 入れ를 いれる로). 틀린 읽기를 다느니 안 단다.
 // 문장 읽기가 없을 때만 자리가 확인된 낱말의 읽기를 단다(verifiedRubySegments).
 
-const TOKEN =
-  /[㐀-鿿豈-﫿々〆]+|[ぁ-ゖァ-ヺー]+|[^㐀-鿿豈-﫿々〆ぁ-ゖァ-ヺー]+/gu;
-const KANJI_RUN = /^[㐀-鿿豈-﫿々〆]+$/u;
+const KANJI_CLASS = `${KANJI_RANGE}々〆`;
+const TOKEN = new RegExp(
+  `[${KANJI_CLASS}]+|[ぁ-ゖァ-ヺー]+|[^${KANJI_CLASS}ぁ-ゖァ-ヺー]+`,
+  "gu",
+);
+const KANJI_RUN = new RegExp(`^[${KANJI_CLASS}]+$`, "u");
 const KANA_RUN = /^[ぁ-ゖァ-ヺー]+$/u;
+/** 받아쓰기에 섞인 한글. 일본어 문장 읽기에는 소리가 없으니 부호처럼 뺀다 */
+const HANGUL = /[가-힣ㄱ-ㅎㅏ-ㅣ]/gu;
 /** 한자 읽기의 첫 글자로 올 수 없는 가나(작은 가나·ん·ー) */
 const BAD_START = /^[ぁぃぅぇぉっゃゅょゎんー]/u;
 /** 한자 한 글자 읽기의 가장 긴 길이(承る うけたまわ) */
@@ -81,7 +87,7 @@ type Piece =
   | { kind: "number"; readings: string[] }
   | { kind: "open" };
 
-/** 글을 조각으로 나눈다. 부호·빈칸만인 조각은 읽기에 없으니 뺀다(null) */
+/** 글을 조각으로 나눈다. 부호·빈칸·한글만인 조각은 읽기에 없으니 뺀다(null) */
 function piecesOf(
   text: string,
   glossary: Glossary,
@@ -98,7 +104,7 @@ function piecesOf(
       return { kind: "kanji", text: t, hints };
     }
     if (KANA_RUN.test(t)) return { kind: "kana", plain: normalizeJa(t) };
-    const plain = normalizeJa(t);
+    const plain = normalizeJa(t).replace(HANGUL, "");
     if (plain === "") return null;
     const readings = /^[0-9]+$/u.test(plain) ? numberReadings(plain) : [];
     return readings.length ? { kind: "number", readings } : { kind: "open" };

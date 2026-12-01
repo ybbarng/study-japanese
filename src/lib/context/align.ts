@@ -1,3 +1,4 @@
+import { KANJI_RANGE } from "@/lib/text/scripts";
 import type { Sentence } from "@/lib/textbook/schema";
 import type { CueCard } from "./cards";
 import { answerForm } from "./fixed-cards";
@@ -34,8 +35,8 @@ const ANSWER_HEAD = /^(?:ううん|うん|いいえ|はい|ええ)/u;
 /** 소리로만 견줄 짧은 가나 줄의 최대 글자 수와, 견줄 소리(자모열)의 최소 길이 */
 const SHORT_KANA = 4;
 const MIN_SOUND_PHONES = 3;
-const KANJI_CHAR = /[㐀-鿿豈-﫿々]/u;
-const KANJI_CHARS = /[㐀-鿿豈-﫿々]/gu;
+const KANJI_CHAR = new RegExp(`[${KANJI_RANGE}々]`, "u");
+const KANJI_CHARS = new RegExp(`[${KANJI_RANGE}々]`, "gu");
 
 /** 문장 끝·쉼표마다 나눈 조각들 */
 function partsOf(ja: string): string[] {

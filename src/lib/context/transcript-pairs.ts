@@ -1,3 +1,4 @@
+import { KANJI_RANGE } from "@/lib/text/scripts";
 import { undoubled, undoubledText } from "./align";
 import { compatible, normalizeJa, similarity } from "./match";
 
@@ -27,7 +28,7 @@ export const PAIR_MIN_SIMILARITY = 0.8;
 /** 짝으로 쓸 일본어의 최소 길이(비교용 글 기준). 두 글자 이하는 맞장구·숫자가 많다 */
 const MIN_JA_LENGTH = 3;
 
-const KANJI = /[㐀-鿿豈-﫿々]/gu;
+const KANJI = new RegExp(`[${KANJI_RANGE}々]`, "gu");
 /** 일본어 문장에 섞이면 잘못 받아 적은 것: 한글·로마자 */
 const FOREIGN = /[가-힣ㄱ-ㅎㅏ-ㅣA-Za-zＡ-Ｚａ-ｚ]/gu;
 

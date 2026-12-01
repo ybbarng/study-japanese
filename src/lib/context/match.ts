@@ -3,6 +3,8 @@
 // 그래서 ① 문장부호·공백을 빼고 가타카나를 히라가나로 맞춘 뒤 ② 구간을 문장 끝마다 나눠
 // ③ 조각마다 가장 닮은 소책자 문장을 글자 편집 거리로 고른다. 닮은 정도가 기준보다 낮으면 맞추지 않는다.
 
+import { KANJI_RANGE } from "@/lib/text/scripts";
+
 /** 문장부호·기호·공백(장음 ー는 글자로 남긴다) */
 const NOISE = /[\s\p{P}\p{S}]/gu;
 
@@ -62,7 +64,7 @@ export function thresholdFor(length: number): number {
 }
 
 const NEGATIVE = /な(?:い|かった|くて|く)|ません|ず(?:に|$)/g;
-const KANJI = /[㐀-鿿豈-﫿々]/g;
+const KANJI = new RegExp(`[${KANJI_RANGE}々]`, "gu");
 
 function negatives(s: string): number {
   return s.match(NEGATIVE)?.length ?? 0;
