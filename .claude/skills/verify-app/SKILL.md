@@ -1,0 +1,56 @@
+---
+name: verify-app
+description: study-japanese 앱을 로컬에 실제 교재로 띄워 사람처럼 조작하고 그림·로그 증거를 남겨 화면 동작을 확인한다. 강 화면·재생기·자막·그림·가나 써 보기를 고친 뒤, 기능을 "끝났다"·"됐다"고 말하기 전에, 배포 전 확인, "앱 확인", "화면 확인", "실제로 돌려 봐", "/verify-app" 요청에 쓴다. 운영 서버·운영 DB는 쓰지 않는다.
+---
+
+# 앱 확인(verify-app)
+
+"끝났다"고 말하기 전에 실제 교재·실제 브라우저로 학습자가 보는 화면 동작을 돌려 보고, 증거 그림을 직접 열어 본다.
+까닭: 11-24에 오디오 404와 그림 30%를 "끝"으로 넘겼고, 가짜 교재 E2E와 GET만 하는 점검으로는 잡지 못했다.
+
+## 무엇이 무엇을 보나(겹치지 않게)
+
+| 도구 | 보는 것 | 못 보는 것 |
+| --- | --- | --- |
+| `pnpm test:e2e` | 가짜 교재로 핵심 흐름 규칙(로그인·기록·오프라인·반복) | 실제 교재 데이터, 실제 자막 짝짓기, 그림 비율 |
+| `pnpm check:prod` | 운영이 모든 화면·미디어·자막을 GET으로 내주는지 | 재생이 흐르는지, 자막이 따라가는지, 채점 |
+| **이 스킬** | 실제 교재로 재생 위치·자막 따라감·써 보기 채점·그림 붙은 비율, 폰(412px)·PC(1440px) | 운영 서버 상태(배포 뒤엔 `check:prod`), 실제 안드로이드 폰(사람 확인) |
+
+## 돌리는 법
+
+```sh
+pnpm verify:app                        # 빌드 → 띄우기 → 기능 전부 → 정리(3분쯤)
+pnpm verify:app --no-build             # 방금 빌드했으면
+pnpm verify:app --flows lecture --lesson 12 --views desktop
+pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
+```
+
+- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기). 쉼표로 여럿.
+- `--lesson`: 일무따 강 번호(기본 1). 고친 기능이 특정 강에 걸리면 그 강으로 돌린다.
+- 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
+- 처음 돌릴 때 브라우저가 없다고 하면 `pnpm exec playwright install chromium`.
+
+## 스크립트가 하는 일(scripts/verify/)
+
+1. **띄우기 전 읽기 전용 점검**(`instance.ts` `preflight`): `content/textbook/ilmuta.json`, `content/transcripts/ilmuta/`, `media/ilmuta`, `media/kana`가 있는지. 없으면 띄우지 않는다(docs/DEPLOY.md의 git 밖 데이터).
+2. **이 인스턴스를 조작해도 되는지**: 3490~3499에서 빈 포트를 고르고(남이 쓰는 포트는 건드리지 않음), 주소가 127.0.0.1이 아니면 멈춘다. 학습 기록 DB는 `data/study.db`(운영에서 받은 것)가 아니라 매번 새 임시 폴더. 암호는 `.env.local`을 읽지 않고 띄울 때마다 새로 만든다. 브라우저는 로컬 밖 요청을 막고 `events.jsonl`에 `blocked`로 적는다.
+3. **띄우기와 준비 신호**: `next start --hostname 127.0.0.1`(자기 프로세스 묶음), `/login`이 200을 주면 준비됨. 60초 넘으면 실패.
+4. **조작**: 기능 지도(아래)의 길을 실제 선택자로 따라간다.
+5. **증거**: `.claude/screenshots/verify/<시각>/`(git 밖). `report.md`(판정 표·그림 링크·정리 기록), `summary.json`, `*.png`, `events.jsonl`(콘솔 오류·미디어/API 응답 상태·칸 글·판정), `server.log`, `build.log`. 교재 글이 찍히므로 git에 넣지 않는다.
+6. **정리**: 띄울 때 받은 프로세스 묶음과 임시 DB 폴더만 지운다. 끈 뒤 주소가 답하지 않는지 확인하고, 증거 폴더에 보고서·그림이 남았는지 다시 본다. 사라졌으면 실패다.
+
+## 돌린 뒤 할 일
+
+- `report.md`를 열고, **실패 줄과 고친 화면의 그림을 Read로 직접 본다.** "통과"여도 그림이 이상하면(빈 칸, 겹침, 잘림) 그것을 실패로 다룬다.
+- 보고에는 판정 수·실패 수·증거 폴더 경로·본 그림을 적는다. 교재 글은 옮기지 않는다.
+- 실패가 판정 잘못(화면은 맞음)이면 판정을 고치고 `scripts/verify/judge.test.ts`에 그 경우를 더한다. 화면 잘못이면 고치고 다시 돌린다.
+
+## 기능 지도
+
+기능마다 사용자 눈으로 가는 길, 조작법(선택자), 끝 상태, 걸리는 점을 적는다. 화면을 고쳐 선택자나 문구가 바뀌면 지도와 `scripts/verify/flows/`를 함께 고친다.
+
+- [maps/lecture.md](maps/lecture.md) 강 화면 강의 재생: 재생 위치, 지금 하는 말 칸이 재생을 따라감
+- [maps/pictures.md](maps/pictures.md) 낱말 그림 붙은 비율
+- [maps/kana-write.md](maps/kana-write.md) 가나 써 보기 채점
+
+새 기능을 지도에 더할 때: `maps/<기능>.md`를 같은 네 칸으로 쓰고, `flows/<기능>.ts`에 조작을 두고 `run.ts`의 `--flows`에 이름을 더한다. 판정 계산은 `judge.ts`의 순수 함수로 떼어 시험한다.
