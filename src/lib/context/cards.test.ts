@@ -254,6 +254,39 @@ describe("같은 일본어가 뜻이 다른 짝으로 두 번 나올 때", () =>
   });
 });
 
+describe("문장이 곧 그 낱말인 카드의 낱말 칩", () => {
+  const withWord = (sentence: string, meaning: string, wordKo: string) =>
+    buildCards([ja("おまたせ")], {
+      sentences: [{ ja: sentence, ko: meaning }],
+      glossary: {},
+      words: [{ ja: "おまたせ", ko: wordKo }],
+    })["0"].words.map((w) => w.ko);
+
+  it("문장 뜻과 낱말 뜻이 같으면 문장부호가 있든 없든 칩을 다시 두지 않는다", () => {
+    expect(withWord("おまたせ。", "기다렸지.", "기다렸지")).toEqual([]);
+    expect(withWord("おまたせ", "기다렸지.", "기다렸지")).toEqual([]);
+  });
+
+  it("낱말 뜻이 문장 뜻에 차례만 바뀌어 다 들어 있으면 칩을 다시 두지 않는다", () => {
+    expect(withWord("おまたせ", "대기, 기다림", "기다림, 대기")).toEqual([]);
+  });
+
+  it("낱말 뜻에 문장 뜻에 없는 다른 뜻이 더 있으면 칩을 보인다", () => {
+    expect(withWord("おまたせ", "기다림", "기다림, 대기")).toEqual([
+      "기다림, 대기",
+    ]);
+  });
+
+  it("문장 뜻과 낱말 뜻이 다르면 문장부호가 있든 없든 낱말 뜻 칩을 보인다", () => {
+    expect(withWord("おまたせ。", "늦어서 미안.", "기다리게 함")).toEqual([
+      "기다리게 함",
+    ]);
+    expect(withWord("おまたせ", "늦어서 미안.", "기다리게 함")).toEqual([
+      "기다리게 함",
+    ]);
+  });
+});
+
 describe("비교용 글", () => {
   it("문장이 여럿인 항목은 충분히 긴 조각을 따로 둔다(짧은 맞장구는 빼고)", () => {
     expect(

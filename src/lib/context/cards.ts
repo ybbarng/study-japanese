@@ -221,6 +221,25 @@ function distinctSentences(sentences: Sentence[], heard: boolean): Sentence[] {
   });
 }
 
+/**
+ * 낱말 칩이 카드 문장을 되풀이하나(단어 코너: 문장이 곧 그 낱말): 문장부호를 뺀 글이 같고,
+ * 낱말 뜻(쉼표로 나눈 뜻마다)이 문장 뜻에 다 들어 있다(한글만 견준다, 차례는 보지 않는다).
+ * 글이 같아도 낱말 뜻이 더 말해 주면(문장은 그 자리 뜻 「앉으세요」, 칩은 낱말 뜻 「어서 ~(하세요)」,
+ * 또는 칩에만 있는 다른 뜻·쓰임 설명) 남긴다
+ */
+function repeatsSentence(
+  w: CueWord,
+  sentences: readonly { ja: string; ko: string }[],
+): boolean {
+  const key = normalizeJa(w.ja);
+  const senses = w.ko.split(/[,，/]/u).map(hangulOf);
+  return sentences.some((s) => {
+    if (normalizeJa(s.ja) !== key) return false;
+    const meaning = hangulOf(s.ko);
+    return senses.every((sense) => meaning.includes(sense));
+  });
+}
+
 /** 한국어 뜻 줄이 짝의 뜻과 맞는 정도로 볼 최소 닮음(한글만 견준다) */
 const NEIGHBOR_MEANING_SIMILARITY = 0.8;
 
@@ -454,7 +473,6 @@ const GRAMMAR_KANA = new Set(["なら", "から", "まで", "だけ", "ので", 
 
 /** 고른 소책자 문장으로 만든 카드(구간 전체를 맞춘 것으로 본다) */
 function sentenceCard(sentences: Sentence[], source: CardSource): CueCard {
-  const own = new Set(sentences.map((s) => s.ja));
   return {
     ...(source.origin === "transcript"
       ? { origin: "transcript" as const }
@@ -466,7 +484,7 @@ function sentenceCard(sentences: Sentence[], source: CardSource): CueCard {
     })),
     whole: true,
     words: wordsIn(sentences.map((s) => s.ja).join("　"), source).filter(
-      (w) => !own.has(w.ja),
+      (w) => !repeatsSentence(w, sentences),
     ),
   };
 }
@@ -540,7 +558,9 @@ export function reviewedCard(
   }
   const ruby = heardRuby(text, reading, source);
   const words = withChipMeanings(
-    heardWords(text, source).filter((w) => w.ja !== text),
+    heardWords(text, source).filter(
+      (w) => !repeatsSentence(w, [{ ja: text, ko }]),
+    ),
     chips,
   ).map(withPicture);
   const base = {
@@ -646,12 +666,11 @@ function matchCards(
       ...pieces.filter((p) => p.index < 0).map((p) => p.piece),
       ...(pieces.length === 0 ? [seg.text] : []),
     ].join("　");
-    // 문장이 곧 그 낱말이면(단어 코너) 낱말 칸에 다시 두지 않는다
-    const own = new Set(matched.map((s) => s.ja));
+    // 문장이 곧 그 낱말이고 뜻도 같으면(단어 코너) 낱말 칸에 다시 두지 않는다
     const words = joinWords(
       wordsIn(matched.map((s) => s.ja).join("　"), source),
       heardText === "" ? [] : heardWords(heardText, source),
-    ).filter((w) => !own.has(w.ja));
+    ).filter((w) => !repeatsSentence(w, matched));
     if (matched.length === 0 && words.length === 0) return;
     out[String(i)] = {
       // 받아 적은 글로 만든 문장이면 화면이 "교재와 다를 수 있음"을 보이도록 표시한다
