@@ -59,6 +59,17 @@ describe("맞장구·대답", () => {
     });
   });
 
+  it("늘여 적은 대답(えええ·ソー)도 바른 꼴의 대답 카드로", () => {
+    expect(cardsOf([ja("えええ。")])["0"].sentences[0]).toMatchObject({
+      ja: "ええ",
+      ko: "네",
+    });
+    expect(cardsOf([ja("ソー")])["0"].sentences[0]).toMatchObject({
+      ja: "そう",
+      ko: "그래",
+    });
+  });
+
   it("ん 하나는 이웃이 가르쳐 주지 않으면 카드를 두지 않는다", () => {
     expect(cardsOf([ja("ん?")])["0"]).toBeUndefined();
   });

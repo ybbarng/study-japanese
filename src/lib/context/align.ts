@@ -1,6 +1,6 @@
 import type { Sentence } from "@/lib/textbook/schema";
 import type { CueCard } from "./cards";
-import { answerOnly } from "./fixed-cards";
+import { answerForm } from "./fixed-cards";
 import { compatible, normalizeJa, similarity, thresholdFor } from "./match";
 import { kanaPhones } from "./phonetic";
 
@@ -27,10 +27,15 @@ const MAX_RUN = 4;
 const OPEN_WINDOW = 4;
 /** 좁은 창(조각 수)에서는 기준을 더 낮춘다 */
 const NARROW_WINDOW = 8;
+/** 대답말 줄 뒤로 나머지를 읽은 줄을 찾을 구간 수(사이의 한국어 뜻 줄·되풀이한 대답을 건너뛴다) */
+const NEXT_SPOKEN = 4;
+/** 비교용 글 머리의 대답(뗄 때 쓴다) */
+const ANSWER_HEAD = /^(?:ううん|うん|いいえ|はい|ええ)/u;
 /** 소리로만 견줄 짧은 가나 줄의 최대 글자 수와, 견줄 소리(자모열)의 최소 길이 */
 const SHORT_KANA = 4;
 const MIN_SOUND_PHONES = 3;
 const KANJI_CHAR = /[㐀-鿿豈-﫿々]/u;
+const KANJI_CHARS = /[㐀-鿿豈-﫿々]/gu;
 
 /** 문장 끝·쉼표마다 나눈 조각들 */
 function partsOf(ja: string): string[] {
@@ -194,45 +199,99 @@ export function alignInOrder(
     const at = [...hits.values()][0];
     return { from: at, to: at, score: 0 };
   };
+  /** i 뒤로 가장 가까운, 대답말만이 아닌 일본어 줄(강사의 뜻 줄·되풀이한 대답은 건너뛴다). 없으면 -1 */
   /**
-   * 대답말 줄(answer)을 고른 문장으로 볼 만한가: 문장이 곧 그 대답이거나, 바로 뒤 일본어 줄이 그 문장의
-   * 나머지(대답 뒤)를 읽었다. 뒤 줄이 이미 다른 문장과 맞았으면 아니다. 맞추지 못했으면 글이 거의 같아야 한다
+   * i 앞(dir -1)·뒤(dir 1)로 가장 가까운, 대답말만이 아닌 일본어 줄(강사의 뜻 줄·되풀이한 대답은 건너뛴다).
+   * 없으면 -1
+   */
+  const spokenNear = (i: number, dir: 1 | -1): number => {
+    for (let j = i + dir, n = 0; n < NEXT_SPOKEN; j += dir, n++) {
+      const s = segments[j];
+      if (!s) return -1;
+      if (s.lang === "ko" || answerForm(s.text) !== null) continue;
+      return normalizeJa(s.text) === "" ? -1 : j;
+    }
+    return -1;
+  };
+  const reversed = (s: string) => [...s].reverse().join("");
+  /**
+   * 줄 j가 문장 whole의 조각 part(대답 앞이나 뒤)를 읽었나. 줄이 차례 안 문장과 맞았으면 그 문장이
+   * whole이거나, 그 문장(대답 머리는 뗀다: うん/ううん은 받아쓰기가 뒤바꾼다)이 part와 똑같아야 한다.
+   * 아니면 글로 견준다: 조각을 여러 줄로 나눠 읽거나 다른 문장까지 한 줄에 붙여 적기도 하므로, 통째와 함께
+   * 짧은 쪽 길이(±1글자: じゃあ/じゃ 같은 늘임)만큼씩 part 쪽 끝(after면 앞, before면 뒤)끼리도 견준다
+   */
+  const reads = (
+    j: number,
+    whole: string,
+    part: Unit[],
+    side: "after" | "before",
+  ): boolean => {
+    if (j < 0 || part.length === 0) return false;
+    const plainPart = part.map((u) => u.plain).join("");
+    const kanaPart = part.map((u) => u.kana).join("");
+    const line = undoubled(normalizeJa(segments[j].text));
+    const lineKana = undoubled(normalizeJa(toKana(segments[j].text)));
+    // 뒤 줄이 비슷한 다른 문장(「窓、開けなかった？」)과 맞았어도 글이 조각과 똑같으면 조각을 읽은 것이다
+    if (line === plainPart || lineKana === kanaPart) return true;
+    const card = cards[String(j)];
+    if (card && span(card))
+      return card.sentences.some((s) => {
+        const key = keyOf(s);
+        return (
+          key === whole ||
+          key === plainPart ||
+          key.replace(ANSWER_HEAD, "") === plainPart
+        );
+      });
+    // 긍정·부정만 본다. 한자 하나를 잘못 적은 줄(会わない → 合わない)은 닮은 정도가 가른다
+    const noKanji = (s: string) => s.replace(KANJI_CHARS, "");
+    if (!compatible(noKanji(line), noKanji(plainPart))) return false;
+    const flip = side === "before" ? reversed : (s: string) => s;
+    const head = (s: string, n: number) => [...s].slice(0, n).join("");
+    const close = (x: string, y: string) => {
+      const a = flip(x);
+      const b = flip(y);
+      const n = Math.min([...a].length, [...b].length);
+      let score = similarity(a, b);
+      for (const m of [n - 1, n, n + 1])
+        if (m > 0)
+          score = Math.max(
+            score,
+            similarity(head(a, n), head(b, m)),
+            similarity(head(a, m), head(b, n)),
+          );
+      return score >= thresholdFor(n);
+    };
+    return close(line, plainPart) || close(lineKana, kanaPart);
+  };
+  /**
+   * 대답말 줄(answer는 대답의 바른 꼴)을 조각 [from, to]로 볼 만한가. 문장이 곧 그 대답이면 그렇다.
+   * 아니면 그 문장의 대답 뒤 조각을 뒤 일본어 줄이, 또는 대답 앞 조각을 앞 일본어 줄이 읽었어야 한다
+   * (사이의 한국어 뜻 줄은 건너뛴다). 한쪽에만 조각이 있으면 그쪽 줄이 읽었어야 한다.
+   * 낱말을 바꿔 말한 연습(「いいえ?」 뒤 「韓国人です」, 문장은 「いいえ、日本人です」)은 붙이지 않는다
    */
   const answerLeadsInto = (
     i: number,
     answer: string,
-    picked: Sentence[],
+    from: number,
+    to: number,
   ): boolean => {
-    if (picked.length !== 1) return false;
-    const whole = keyOf(picked[0]);
+    const k = units[from].k;
+    const whole = keyOf(ordered[k]);
     if (whole.replace(/ー/gu, "") === answer.replace(/ー/gu, "")) return true;
-    const next = segments[i + 1];
-    if (next?.lang !== "ja") return false;
-    const rest = whole.startsWith(answer) ? whole.slice(answer.length) : whole;
-    // 뒤 줄이 차례 안 문장과 맞았으면 그 문장이 고른 문장이거나 그 나머지와 똑같은지만 본다
-    // (「うん、～。」 뒤 줄이 낱말 문장 「～」와 맞았다). 낱말 카드는 차례 안 문장이 아니라 글로 견준다
-    const nextCard = cards[String(i + 1)];
-    if (nextCard && span(nextCard))
-      return nextCard.sentences.some(
-        (s) => keyOf(s) === whole || keyOf(s) === rest,
-      );
-    const nextPlain = undoubled(normalizeJa(next.text));
-    const nextKana = undoubled(normalizeJa(toKana(next.text)));
-    if (rest === "" || !compatible(nextPlain, rest)) return false;
-    const restKana = normalizeJa(toKana(rest));
-    // 나머지를 여러 줄로 나눠 읽거나 다음 문장까지 한 줄에 붙여 적기도 하므로,
-    // 통째와 함께 짧은 쪽 길이만큼의 앞부분끼리도 견준다
-    const head = (s: string, like: string) =>
-      [...s].slice(0, [...like].length).join("");
-    const readsRest = (a: string, b: string) => {
-      const short = [...a].length <= [...b].length ? a : b;
-      const score = Math.max(
-        similarity(a, b),
-        similarity(head(a, short), head(b, short)),
-      );
-      return score >= thresholdFor([...short].length);
-    };
-    return readsRest(nextPlain, rest) || readsRest(nextKana, restKana);
+    // 대답말만 받아 적은 줄은 조각 하나(그 대답)에만 맞춘다(여러 조각을 이으면 말하지 않은 글까지 붙는다)
+    if (from !== to) return false;
+    const before: Unit[] = [];
+    for (let u = from - 1; u >= 0 && units[u].k === k; u--)
+      before.unshift(units[u]);
+    const after: Unit[] = [];
+    for (let u = to + 1; u < units.length && units[u].k === k; u++)
+      after.push(units[u]);
+    if (before.length === 0 && after.length === 0) return true;
+    return (
+      reads(spokenNear(i, 1), whole, after, "after") ||
+      reads(spokenNear(i, -1), whole, before, "before")
+    );
   };
   // 뒤 닻: 바로 맞춘 결과에서 미리 찾아 둔다
   const nextAnchor: (number | null)[] = Array(segments.length).fill(null);
@@ -273,7 +332,9 @@ export function alignInOrder(
     };
     // 대답말 하나뿐인 줄은 「いいえ、～です」 문장의 앞 조각과 늘 같아 보인다. 바로 뒤 줄이 그 문장의
     // 나머지를 읽는 조각만 고르고, 없으면(낱말을 바꿔 말한 연습) 정해진 대답 카드(fixed-cards.ts)가 맡는다
-    const answer = answerOnly(seg.text);
+    const answer = answerForm(seg.text);
+    // 늘여 적은 대답(えええ·ソー)은 바른 꼴로 견준다
+    if (answer && !forms.includes(answer)) forms.push(answer);
     let best: { from: number; to: number; score: number } | null = null;
     for (const [a, b] of ranges)
       for (let from = a; from <= b; from++)
@@ -282,8 +343,7 @@ export function alignInOrder(
           const runPlain = run.map((u) => u.plain).join("");
           const runKana = run.map((u) => u.kana).join("");
           if (!compatible(plain, runPlain)) continue;
-          if (answer && !answerLeadsInto(i, plain, sentencesOf(from, to)))
-            continue;
+          if (answer && !answerLeadsInto(i, answer, from, to)) continue;
           for (const f of forms)
             for (const r of [runPlain, runKana]) {
               const score = similarity(f, r);

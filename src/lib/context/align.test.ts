@@ -158,6 +158,67 @@ describe("대답말만 받아 적은 줄", () => {
   });
 });
 
+describe("대답말 줄의 앞뒤 줄이 같은 문장의 나머지를 읽을 때", () => {
+  const talk = [
+    { ja: "この山、高い？", ko: "이 산 높아?" },
+    { ja: "うん。川も遠い？", ko: "응. 강도 멀어?" },
+    { ja: "あ、僕の。ありがとう。", ko: "아, 내 거야. 고마워." },
+    { ja: "窓、閉めなかった？", ko: "창문 안 닫았어?" },
+    { ja: "うん、閉めなかった。", ko: "응, 안 닫았어." },
+  ];
+  const talkSource: CardSource = {
+    sentences: talk,
+    ordered: talk,
+    glossary: {
+      山: "やま",
+      高: "たか",
+      川: "かわ",
+      遠: "とお",
+      僕: "ぼく",
+      窓: "まど",
+      閉: "し",
+    },
+    words: [],
+  };
+
+  it("사이에 한국어 뜻 줄이 끼어도 뒤 일본어 줄이 나머지를 읽으면 그 문장이다", () => {
+    const cards = buildCards(
+      [ja("この山高い"), ja("うん。"), ko("응."), ja("川も遠い?")],
+      talkSource,
+    );
+    expect(shown(cards, 1)).toEqual([talk[1].ja]);
+  });
+
+  it("늘여 적은 대답(ウーン)도 대답말 줄로 보고 같은 규칙으로 맞춘다", () => {
+    const cards = buildCards(
+      [ja("この山高い"), ja("ウーン。"), ja("川も遠い?")],
+      talkSource,
+    );
+    expect(shown(cards, 1)).toEqual([talk[1].ja]);
+  });
+
+  it("대답이 문장 끝이면 앞 줄이 대답 앞부분을 읽었을 때 그 문장이다", () => {
+    const cards = buildCards(
+      [ja("この山高い"), ja("あ、僕の。"), ja("ありがとう")],
+      talkSource,
+    );
+    expect(shown(cards, 2)).toEqual([talk[2].ja]);
+  });
+
+  it("뒤 줄이 비슷한 다른 문장과 맞았어도 글이 나머지와 똑같으면 그 문장이다", () => {
+    const drill = [
+      { ja: "窓、閉めなかった？", ko: "창문 안 닫았어?" },
+      { ja: "山に行かなかった？", ko: "산에 안 갔어?" },
+      { ja: "うん、閉めなかった。", ko: "응, 안 닫았어." },
+    ];
+    const cards = buildCards(
+      [ja("山に行かなかった?"), ja("うん!"), ja("閉めなかった")],
+      { ...talkSource, sentences: drill, ordered: drill },
+    );
+    expect(shown(cards, 1)).toEqual([drill[2].ja]);
+  });
+});
+
 describe("유성음 하나만 틀린 짧은 가나 줄", () => {
   const verbs = [
     { ja: "走る", ko: "달리다" },

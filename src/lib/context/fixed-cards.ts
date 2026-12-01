@@ -157,7 +157,8 @@ export function answerOf(
   i: number,
   text: string = segments[i].text,
 ): { ja: string; ko: string } | null {
-  const plain = normalizeJa(text).replace(/ー/gu, "");
+  // 늘여 적은 대답(えええ·ソー)은 바른 꼴로 본다
+  const plain = answerForm(text) ?? normalizeJa(text).replace(/ー/gu, "");
   const unLike = /^(?:う?うん|ん|んうん|うんうん)$/u.test(plain);
   if (unLike) {
     const ko = nearKorean(segments, i);
@@ -178,11 +179,24 @@ export function answerOf(
  * 바로 뒤 줄이 그 문장의 나머지를 읽을 때만 문장을 붙이고, 아니면 정해진 대답 카드(answerOf)가 맡는다
  */
 export function answerOnly(text: string): boolean {
-  const plain = normalizeJa(text).replace(/ー/gu, "");
-  return (
-    Object.hasOwn(ANSWER_KO, plain) ||
-    /^(?:う?うん|ん|んうん|うんうん)$/u.test(plain)
-  );
+  return answerForm(text) !== null;
+}
+
+/**
+ * 대답말 줄의 바른 꼴(비교용 글). 장음을 떼거나 앞 모음으로 늘인 꼴(ソー → そう, へー → へえ)과
+ * 같은 글자를 세 번 넘게 늘여 적은 꼴(えええ → ええ)도 알아본다. 대답말이 아니면 null
+ */
+export function answerForm(text: string): string | null {
+  const plain = normalizeJa(text).replace(/(.)\1{2,}/gu, "$1$1");
+  for (const form of [
+    plain.replace(/ー/gu, ""),
+    plain.replace(/ー/gu, "う"),
+    plain.replace(/ー/gu, "え"),
+  ]) {
+    if (Object.hasOwn(ANSWER_KO, form)) return form;
+    if (/^(?:う?うん|ん|んうん|うんうん)$/u.test(form)) return form;
+  }
+  return null;
 }
 
 function plainSentence(ja: string, ko: string): CueSentence {
