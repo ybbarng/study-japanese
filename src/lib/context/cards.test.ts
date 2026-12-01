@@ -53,6 +53,16 @@ describe("낱말 하나만 있는 줄", () => {
     expect(lineWord("やま")).toBeNull();
   });
 
+  it("읽는 법이 같은 낱말이 둘이면 가나로 적힌 줄은 어느 낱말인지 고르지 않는다", () => {
+    const twins = [
+      { ja: "暑い", reading: "あつい", ko: "덥다" },
+      { ja: "熱い", reading: "あつい", ko: "뜨겁다" },
+    ];
+    const twinLine = wordLineMatcher(twins, twins);
+    expect(twinLine("あつい")).toBeNull();
+    expect(twinLine("暑い")?.ko).toBe("덥다");
+  });
+
   it("낱말에 조사가 붙은 줄은 낱말 줄이 아니다(조사가 사라지지 않게)", () => {
     expect(lineWord("山が")).toBeNull();
   });
@@ -182,6 +192,113 @@ describe("받아 적은 글 카드", () => {
     const card = buildCards([ja("今日のはなし")], fromTranscript)["0"];
     expect(card.sentences).toEqual([]);
     expect(card).not.toHaveProperty("origin");
+  });
+});
+
+describe("소리가 같은 다른 낱말 문장", () => {
+  const glossary = { 暑: "あつ", 熱: "あつ", 雨: "あめ", 飴: "あめ" };
+  const heat = { ja: "熱い", ko: "뜨겁다", reading: "あつい" };
+  const warm = { ja: "暑い", ko: "덥다", reading: "あつい" };
+  const rain = { ja: "雨", ko: "비", reading: "あめ" };
+  const candy = { ja: "飴", ko: "사탕", reading: "あめ" };
+  const first = (cards: ReturnType<typeof buildCards>, i: number) =>
+    cards[String(i)]?.sentences.map((s) => s.ja) ?? null;
+
+  it("옆 한국어 줄이 없으면 받아 적은 한자와 같은 낱말을 고른다", () => {
+    const cards = buildCards([ja("暑い")], {
+      sentences: [heat, warm],
+      glossary,
+      words: [],
+    });
+    expect(first(cards, 0)).toEqual(["暑い"]);
+  });
+
+  it("받아 적은 한자보다 옆 한국어 줄 뜻에 맞는 낱말을 고른다", () => {
+    const cards = buildCards([ko("사탕"), ja("雨。")], {
+      sentences: [rain, candy],
+      glossary,
+      words: [],
+    });
+    expect(first(cards, 1)).toEqual(["飴"]);
+  });
+
+  it("옆 한국어 줄이 받아쓰기 오타여도 자모 하나씩만 다르면 그 뜻의 낱말을 고른다", () => {
+    const cards = buildCards([ja("開く。"), ko("속 아니 비다")], {
+      sentences: [
+        { ja: "開く", ko: "열다", reading: "あく" },
+        { ja: "空く", ko: "(속, 안이)비다", reading: "あく" },
+      ],
+      glossary: { 開: "あ", 空: "あ" },
+      words: [],
+    });
+    expect(first(cards, 0)).toEqual(["空く"]);
+  });
+
+  it("옆 일본어 줄에 나온 한자로 같은 소리 낱말을 고른다", () => {
+    const cards = buildCards([ja("雨です"), ja("この飴は甘いです")], {
+      sentences: [
+        { ja: "飴です。", ko: "사탕이에요.", reading: "あめです" },
+        { ja: "雨です。", ko: "비예요.", reading: "あめです" },
+      ],
+      glossary: { ...glossary, 甘: "あま" },
+      words: [],
+    });
+    expect(first(cards, 0)).toEqual(["飴です。"]);
+  });
+
+  it("가나로만 적혀 같은 소리 낱말 둘과 같고 옆 줄로 가를 수 없으면 붙이지 않는다", () => {
+    const cards = buildCards([ja("あつい")], {
+      sentences: [heat, warm],
+      glossary,
+      words: [],
+    });
+    expect(first(cards, 0)).toBeNull();
+  });
+
+  it("한자가 다른 같은 소리 문장이 하나뿐이고 옆 한국어 줄이 없으면 받아쓰기 한자 오타로 보고 그 문장을 둔다", () => {
+    const cards = buildCards([ja("こんにちは"), ja("雨ですか")], {
+      sentences: [{ ja: "飴ですか。", ko: "사탕이요?", reading: "あめですか" }],
+      glossary,
+      words: [],
+    });
+    expect(first(cards, 1)).toEqual(["飴ですか。"]);
+  });
+
+  it("한자가 다른 같은 소리 낱말 하나뿐이고 옆 한국어 줄 뜻이 맞지 않으면 붙이지 않는다", () => {
+    const cards = buildCards([ja("暑い"), ko("덥다")], {
+      sentences: [heat],
+      glossary,
+      words: [],
+    });
+    expect(first(cards, 0)).toBeNull();
+  });
+});
+
+describe("받아쓰기가 낱말을 크게 틀린 줄", () => {
+  const scolded: CardSource = {
+    sentences: [
+      { ja: "父にきのうしかられました。", ko: "아버지에게 어제 혼났어요." },
+    ],
+    glossary: { 父: "ちち" },
+    words: [],
+  };
+  const shownJa = (cards: ReturnType<typeof buildCards>, i: number) =>
+    cards[String(i)]?.sentences.map((s) => s.ja) ?? null;
+
+  it("한자가 어긋나도 옆 한국어 줄이 그 문장 뜻이면 그 문장을 붙인다", () => {
+    const cards = buildCards(
+      [ja("竹田さにきのうしかられました"), ko("아버지에게 어제 혼났어요.")],
+      scolded,
+    );
+    expect(shownJa(cards, 0)).toEqual(["父にきのうしかられました。"]);
+  });
+
+  it("옆 한국어 줄이 뒷받침하지 않으면 붙이지 않는다", () => {
+    const cards = buildCards(
+      [ja("竹田さにきのうしかられました"), ko("다른 이야기예요.")],
+      scolded,
+    );
+    expect(shownJa(cards, 0)).toBeNull();
   });
 });
 
@@ -506,6 +623,24 @@ describe("원문이 없는 오디오의 받아 적은 줄", () => {
       words: [],
       noBookText: true,
     });
+  });
+
+  it("한자가 어긋나는 다른 연습 문장은 소리가 닮아도 붙이지 않는다", () => {
+    const drill = {
+      ...heard,
+      sentences: [{ ja: "ううん、会わなかった。", ko: "아니, 안 만났어." }],
+      glossary: { 会: "あ", 習: "なら" },
+    };
+    const card = buildCards([ja("ううん、習わなかった。")], drill)["0"];
+    expect(card).toMatchObject({ noBookText: true, sentences: [] });
+    // 원문이 있는 오디오라면 받아쓰기 오타로 보고 붙인다
+    const booked = buildCards([ja("ううん、習わなかった。")], {
+      ...drill,
+      noBookText: false,
+    })["0"];
+    expect(booked.sentences.map((s) => s.ja)).toEqual([
+      "ううん、会わなかった。",
+    ]);
   });
 
   it("짧은 소리나 가타카나만인 줄은 흐린 받아쓰기로 둔다", () => {

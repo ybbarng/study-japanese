@@ -12,6 +12,7 @@ import type { CueCard, CueOrigin, CueWord } from "./card-schema";
 import { type FixedSource, fixedCards } from "./fixed-cards";
 import {
   bestCandidate,
+  kanjiAgree,
   type MatchCandidate,
   matchSegment,
   normalizeJa,
@@ -274,21 +275,112 @@ function contextChoice(
     normalizeJa(s.ja) === key && hangulOf(s.ko) !== "" ? [k] : [],
   );
   if (same.length < 2) return index;
+  return neighborFit(same, sentences, segments, i) ?? index;
+}
+
+/**
+ * 바로 뒤 한국어 줄(뜻을 읽은 줄)을 먼저, 없거나 가르지 못하면 바로 앞 한국어 줄을 보고
+ * 그 줄과 뜻이 맞는 짝이 하나뿐이면 그 짝. 아니면 null
+ */
+function neighborFit(
+  options: number[],
+  sentences: Sentence[],
+  segments: RepairSegment[],
+  i: number,
+): number | null {
   for (const near of [segments[i + 1], segments[i - 1]]) {
     if (near?.lang !== "ko") continue;
     const line = hangulOf(near.text);
     if (line === "") continue;
-    const fits = same.filter((k) => {
+    const fits = options.filter((k) => {
       const ko = hangulOf(sentences[k].ko);
       return (
-        line.includes(ko) ||
-        ko.includes(line) ||
-        similarity(line, ko) >= NEIGHBOR_MEANING_SIMILARITY
+        ko !== "" &&
+        (line.includes(ko) ||
+          ko.includes(line) ||
+          heardTypo(line, ko) ||
+          similarity(line, ko) >= NEIGHBOR_MEANING_SIMILARITY)
       );
     });
     if (fits.length === 1) return fits[0];
   }
-  return index;
+  return null;
+}
+
+const KANJI_CHARS = /[㐀-鿿豈-﫿々]/gu;
+
+/**
+ * 가까운 일본어 줄(뒤·앞, 그다음 둘째 뒤·앞)에 같은 소리 문장 가운데 하나에만 있는 한자가 나오면 그 문장
+ * (「…飴を渡しますか」 다음 줄 「あめですか」). 가장 가까운 줄에서 하나로 갈리면 고르고, 아니면 null
+ */
+function neighborKanjiFit(
+  options: number[],
+  sentences: Sentence[],
+  segments: RepairSegment[],
+  i: number,
+): number | null {
+  const kanji = options.map(
+    (k) => new Set(sentences[k].ja.match(KANJI_CHARS) ?? []),
+  );
+  const own = kanji.map((set, n) =>
+    [...set].filter((c) => kanji.every((other, m) => m === n || !other.has(c))),
+  );
+  if (own.every((chars) => chars.length === 0)) return null;
+  for (const j of [i + 1, i - 1, i + 2, i - 2]) {
+    const near = segments[j];
+    if (near?.lang !== "ja") continue;
+    const fits = options.filter((_, n) =>
+      own[n].some((c) => near.text.includes(c)),
+    );
+    if (fits.length === 1) return fits[0];
+    if (fits.length > 1) return null;
+  }
+  return null;
+}
+
+/**
+ * 소리가 같은 다른 낱말 문장(暑い/熱い, 雨/飴) 가운데 이 줄에 맞는 것을 고른다.
+ * 받아쓰기는 같은 소리 낱말의 한자를 자주 바꿔 적으므로 옆 한국어 줄 뜻(neighborFit)과
+ * 옆 일본어 줄의 한자(neighborKanjiFit)를 먼저 본다.
+ * 옆 줄로 가르지 못하면 받아 적은 한자와 같은 쪽(bestCandidate가 이미 고른 쪽)을 둔다.
+ * 고른 문장이 받아 적은 글과 한자가 어긋나는 같은 소리 문장이고 옆 줄도 뒷받침하지 않으면 -1(붙이지 않는다)
+ */
+function homophoneChoice(
+  index: number,
+  piece: string,
+  sentences: Sentence[],
+  segments: RepairSegment[],
+  i: number,
+  toKana: (t: string) => string,
+): number {
+  const kanaKey = (s: Sentence) => normalizeJa(s.reading ?? toKana(s.ja));
+  const key = kanaKey(sentences[index]);
+  const same = sentences.flatMap((s, k) => (kanaKey(s) === key ? [k] : []));
+  const fit =
+    neighborFit(same, sentences, segments, i) ??
+    neighborKanjiFit(same, sentences, segments, i);
+  if (fit !== null) return fit;
+  const written = normalizeJa(piece);
+  if (normalizeJa(toKana(piece)) !== key) return index;
+  // 가나로만 적혀 같은 소리의 다른 낱말 문장 둘 이상과 같으면 어느 것인지 모른다
+  const kinds = new Set(same.map((k) => normalizeJa(sentences[k].ja)));
+  if (!hasKanji(piece)) return kinds.size > 1 ? -1 : index;
+  if (kanjiAgree(written, normalizeJa(sentences[index].ja))) return index;
+  // 받아 적은 한자와 다른 같은 소리 문장: 그 강에 하나뿐이면 받아쓰기가 한자를 잘못 적은 것으로 보고 두되,
+  // 옆 한국어 줄이 있는데 뜻이 맞지 않으면(暑い 옆 「덥다」, 카드는 熱い) 다른 낱말이라 붙이지 않는다
+  if (kinds.size > 1) return -1;
+  const ko = nearestKorean(segments, i);
+  return ko === null ? index : -1;
+}
+
+/** 바로 뒤(없으면 바로 앞) 한국어 줄의 한글. 없으면 null */
+function nearestKorean(segments: RepairSegment[], i: number): string | null {
+  for (const near of [segments[i + 1], segments[i - 1]]) {
+    if (near?.lang !== "ko") continue;
+    const line = hangulOf(near.text);
+    if (line !== "") return line;
+  }
+  return null;
 }
 
 /** 소책자 항목 안 문장 조각을 따로 비교할 때 조각의 최소 길이(짧은 맞장구는 여러 항목에 걸린다) */
@@ -497,13 +589,17 @@ export function wordLineMatcher(
   // 표기(한자 낱말은 한자 표기, 가나 낱말은 두 글자 이상)와, 한자 낱말의 읽는 법
   const forms = new Map<string, CueWord>();
   const readings = new Map<string, CueWord>();
+  // 읽는 법이 같은 다른 낱말이 있는 읽기(あつい: 暑い·熱い). 가나로만 적힌 줄은 어느 낱말인지 모른다
+  const homophones = new Set<string>();
   for (const w of words) {
     const ja = normalizeJa(w.ja.replace(/[～~]/g, ""));
     if (ja !== "" && (hasKanji(w.ja) || [...ja].length >= 2) && !forms.has(ja))
       forms.set(ja, w);
     const reading = w.reading ? normalizeJa(w.reading) : "";
-    if (reading !== "" && reading !== ja && !readings.has(reading))
-      readings.set(reading, w);
+    if (reading === "" || reading === ja) continue;
+    const have = readings.get(reading);
+    if (!have) readings.set(reading, w);
+    else if (normalizeJa(have.ja) !== ja) homophones.add(reading);
   }
   return (text) => {
     const plain = undoubled(normalizeJa(text));
@@ -511,7 +607,7 @@ export function wordLineMatcher(
     const byForm = forms.get(plain);
     if (byForm) return byForm;
     const byReading = readings.get(plain);
-    if (!byReading) return null;
+    if (!byReading || homophones.has(plain)) return null;
     // 읽는 법은 세 글자 이상. 이 강·과에서 익히는 낱말이면 두 글자부터 보되, 가타카나로 적힌 줄
     // (アメ: 雨일 수도 飴일 수도)과 문법 낱말과 소리가 같은 것(なら)은 두 글자로 보지 않는다
     const n = [...plain].length;
@@ -708,10 +804,29 @@ function matchCards(
         ? (wholeLineMatch(text, candidates, toKana) ?? split)
         : split;
     // 같은 글로 뜻이 다른 짝이 있으면 앞뒤 한국어 줄에 맞는 짝으로 바꾼다
+    // 소리가 같은 다른 낱말 문장이면 옆 한국어 줄·받아 적은 한자로 고른다(못 고르면 맞추지 않는다).
+    // 한자가 크게 어긋나 믿기 어려운 짝(doubtful)은 옆 한국어 줄이 그 문장 뜻일 때만 쓴다.
+    // 소책자에 원문이 없는 오디오(연습 문제)는 원래 글이 소책자에 없어 한자가 어긋나는 짝이 거의 늘
+    // 낱말만 바꾼 다른 연습 문장이다(習わなかった/会わなかった). 그 짝은 쓰지 않는다
+    const kanjiOff = (p: PieceMatch) =>
+      !kanjiAgree(normalizeJa(p.piece), normalizeJa(sentences[p.index].ja));
     const pieces = found.map((p) =>
-      p.index >= 0
-        ? { ...p, index: contextChoice(p.index, sentences, segments, i) }
-        : p,
+      (p.doubtful && neighborFit([p.index], sentences, segments, i) === null) ||
+      (source.noBookText && p.index >= 0 && kanjiOff(p))
+        ? { ...p, index: -1 }
+        : p.index >= 0
+          ? {
+              ...p,
+              index: homophoneChoice(
+                contextChoice(p.index, sentences, segments, i),
+                p.piece,
+                sentences,
+                segments,
+                i,
+                toKana,
+              ),
+            }
+          : p,
     );
     if (!pieces.every((p) => p.index >= 0) || pieces.length === 0) {
       // 줄 전체가 아는 낱말 하나면 낱말 카드로(받아쓰기 대신 교재 낱말의 표기·읽는 법·뜻)

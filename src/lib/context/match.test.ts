@@ -77,6 +77,51 @@ describe("뜻이 다른 짝 거르기", () => {
   });
 });
 
+describe("가나로 푼 글끼리만 닮은 짝", () => {
+  it("받아 적은 한자와 후보 한자가 하나도 같지 않고 세 글자 넘게 다르면 믿기 어려운 짝으로만 내준다", () => {
+    const hit = bestCandidate(
+      [normalizeJa("きのうは電気じゃなかった"), "きのうはでんきじゃなかった"],
+      [cand("昨日はテストじゃなかった", "きのうはてすとじゃなかった")],
+    );
+    expect(hit).toMatchObject({ index: 0, doubtful: true });
+  });
+
+  it("믿을 만한 짝이 있으면 믿기 어려운 짝을 내주지 않는다", () => {
+    const hit = bestCandidate(
+      [normalizeJa("きのうは電気じゃなかった"), "きのうはでんきじゃなかった"],
+      [
+        cand("昨日はテストじゃなかった", "きのうはてすとじゃなかった"),
+        cand("昨日は天気じゃなかった", "きのうはてんきじゃなかった"),
+      ],
+    );
+    expect(hit).toEqual({ index: 1, score: expect.any(Number) });
+  });
+
+  it("소리가 같은 두 낱말은 받아 적은 한자와 같은 쪽을 고른다", () => {
+    const hit = bestCandidate(
+      [normalizeJa("暑い"), "あつい"],
+      [cand("熱い", "あつい"), cand("暑い", "あつい")],
+    );
+    expect(hit.index).toBe(1);
+  });
+
+  it("한자가 어긋나도 가나가 소리 하나만 다르면 받아쓰기 오타로 보고 맞춘다", () => {
+    const hit = bestCandidate(
+      [normalizeJa("その息は遠いですか"), "そのいきはとおいですか"],
+      [cand("その駅は遠いですか", "そのえきはとおいですか")],
+    );
+    expect(hit.index).toBe(0);
+  });
+
+  it("받아 적은 글이 가나뿐이면 가나로 푼 후보와 맞춘다", () => {
+    const hit = bestCandidate(
+      ["きのうはてすとじゃなかった"],
+      [cand("昨日はテストじゃなかった", "きのうはてすとじゃなかった")],
+    );
+    expect(hit.index).toBe(0);
+  });
+});
+
 describe("조각마다 후보 고르기", () => {
   const candidates = [
     cand("今日は山へ行きます。"),

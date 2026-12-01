@@ -72,13 +72,18 @@ function negatives(s: string): number {
  * 글자는 닮아도 뜻이 다른 짝을 거른다.
  * ① 부정 표현(ない·なかった·ません…) 수가 다르면 긍정·부정이 뒤집힌 문장이다.
  * ② 둘 다 한자가 있는데 같은 한자가 하나도 없으면 다른 낱말을 넣은 문장이다(山/川).
+ * 대답 머리(うん/ううん)는 받아쓰기가 자주 뒤바꿔 적으므로 가르지 않는다.
  */
 export function compatible(a: string, b: string): boolean {
   if (negatives(a) !== negatives(b)) return false;
+  return kanjiAgree(a, b);
+}
+
+/** 둘 다 한자가 있으면 같은 한자가 하나라도 있어야 한다(한쪽이라도 한자가 없으면 가를 수 없어 맞다고 본다) */
+export function kanjiAgree(a: string, b: string): boolean {
   const ka = new Set(a.match(KANJI) ?? []);
   const kb = b.match(KANJI) ?? [];
-  if (ka.size > 0 && kb.length > 0 && !kb.some((k) => ka.has(k))) return false;
-  return true;
+  return ka.size === 0 || kb.length === 0 || kb.some((k) => ka.has(k));
 }
 
 /** 맞출 후보 하나. forms는 같은 문장의 여러 비교용 글(한자 표기, 읽는 법으로 푼 가나 표기) */
@@ -92,30 +97,57 @@ export interface PieceMatch {
   /** 맞춘 후보의 차례. 못 맞췄으면 -1 */
   index: number;
   score: number;
+  /** 한자가 어긋나 글만으로는 믿기 어려운 짝(옆 한국어 줄로 확인해야 쓴다, bestCandidate) */
+  doubtful?: boolean;
 }
 
 /**
  * 자막 조각 하나에 가장 닮은 후보. pieceForms도 여러 비교용 글(원래 글, 가나로 푼 글)을 받는다.
+ * 첫 글은 원래 글(한자 표기)이고, 후보 forms의 첫 글도 원래 글이다. 가나로 푼 글끼리는 한자가 사라져
+ * 소리만 같은 다른 낱말(暑い/熱い)이나 받아쓰기가 틀린 다른 낱말(電気/テスト)도 닮아 보인다.
+ * 그래서 원래 글끼리 한자가 하나도 같지 않으면(kanjiAgree) 다른 글자가 MISHEARD_EDITS개 이하일 때만
+ * (소리 하나를 잘못 들은 한자 息/駅, 같은 소리의 다른 한자 雨/飴) 맞추고, 같은 점수면 한자가 맞는 후보를 고른다.
+ * 같은 소리 낱말 가운데 어느 것인지는 앞뒤 한국어 줄을 아는 쪽(cards.ts의 homophoneChoice)이 마저 가른다.
+ * 그보다 많이 다르면 맞추지 않되, 맞출 것이 하나도 없을 때는 가장 닮은 것을 doubtful로 내준다
+ * (받아쓰기가 낱말을 크게 틀린 줄 「アガに褒めて」: 옆 한국어 줄이 그 문장 뜻이면 쓴다, cards.ts).
  * 기준에 못 미치면 index -1.
  */
 export function bestCandidate(
   pieceForms: string[],
   candidates: MatchCandidate[],
-): { index: number; score: number } {
+): { index: number; score: number; doubtful?: boolean } {
   let best = { index: -1, score: 0 };
+  let bestAgrees = false;
+  let doubt = { index: -1, score: 0 };
+  const written = pieceForms[0] ?? "";
   for (let i = 0; i < candidates.length; i++) {
+    const agrees = kanjiAgree(written, candidates[i].forms[0] ?? "");
     for (const p of pieceForms) {
       if (p === "") continue;
       for (const f of candidates[i].forms) {
         const score = similarity(p, f);
         const need = thresholdFor(Math.min([...p].length, [...f].length));
-        if (score >= need && score > best.score && compatible(p, f))
+        if (score < need || !compatible(p, f)) continue;
+        if (!agrees && editDistance(p, f) > MISHEARD_EDITS) {
+          if (score > doubt.score) doubt = { index: i, score };
+          continue;
+        }
+        if (
+          score > best.score ||
+          (score === best.score && agrees && !bestAgrees)
+        ) {
           best = { index: i, score };
+          bestAgrees = agrees;
+        }
       }
     }
   }
+  if (best.index < 0 && doubt.index >= 0) return { ...doubt, doubtful: true };
   return best;
 }
+
+/** 원래 글끼리 한자가 어긋나는 후보를 받아쓰기 오타로 보고 맞출 때 다른 글자 수의 상한 */
+const MISHEARD_EDITS = 2;
 
 /**
  * 자막 구간 하나를 문장 끝마다 나눠 조각마다 후보를 맞춘다.
