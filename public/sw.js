@@ -195,10 +195,19 @@ function offlinePage(pathname) {
   const what = lesson
     ? `${BOOK_NAME[lesson[1]]} ${lesson[2]}${lesson[1] === "ilmuta" ? "강은" : "과는"}`
     : "";
-  const title = lesson ? `${what} 받아 두지 않았습니다` : "받아 두지 않은 화면";
+  // 가나 화면(다리 읽기 /kana/read/*는 교재 문장을 서버에서 읽어 받아 두지 않는다)
+  const kana =
+    /^\/kana(\/|$)/.test(pathname) && !pathname.startsWith("/kana/read");
+  const title = lesson
+    ? `${what} 받아 두지 않았습니다`
+    : kana
+      ? "가나 화면은 받아 두지 않았습니다"
+      : "받아 두지 않은 화면";
   const body = lesson
     ? `이 강은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다. 통신이 되는 곳에서 이 강 화면의 "받기"를 누르면 다음부터는 끊겨도 열립니다.`
-    : "이 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다.";
+    : kana
+      ? `가나 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다. 통신이 되는 곳에서 가나 화면을 한 번 열면 저절로 받아 두고, 받아 둔 강 목록의 "받기"로도 받을 수 있습니다.`
+      : "이 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다.";
   const link =
     "display:block;margin-top:1rem;padding:.9rem 1rem;border-radius:.75rem;text-decoration:none;text-align:center";
   return new Response(

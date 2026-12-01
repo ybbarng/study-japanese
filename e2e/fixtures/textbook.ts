@@ -1,5 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { KANA_AUDIO } from "@/lib/offline/kana-pack";
 import { silentMp3 } from "./silent-mp3";
 
 // E2E용 가짜 교재. 교재 글을 옮기지 않고 모양만 같은 짧은 문장을 쓴다(docs/standing-rules.md "저작권").
@@ -436,5 +437,11 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
               ? talkMp3
               : mp3,
     );
+  }
+  // 가나 소리(운영 media/kana처럼 기본·탁음·반탁음 71개). 가나 화면 받아 두기가 모두 받는다
+  for (const url of KANA_AUDIO) {
+    const target = path.join(mediaDir, url.replace(/^\/media\//, ""));
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, silentMp3(1));
   }
 }

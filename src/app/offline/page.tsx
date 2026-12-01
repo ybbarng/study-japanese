@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AutoPrefetch } from "@/components/offline/auto-prefetch";
 import { AutoSetting } from "@/components/offline/auto-setting";
+import { KanaSaved } from "@/components/offline/kana-saved";
 import { SavedList } from "@/components/offline/saved-list";
 import { StorageSummary } from "@/components/offline/storage-summary";
 import { PageFrame, SplitColumns } from "@/components/shell/page-frame";
@@ -24,7 +25,12 @@ export default function OfflinePage() {
       </header>
       <AutoPrefetch />
       <SplitColumns
-        main={<SavedList />}
+        main={
+          <div className="flex flex-col gap-3">
+            <KanaSaved />
+            <SavedList />
+          </div>
+        }
         side={
           <>
             <AutoSetting />

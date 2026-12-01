@@ -113,7 +113,7 @@ async function pump() {
 }
 
 /** 이 탭이 불러온 빌드 파일 주소(/_next/static/…) */
-function loadedStaticUrls(): string[] {
+export function loadedStaticUrls(): string[] {
   const names = performance
     .getEntriesByType("resource")
     .map((e) => new URL(e.name).pathname)
