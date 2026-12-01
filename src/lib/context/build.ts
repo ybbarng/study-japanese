@@ -36,6 +36,7 @@ import {
   type PreparedReview,
   type Promotion,
   plainForm,
+  plainKanaOf,
   prepareReview,
   promotable,
   promoteSegments,
@@ -236,10 +237,16 @@ function reviewPromotions(
   const known = new Set(
     [...source.words, ...(extras?.names ?? [])].map((w) => plainForm(w.ja)),
   );
+  // prompt 없는 whisper 글을 받아 적은 글과 같은 낱말 표로 가나로 풀어 읽기로 견준다(review.ts readingMatches)
+  const glossary = source.heardGlossary ?? source.glossary;
   const out: Promotion[] = [];
   for (const c of prepared.candidates) {
-    const heard = c.heardAsKorean === true;
-    if (promotable(c.line, known, threshold, heard)) {
+    const options = {
+      heardAsKorean: c.heardAsKorean === true,
+      hangulOriginal: c.hangulOriginal === true,
+      plainKana: plainKanaOf(c.line.audio, (t) => kanaOf(t, glossary)),
+    };
+    if (promotable(c.line, known, threshold, options)) {
       const text = c.line.corrected?.trim() ?? "";
       out.push({
         start: c.start,

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CueCard } from "./card-schema";
-import { normalizeJa } from "./match";
+import { normalizeJa, similarity } from "./match";
 
 // Claude가 고친 자막 줄(교정 파일, content/transcripts-review/<book>/<item>.json)을 자막에 반영한다.
 // 꼴과 판정 규칙은 docs/transcript-review.md에 있다. 파일을 읽지 않는 순수 함수다.
@@ -31,6 +31,13 @@ const reviewAudioSchema = z.object({
   simOriginal: z.number().nullish(),
   /** 소리는 같고 표기만 고쳤는지(한자로 적은 것을 교재처럼 가타카나로 바꾸는 등) */
   spellingOnly: z.boolean().nullish(),
+  /** prompt 없이 다시 받아 적은 글 그대로. 읽기로 견주는 소리 확인(readingMatches)에 쓴다 */
+  plain: z.string().nullish(),
+  /**
+   * plain의 읽는 법(히라가나). plain에 서버 낱말 표로 못 읽는 한자가 있을 때 교정 갈래가 적는다.
+   * 있으면 서버가 plain을 가나로 풀지 않고 이것을 쓴다
+   */
+  plainReading: z.string().nullish(),
 });
 
 /** 섞인 줄에서 일본어가 splitAt 앞(before)인지 뒤(after)인지 */
@@ -64,13 +71,21 @@ const reviewLineObject = z.object({
   audio: reviewAudioSchema.nullish(),
   /**
    * 일본어와 한국어가 섞인 줄: 두 말이 갈리는 시각(초, 파일 처음부터). start < splitAt < end.
-   * corrected·reading·ko는 일본어 부분만 적는다
+   * 여러 군데서 나누면 시각 목록(차례대로, 모두 start와 end 사이). corrected·reading·ko는 일본어 부분만 적는다
    */
-  splitAt: z.number().nullish(),
+  splitAt: z.union([z.number(), z.array(z.number())]).nullish(),
   /** 일본어가 splitAt 앞(before, 없으면 이것)인지 뒤(after)인지 */
   japaneseSide: japaneseSideSchema.nullish(),
-  /** 한국어 부분의 한국어 글. 없으면 그 부분은 내주지 않는다 */
-  koreanPart: z.string().nullish(),
+  /**
+   * 나눈 토막 가운데 일본어 토막의 차례(0부터). 시각이 여럿일 때 쓴다.
+   * 없으면 japaneseSide로 정한다(before: 첫 토막, after: 끝 토막)
+   */
+  japanesePiece: z.number().int().nonnegative().nullish(),
+  /**
+   * 한국어 부분의 한국어 글. 없으면 그 부분은 내주지 않는다.
+   * 한국어 토막이 여럿이면 시각 차례대로 목록(빈 글인 토막은 내주지 않는다)
+   */
+  koreanPart: z.union([z.string(), z.array(z.string())]).nullish(),
   /**
    * 낱말 칩 뜻을 이 줄 문맥의 뜻으로 바꾼다: 칩 낱말(사전형 표기) → 뜻. 뜻이 여럿인 낱말이
    * 대표 뜻 하나로 카드 뜻과 어긋날 때 적는다
@@ -110,6 +125,11 @@ export interface ReviewCandidate {
    * 소리 확인은 하지 않았지만 한글 받아쓰기가 그 소리를 적은 것이다(glossedJapanese)
    */
   heardAsKorean?: true;
+  /**
+   * 원래 글이 한글뿐인데 일본어 줄(japanese·name)로 고친 줄. whisper가 일본어 낱말을 한글로 받아 적은 것이다.
+   * 소리 확인이 없어도 그 강 낱말 목록과 정확히 같으면 올린다(promotable의 hangulOriginal)
+   */
+  hangulOriginal?: true;
 }
 
 /**
@@ -166,7 +186,8 @@ const FRAGMENT_SEC = 0.3;
 
 const sameTime = (a: number, b: number) => Math.abs(a - b) < SAME_TIME;
 const HANGUL = /[가-힣]/u;
-const JAPANESE = /[ぁ-ゖァ-ヺ㐀-鿿豈-﫿々]/u;
+// 호환 한자는 U+F900부터다(글자 「豈」로 적으면 U+8C48이라 한글 음절까지 범위에 든다)
+const JAPANESE = /[ぁ-ゖァ-ヺ㐀-鿿豈-﫿々]/u;
 
 /**
  * 지문이 맞나: 시각은 정확히, 글은 부호·빈칸을 빼고 견준다(옮겨 적다 끝의 「。」를 빠뜨린 줄이 실제로 있었다).
@@ -235,51 +256,97 @@ export function prepareReview<T extends Segment>(
       } else out.dropped++;
       continue;
     }
-    // 섞인 줄: splitAt에서 둘로 나눈다. 일본어가 앞(before, 기본)이면 start~splitAt, 뒤(after)면 splitAt~end
-    const splitAt = line.splitAt;
-    if (
-      typeof splitAt === "number" &&
-      splitAt > seg.start &&
-      splitAt < seg.end
-    ) {
+    // 섞인 줄: splitAt(시각 하나나 여럿)에서 토막으로 나눈다. 일본어 토막 하나, 나머지는 한국어 토막
+    const pieces = splitPieces(seg, line);
+    if (pieces) {
       out.split++;
-      const after = line.japaneseSide === "after";
-      const jaPart = after
-        ? { start: splitAt, end: seg.end }
-        : { start: seg.start, end: splitAt };
-      const koPart = after
-        ? { start: seg.start, end: splitAt }
-        : { start: splitAt, end: seg.end };
-      const korean = line.koreanPart?.trim() ?? "";
-      const parts: T[] = [
-        { ...seg, ...jaPart, text: corrected || seg.text, lang: "ja" },
-        ...(korean
-          ? [{ ...seg, ...koPart, text: korean, lang: "ko" as const }]
-          : []),
-      ];
-      next.push(...parts.sort((a, b) => a.start - b.start));
-      out.candidates.push({ ...jaPart, line });
+      const korean = koreanTexts(line.koreanPart);
+      let k = 0;
+      pieces.ranges.forEach((range, i) => {
+        if (i === pieces.japanese) {
+          next.push({
+            ...seg,
+            ...range,
+            text: corrected || seg.text,
+            lang: "ja",
+          });
+          return;
+        }
+        const text = korean[k++] ?? "";
+        if (text) next.push({ ...seg, ...range, text, lang: "ko" });
+      });
+      out.candidates.push({ ...pieces.ranges[pieces.japanese], line });
       continue;
     }
     next.push(seg);
-    out.candidates.push({ start: seg.start, end: seg.end, line });
+    out.candidates.push({
+      start: seg.start,
+      end: seg.end,
+      line,
+      ...(hangulOnly(line.original) ? { hangulOriginal: true as const } : {}),
+    });
   }
   out.mismatched = review.lines.length - used.size;
   out.segments = next;
   return out;
 }
 
+/** 원래 글이 한글뿐인가(가나·한자가 하나도 없다). whisper가 일본어 낱말을 한글로 받아 적은 줄 */
+function hangulOnly(text: string): boolean {
+  return HANGUL.test(text) && !JAPANESE.test(text);
+}
+
+/**
+ * 섞인 줄을 나눌 토막 시각과 일본어 토막 차례. 시각이 차례대로가 아니거나 구간 밖이거나,
+ * 일본어 토막 차례가 토막 수를 넘으면 null(나누지 않는다).
+ * 일본어 토막은 japanesePiece, 없으면 japaneseSide(before: 첫 토막, after: 끝 토막)로 정한다
+ */
+function splitPieces(
+  seg: Segment,
+  line: ReviewLine,
+): { ranges: { start: number; end: number }[]; japanese: number } | null {
+  const raw = line.splitAt;
+  if (raw == null) return null;
+  const cuts = typeof raw === "number" ? [raw] : raw;
+  if (cuts.length === 0) return null;
+  const points = [seg.start, ...cuts, seg.end];
+  for (let i = 1; i < points.length; i++)
+    if (!(points[i] > points[i - 1])) return null;
+  const ranges = cuts.length + 1;
+  const japanese =
+    line.japanesePiece ?? (line.japaneseSide === "after" ? ranges - 1 : 0);
+  if (japanese >= ranges) return null;
+  return {
+    ranges: points.slice(1).map((end, i) => ({ start: points[i], end })),
+    japanese,
+  };
+}
+
+/** 한국어 토막의 글(시각 차례). 하나면 글 하나, 여럿이면 목록 */
+function koreanTexts(part: string | string[] | null | undefined): string[] {
+  if (part == null) return [];
+  return (typeof part === "string" ? [part] : part).map((t) => t.trim());
+}
+
 /**
  * 고친 일본어를 받아 적은 글 대신 써도 될 줄인가: 일본어 줄 고침(japanese·name)이고 확신(high)이며
- * 소리 확인(audioVerified)을 통과했고, 고친 글에 일본어 글자가 있고 한글이 없다.
+ * 소리 확인(audioVerified, 또는 읽기로 견주는 소리 확인 readingMatches)을 통과했고, 고친 글에 일본어 글자가 있고 한글이 없다.
  * 카드로 올리는 기준(promotable)보다 너그럽다(짧은 줄·교재 낱말 여부는 보지 않는다): 글만 바꾸고
  * 출처는 여전히 받아 적은 글이다
  */
 export function trustedJapaneseFix(line: ReviewLine): boolean {
   if (line.kind !== "japanese" && line.kind !== "name") return false;
-  if (line.confidence !== "high" || line.audioVerified !== true) return false;
+  if (line.confidence !== "high") return false;
   const corrected = line.corrected?.trim() ?? "";
-  return JAPANESE.test(corrected) && !HANGUL.test(corrected);
+  if (!JAPANESE.test(corrected) || HANGUL.test(corrected)) return false;
+  // 읽기로 견주는 소리 확인도 통과로 본다(낱말 표 없이: plainReading이나 가나뿐인 whisper 글만)
+  return (
+    line.audioVerified === true ||
+    readingMatches(
+      line,
+      plainKanaOf(line.audio, (t) => t),
+    )
+  );
 }
 
 /**
@@ -337,28 +404,109 @@ const ANSWER_WORDS = new Set([
  */
 const SHORT_KANA = 3;
 
+/** promotable에 넘기는 줄의 사정 */
+export interface PromoteOptions {
+  /** 「일본어 (뜻)」 꼴 한국어 줄에서 만든 후보(ReviewCandidate.heardAsKorean) */
+  heardAsKorean?: boolean;
+  /** 한글 원문을 일본어 줄로 고친 후보(ReviewCandidate.hangulOriginal) */
+  hangulOriginal?: boolean;
+  /** prompt 없는 whisper 글의 읽기(plainKanaOf). 없으면 읽기로 견주지 않는다 */
+  plainKana?: string | null;
+}
+
+const KANJI_OR_DIGIT = /[㐀-鿿豈-﫿々〆0-9０-９]/u;
+
+/**
+ * prompt 없는 whisper 글(audio.plain)의 읽기(히라가나 비교용 글). 교정 파일의 audio.plainReading이 있으면 그것,
+ * 없으면 toKana(낱말 표로 한자를 가나로 푸는 함수, cards.ts kanaOf)로 푼 글. 풀고도 한자·숫자가 남으면
+ * 읽기를 모르는 것으로 보고 null(남은 한자를 짐작하지 않는다)
+ */
+export function plainKanaOf(
+  audio: ReviewLine["audio"],
+  toKana: (text: string) => string,
+): string | null {
+  const given = audio?.plainReading?.trim();
+  if (given) return normalizeJa(given);
+  const plain = audio?.plain?.trim();
+  if (!plain) return null;
+  const kana = toKana(plain);
+  if (KANJI_OR_DIGIT.test(kana)) return null;
+  const out = normalizeJa(kana);
+  return out === "" ? null : out;
+}
+
+/**
+ * 읽는 법(reading)이 고친 글(corrected)의 가나 부분과 어긋나지 않나: 한자 덩어리는 가나 한 글자 이상,
+ * 장음 기호는 아무 가나 하나나 없음으로 보고, 나머지 가나는 그대로 맞아야 한다(가타카나는 히라가나로 맞춘다)
+ */
+function readingFits(corrected: string, reading: string): boolean {
+  const pattern = [...plainForm(corrected)]
+    .map((c) => {
+      if (KANJI_OR_DIGIT.test(c) || /[a-zA-Z]/u.test(c)) return "K";
+      if (c === "ー") return "L";
+      return normalizeJa(c).replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    })
+    .join("")
+    .replace(/K+/gu, ".+")
+    .replace(/L/gu, ".?");
+  return new RegExp(`^${pattern}$`, "u").test(normalizeJa(reading));
+}
+
+/**
+ * 읽기로 견주는 소리 확인: prompt 없는 whisper 글의 읽기(plainKana)가 고친 글의 읽기(reading)와 닮았나.
+ * 같은 소리 다른 한자(whisper가 표기를 달리 적은 줄)를 소리로 확인한다. 한자 고르기는 문맥 판단(confidence: high)에 맡긴다.
+ * - reading이 있고 고친 글의 가나와 어긋나지 않아야 한다(틀린 읽기로 맞춰 보지 않게).
+ * - 가나 3글자 이하는 똑같아야 한다(한 글자가 0.33~0.5라 점수가 거칠다).
+ * - 그보다 길면 닮음이 threshold 이상(기본 0.85: 여섯 글자 이하는 사실상 똑같아야 하고, 일곱 글자부터 한 글자 차이를 봐준다)
+ */
+export function readingMatches(
+  line: ReviewLine,
+  plainKana: string | null | undefined,
+  threshold: number = DEFAULT_THRESHOLD,
+): boolean {
+  if (!plainKana) return false;
+  const corrected = line.corrected?.trim() ?? "";
+  const reading = normalizeJa(line.reading?.trim() ?? "");
+  if (!reading || !readingFits(corrected, reading)) return false;
+  const heard = normalizeJa(plainKana);
+  if ([...reading].length <= SHORT_KANA) return heard === reading;
+  return similarity(heard, reading) >= threshold;
+}
+
 /**
  * ② 정상 카드로 올릴 줄인가. 확신(high)이고 대답 낱말이 아니며(대답은 reviewAnswer가 정해진 카드로),
  * (a) 고친 글이 교재 낱말·등장인물 이름과 정확히 같고(known, plainForm으로 만든 표기) 소리 확인을 통과했거나
  *     한글로 받아 적은 소리를 고친 줄(heardAsKorean)이거나
  * (b) 소리 확인(audioVerified)을 통과했고 prompt 없는 whisper도 원래 글보다 고친 글에 가까워졌을 때
  *     (표기만 고친 줄은 그 결과가 기준 이상이면). 가나 3글자 이하 짧은 줄은 그 결과가 기준 이상이어야 한다.
+ * (c) prompt 없는 whisper 글의 읽기(plainKana)가 고친 글의 읽기(reading)와 기준 이상 닮았을 때(readingMatches).
+ *     같은 소리를 다른 한자로 적어 (b)의 표기 닮음이 낮은 줄이다. audioVerified는 보지 않는다.
  * heardAsKorean 줄은 소리 확인 점수가 없으므로 (a)만 본다: 그 강 낱말처럼 닫힌 목록과 정확히 같을 때만 올린다.
+ * hangulOriginal 줄(한글 원문을 일본어 줄로 고침)은 (a)에서 소리 확인 없이도 받는다.
+ * options에 boolean을 주면 heardAsKorean으로 읽는다(옛 부르는 꼴).
  */
 export function promotable(
   line: ReviewLine,
   known: Set<string>,
   threshold: number = DEFAULT_THRESHOLD,
-  heardAsKorean = false,
+  options: boolean | PromoteOptions = {},
 ): boolean {
+  const {
+    heardAsKorean = false,
+    hangulOriginal = false,
+    plainKana = null,
+  } = typeof options === "boolean" ? { heardAsKorean: options } : options;
   if (line.kind !== "japanese" && line.kind !== "name") return false;
   if (line.confidence !== "high") return false;
   const corrected = line.corrected?.trim() ?? "";
   if (!JAPANESE.test(corrected) || HANGUL.test(corrected)) return false;
   if (ANSWER_WORDS.has(normalizeJa(corrected))) return false;
+  if (heardAsKorean) return known.has(plainForm(corrected));
   const verified = line.audioVerified === true;
-  if (known.has(plainForm(corrected))) return verified || heardAsKorean;
-  if (!verified || heardAsKorean) return false;
+  if (known.has(plainForm(corrected)) && (verified || hangulOriginal))
+    return true;
+  if (readingMatches(line, plainKana, threshold)) return true;
+  if (!verified) return false;
   const plain = line.audio?.simPlain;
   const original = line.audio?.simOriginal;
   if (typeof plain !== "number") return false;

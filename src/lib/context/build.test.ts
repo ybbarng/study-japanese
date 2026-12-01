@@ -175,6 +175,83 @@ describe("짧은 줄·대답 낱말·한글로 받아 적은 낱말의 교정", 
   });
 });
 
+describe("읽는 법으로 소리를 확인한 줄과 한글로 받아 적은 낱말 줄", () => {
+  const segs: Transcript = {
+    ...transcript,
+    segments: [
+      { start: 0, end: 4, text: "시험 설명입니다", lang: "ko" },
+      { start: 5, end: 7, text: "朝ご飯を田べる", lang: "ja" },
+      { start: 8, end: 9, text: "다배루", lang: "ko" },
+      { start: 10, end: 11, text: "아사바나", lang: "ko" },
+      { start: 12, end: 16, text: "다음 설명입니다", lang: "ko" },
+    ],
+  };
+  const base = { confidence: "high", kind: "japanese" } as const;
+  const lines: ReviewLine[] = [
+    // whisper가 같은 소리를 다른 한자로 적어 표기 닮음은 낮지만, 낱말 표로 푼 읽기는 고친 글과 같다
+    {
+      ...base,
+      start: 5,
+      end: 7,
+      original: "朝ご飯を田べる",
+      corrected: "朝ご飯を食べる。",
+      reading: "あさごはんをたべる",
+      ko: "아침밥을 먹는다",
+      audioVerified: false,
+      audio: { simPlain: 0.7, simOriginal: 0.8, plain: "あさごはんを食べる" },
+    },
+    // 한글로 받아 적은 낱말을 일본어 줄로 고침(드릴 낱말과 같다)
+    {
+      ...base,
+      start: 8,
+      end: 9,
+      original: "다배루",
+      corrected: "食べる",
+      reading: "たべる",
+      ko: "먹다",
+    },
+    // 낱말 목록에 없는 글은 올리지 않는다
+    {
+      ...base,
+      start: 10,
+      end: 11,
+      original: "아사바나",
+      corrected: "朝花",
+      reading: "あさばな",
+      ko: "아침 꽃",
+    },
+  ];
+  const out = contextTranscript("ilmunta", "L02-01", segs, null, [], null, {
+    book: "ilmunta",
+    item: "L02-01",
+    lines,
+  });
+  const at = (start: number) => {
+    const i = out.segments.findIndex((s) => s.start === start);
+    return { seg: out.segments[i], card: out.cards?.[String(i)] };
+  };
+
+  it("whisper 글을 낱말 표로 푼 읽기가 고친 글의 읽기와 같으면 정상 카드로 올린다", () => {
+    const { seg, card } = at(5);
+    expect(seg.text).toBe("朝ご飯を食べる。");
+    expect([card?.whole, card?.reviewed]).toEqual([true, true]);
+  });
+
+  it("한글 원문을 일본어로 고친 줄이 교재 낱말과 같으면 소리 확인 없이 일본어 카드가 된다", () => {
+    const { seg, card } = at(8);
+    expect([seg.lang, seg.text]).toEqual(["ja", "食べる"]);
+    expect(card?.sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["食べる", "먹다"],
+    ]);
+  });
+
+  it("교재 낱말이 아니면 한국어 줄 그대로 둔다", () => {
+    const { seg, card } = at(10);
+    expect([seg.lang, seg.text]).toEqual(["ko", "아사바나"]);
+    expect(card?.reviewed).toBeUndefined();
+  });
+});
+
 describe("받아 적은 문장 카드의 읽는 법", () => {
   const ja = "叔父は朝、来ない。";
   const lecture: Transcript = {

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CueCard } from "./card-schema";
 import {
   plainForm,
+  plainKanaOf,
   prepareReview,
   promotable,
   promoteSegments,
@@ -314,6 +315,254 @@ describe("한국어 앞말 + 일본어가 섞인 줄(japaneseSide: after)", () =
     expect(() =>
       transcriptReviewSchema.parse({ ...review(), lines: [extra] }),
     ).not.toThrow();
+  });
+});
+
+describe("한 줄을 두 군데 이상에서 나누기(splitAt 여럿)", () => {
+  // 한국어 앞말 + 일본어 + 한국어 뒷말
+  const segments = [ja(10, 13, "かめらは山のカメラそうじょ")];
+  const mixed = {
+    start: 10,
+    end: 13,
+    original: "かめらは山のカメラそうじょ",
+    corrected: "山のカメラ",
+  };
+
+  it("나누는 시각 둘과 일본어 토막 차례가 있으면 한국어·일본어·한국어 세 줄로 나눈다", () => {
+    const out = prepareReview(
+      segments,
+      review(
+        line({
+          ...mixed,
+          splitAt: [10.8, 12.1],
+          japanesePiece: 1,
+          koreanPart: ["카메라는", "그렇죠"],
+        }),
+      ),
+    );
+    expect(out.segments).toEqual([
+      ko(10, 10.8, "카메라는"),
+      ja(10.8, 12.1, "山のカメラ"),
+      ko(12.1, 13, "그렇죠"),
+    ]);
+    expect(out.candidates.map((c) => [c.start, c.end])).toEqual([[10.8, 12.1]]);
+    expect(out.split).toBe(1);
+  });
+
+  it("한국어 글이 빈 토막은 내주지 않는다", () => {
+    const out = prepareReview(
+      segments,
+      review(
+        line({
+          ...mixed,
+          splitAt: [10.8, 12.1],
+          japanesePiece: 1,
+          koreanPart: ["", "그렇죠"],
+        }),
+      ),
+    );
+    expect(out.segments).toEqual([
+      ja(10.8, 12.1, "山のカメラ"),
+      ko(12.1, 13, "그렇죠"),
+    ]);
+  });
+
+  it("시각이 차례대로가 아니거나 구간 밖이면 나누지 않는다", () => {
+    for (const splitAt of [
+      [12.1, 10.8],
+      [10.8, 13],
+      [10.8, 10.8],
+    ]) {
+      const out = prepareReview(
+        segments,
+        review(line({ ...mixed, splitAt, japanesePiece: 1 })),
+      );
+      expect(out.segments).toEqual(segments);
+      expect(out.split).toBe(0);
+    }
+  });
+
+  it("일본어 토막 차례가 토막 수를 넘으면 나누지 않는다", () => {
+    const out = prepareReview(
+      segments,
+      review(line({ ...mixed, splitAt: [10.8, 12.1], japanesePiece: 3 })),
+    );
+    expect(out.segments).toEqual(segments);
+  });
+
+  it("교정 파일에서 시각 목록과 한국어 글 목록을 읽는다", () => {
+    const file = transcriptReviewSchema.parse(
+      review(
+        line({
+          ...mixed,
+          splitAt: [10.8, 12.1],
+          japanesePiece: 1,
+          koreanPart: ["카메라는", "그렇죠"],
+        }),
+      ),
+    );
+    expect(file.lines[0].splitAt).toEqual([10.8, 12.1]);
+    expect(file.lines[0].koreanPart).toEqual(["카메라는", "그렇죠"]);
+  });
+
+  it("시각 하나를 목록으로 적어도 한 번 나누기와 같다", () => {
+    const one = prepareReview(
+      [ja(10, 12, "山のカメラかめらんで")],
+      review(
+        line({
+          original: "山のカメラかめらんで",
+          corrected: "山のカメラ",
+          splitAt: [11.2],
+          koreanPart: "카메라인데",
+        }),
+      ),
+    );
+    expect(one.segments).toEqual([
+      ja(10, 11.2, "山のカメラ"),
+      ko(11.2, 12, "카메라인데"),
+    ]);
+  });
+});
+
+describe("읽는 법으로 견주는 소리 확인", () => {
+  const none = new Set<string>();
+  // whisper가 같은 소리를 다른 한자로 적어 표기 닮음(simPlain)은 낮다
+  const sameSound = (over: Partial<ReviewLine> = {}) =>
+    line({
+      original: "山田の皮",
+      corrected: "山田の川。",
+      reading: "やまだのかわ",
+      audioVerified: false,
+      audio: { simPlain: 0.75, simOriginal: 0.75, plain: "山田の皮" },
+      ...over,
+    });
+
+  it("prompt 없는 whisper 글의 읽기가 고친 글의 읽기와 같으면 소리 확인을 통과한 것으로 보고 올린다", () => {
+    expect(promotable(sameSound(), none)).toBe(false);
+    expect(
+      promotable(sameSound(), none, 0.85, { plainKana: "やまだのかわ" }),
+    ).toBe(true);
+  });
+
+  it("읽기가 기준(0.85)에 못 미치면 올리지 않는다", () => {
+    // 여섯 글자 중 하나가 다르다(0.83)
+    expect(
+      promotable(sameSound(), none, 0.85, { plainKana: "やまだのかさ" }),
+    ).toBe(false);
+  });
+
+  it("긴 줄은 읽기가 기준 이상이면 한두 글자 달라도 올린다", () => {
+    const long = sameSound({
+      corrected: "山田の川で、あさごはんをたべる。",
+      reading: "やまだのかわであさごはんをたべる",
+    });
+    expect(
+      promotable(long, none, 0.85, {
+        plainKana: "やまだのかわであさごはんおたべる",
+      }),
+    ).toBe(true);
+  });
+
+  it("가나 3글자 이하인 짧은 줄은 읽기가 똑같아야 올린다", () => {
+    const short = sameSound({ corrected: "川だ", reading: "かわだ" });
+    expect(promotable(short, none, 0.85, { plainKana: "かわだ" })).toBe(true);
+    expect(promotable(short, none, 0.85, { plainKana: "かわた" })).toBe(false);
+  });
+
+  it("고친 글의 가나와 읽는 법이 어긋나면 올리지 않는다", () => {
+    const off = sameSound({ reading: "やまだがかわ" });
+    expect(promotable(off, none, 0.85, { plainKana: "やまだがかわ" })).toBe(
+      false,
+    );
+  });
+
+  it("읽는 법이 없거나 확신이 high가 아니면 올리지 않는다", () => {
+    const opts = { plainKana: "やまだのかわ" };
+    expect(promotable(sameSound({ reading: null }), none, 0.85, opts)).toBe(
+      false,
+    );
+    expect(promotable(sameSound({ confidence: "mid" }), none, 0.85, opts)).toBe(
+      false,
+    );
+  });
+
+  describe("whisper 글의 읽기(plainKanaOf)", () => {
+    const toKana = (t: string) => t.replace("川", "かわ");
+
+    it("교정 파일의 plainReading이 있으면 그것을 쓴다", () => {
+      expect(
+        plainKanaOf(
+          { plain: "山田の皮", plainReading: "やまだのかわ" },
+          toKana,
+        ),
+      ).toBe("やまだのかわ");
+    });
+
+    it("plain을 낱말 표로 가나로 풀어 한자가 남지 않으면 그 글을 쓴다", () => {
+      expect(plainKanaOf({ plain: "やまだの川" }, toKana)).toBe("やまだのかわ");
+    });
+
+    it("풀고도 한자나 숫자가 남으면 읽기를 모르는 것으로 본다", () => {
+      expect(plainKanaOf({ plain: "山田の川" }, toKana)).toBeNull();
+      expect(plainKanaOf({ plain: "2の川" }, toKana)).toBeNull();
+      expect(plainKanaOf({ simPlain: 1 }, toKana)).toBeNull();
+      expect(plainKanaOf(null, toKana)).toBeNull();
+    });
+  });
+});
+
+describe("일본어 낱말을 한글로 받아 적은 줄을 일본어 줄(japanese)로 고친 것", () => {
+  const segments = [ja(1, 2, "山だ"), ko(3, 4, "야마다")];
+  const hangul = (over: Partial<ReviewLine> = {}) =>
+    line({
+      start: 3,
+      end: 4,
+      original: "야마다",
+      corrected: "山だ",
+      reading: "やまだ",
+      ko: "산이다",
+      audioVerified: null,
+      audio: null,
+      ...over,
+    });
+
+  it("원래 글이 한글뿐이면 한글로 들은 줄 후보로 남긴다", () => {
+    const [c] = prepareReview(segments, review(hangul())).candidates;
+    expect([c.start, c.end, c.hangulOriginal]).toEqual([3, 4, true]);
+    // 화면에는 올리기 전까지 한국어 줄 그대로
+    expect(prepareReview(segments, review(hangul())).segments).toEqual(
+      segments,
+    );
+  });
+
+  it("그 강 낱말 목록과 정확히 같으면 소리 확인 없이도 올리고, 아니면 올리지 않는다", () => {
+    const [c] = prepareReview(segments, review(hangul())).candidates;
+    const opts = { hangulOriginal: c.hangulOriginal };
+    expect(promotable(c.line, new Set([plainForm("山だ")]), 0.85, opts)).toBe(
+      true,
+    );
+    expect(promotable(c.line, new Set(), 0.85, opts)).toBe(false);
+  });
+
+  it("원래 글에 가나·한자가 섞였으면 한글로 들은 줄로 보지 않는다", () => {
+    const mixed = [ja(3, 4, "야마山だ")];
+    const [c] = prepareReview(
+      mixed,
+      review(hangul({ original: "야마山だ" })),
+    ).candidates;
+    expect(c.hangulOriginal).toBeUndefined();
+  });
+
+  it("확신이 high가 아니면 낱말 목록과 같아도 올리지 않는다", () => {
+    const [c] = prepareReview(
+      segments,
+      review(hangul({ confidence: "mid" })),
+    ).candidates;
+    expect(
+      promotable(c.line, new Set([plainForm("山だ")]), 0.85, {
+        hangulOriginal: true,
+      }),
+    ).toBe(false);
   });
 });
 
