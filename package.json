@@ -21,6 +21,7 @@
     "transcribe:retry": "tsx scripts/transcribe/retranscribe.ts",
     "ilmunta:word-lessons": "tsx scripts/ilmunta/word-lessons.ts",
     "context:report": "tsx scripts/context/match-report.ts",
+    "pictures:gaps": "tsx scripts/pictures/gaps.ts",
     "songs:pull": "tsx scripts/songs/pull.ts",
     "songs:check": "tsx scripts/songs/check.ts",
     "textbook:analysis-check": "tsx scripts/textbook/analysis-check.ts",
