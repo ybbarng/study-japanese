@@ -1,10 +1,12 @@
 # 인계
 
-## 지금 상태 (2026-11-26 세션 닫음)
+## 지금 상태 (2026-12-01)
 - 마지막 배포 c2fe5ce(가나 획순·써 보기 `/kana/write`). E2E·Image·운영 점검(2003건, 실패 0) 통과. 돌고 있는 작업·서버·작업 트리 없음.
+- 12-01 앱 확인 스킬을 들였다(비서 요청 R-20261201-1142-qf): `pnpm verify:app`, `.claude/skills/verify-app/`(기능 지도 셋: 강의 재생·그림 비율·가나 써 보기). 실제 교재로 로컬에 띄워 폰·PC로 조작하고 증거를 git 밖 `.claude/screenshots/verify/<시각>/`에 남긴다. 첫 회차 22개 판정 모두 통과(`2026-12-01T02-56-58`). 커밋 7de4720·1f9a07f는 **아직 push하지 않았다**(main push가 운영 배포라 사용자에게 책상으로 물음). 화면만 쓰는 스크립트라 push해도 사이트 동작은 바뀌지 않는다.
+- 화면 동작을 고친 일을 "끝"이라 하기 전에 이 스킬로 확인한다(docs/standing-rules.md). 새 화면 기능은 지도를 더한다.
 - docs/plan.md 계획 표의 항목은 모두 끝(학습자 점검 3·5차로 판정). 남은 끝 기준은 실제 안드로이드 폰 확인뿐.
 - 일본어 계획·자료 일(언어 로드맵의 일본어 부분 포함)은 이 세션이 맡는다(2026-11-30 사용자 요청, study-french에서 옮김).
-- 다시 열면: 책상(`~/.local/state/secretary/desk/study-japanese.json`)의 기다림 네 개부터 본다. 사용자 답이 온 것만 이어 하고, 새 일은 사용자가 시킬 때 한다.
+- 다시 열면: 책상(`~/.local/state/secretary/desk/study-japanese.json`)의 기다림 여섯 개(push 승인 포함)부터 본다. 사용자 답이 온 것만 이어 하고, 새 일은 사용자가 시킬 때 한다.
 - 학습자 점검 보고서: `docs/audit/2026-11-24-learner-audit*.md`, `docs/audit/2026-11-25-learner-audit-5.md`(보고서·스크린샷 모두 교재 글이 섞여 git 밖, 이 맥에만 있다). 요구를 "끝"으로 볼 때는 이 점검으로 판정한다(docs/standing-rules.md).
 
 ## git 밖 데이터(서버에 rsync로 올림, docs/DEPLOY.md)
@@ -22,6 +24,7 @@
 - 자막·카드 비율: `CONTENT_DIR=<content> pnpm context:report`(`--items`, `--no-text`, `--no-review`).
 
 ## 사용자가 할 일·정할 일(책상에도 있음)
+- 앱 확인 스킬 커밋 둘(7de4720·1f9a07f)을 main에 push할지. push하면 Image 워크플로가 운영에 다시 배포한다(사이트 동작 변화 없음).
 - 노래 네 곡 가사 시각 맞추기(`/songs/<곡>/sync`)
 - 안드로이드 폰에서 설치·화면 끈 채 재생·녹음·오프라인
 - 안드로이드 확인에 가나 써 보기 채점이 너무 엄격·너그럽지 않은지도 포함(고칠 곳: `src/lib/writing`의 `STROKE_RULES`)
