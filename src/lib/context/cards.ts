@@ -417,9 +417,50 @@ export function buildCards(
   return Object.fromEntries(
     Object.entries(cards).map(([k, c]) => [
       k,
-      c.words.length ? { ...c, words: c.words.map(withPicture) } : c,
+      withSentencePictures(
+        c.words.length ? { ...c, words: c.words.map(withPicture) } : c,
+        source,
+      ),
     ]),
   );
+}
+
+const vocabCache = new WeakMap<CardSource, Map<string, CueWord>>();
+
+/** 문장부호를 뺀 표기 → 낱말(낱말 목록이 사전 색인보다 먼저). 재료마다 한 번 만든다 */
+function vocabByForm(source: CardSource): Map<string, CueWord> {
+  const hit = vocabCache.get(source);
+  if (hit) return hit;
+  const map = new Map<string, CueWord>();
+  for (const w of heardVocabulary(source)) {
+    const key = normalizeJa(w.ja);
+    if (key !== "" && !map.has(key)) map.set(key, w);
+  }
+  vocabCache.set(source, map);
+  return map;
+}
+
+/**
+ * 카드 문장이 곧 그림 있는 낱말이면(단어 코너, 뜻이 같아 뺀 칩) 그 낱말을 문장 그림(pictures)으로 둔다.
+ * 칩은 다시 두지 않아도 그림은 보이게 한다. 칩에 같은 낱말이 있으면(칩이 그림을 보인다) 두지 않는다.
+ * 낱말은 낱말 목록에서 찾아 읽는 법·뜻을 쓰고, 없으면 문장 글·뜻으로 둔다
+ */
+function withSentencePictures(card: CueCard, source: CardSource): CueCard {
+  const shown = new Set(card.words.map((w) => normalizeJa(w.ja)));
+  const pictures: CueWord[] = [];
+  for (const s of card.sentences) {
+    const key = normalizeJa(s.ja);
+    if (key === "" || shown.has(key)) continue;
+    const word = vocabByForm(source).get(key) ?? {
+      ja: plainForm(s.ja),
+      ko: s.ko,
+    };
+    const pictured = withPicture(word);
+    if (!pictured.picture && !pictured.emoji) continue;
+    pictures.push(pictured);
+    shown.add(key);
+  }
+  return pictures.length > 0 ? { ...card, pictures } : card;
 }
 
 /**
@@ -548,9 +589,23 @@ function sliceRuby(
  * 소책자가 있는 책이면 고친 글이 소책자 문장과 글자가 같은지 본다(review-book.ts):
  * - 소책자 항목 통째(여럿이면 항목마다 한 줄)와 같으면 소책자 카드로 보인다(의심 표시 없음)
  * - 항목 조각과 같으면 "교재 문장과 같은 글"로 보이고(bookText), 항목이 바뀌는 자리(사람이 바뀌는 자리)에서 줄을 나눈다
- * chips는 낱말 칩 뜻을 그 줄 문맥의 뜻으로 바꾼다(교정 파일의 chips)
+ * chips는 낱말 칩 뜻을 그 줄 문맥의 뜻으로 바꾼다(교정 파일의 chips).
+ * 칩을 다시 두지 않은 낱말의 그림은 문장 그림으로 남긴다(withSentencePictures)
  */
 export function reviewedCard(
+  text: string,
+  reading: string | null | undefined,
+  ko: string,
+  source: CardSource,
+  chips?: Readonly<Record<string, string>> | null,
+): CueCard {
+  return withSentencePictures(
+    reviewedCardOf(text, reading, ko, source, chips),
+    source,
+  );
+}
+
+function reviewedCardOf(
   text: string,
   reading: string | null | undefined,
   ko: string,

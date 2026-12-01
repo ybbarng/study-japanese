@@ -3,6 +3,7 @@ import { CueChipList } from "@/components/word-tap/cue-chip-list";
 import { CueWordTaps } from "@/components/word-tap/cue-word-taps";
 import { cn } from "@/lib/cn";
 import type { CueSentence } from "@/lib/context/cards";
+import { cuePictureWords } from "@/lib/context/cue-pictures";
 import { type ContextCue, cueText, cueUnsure } from "@/lib/context/cues";
 
 // 자막 구간 하나를 그리는 조각. 소책자 문장과 구간 전체를 맞췄으면 받아 적은 글 대신 정확한 소책자 글을
@@ -177,11 +178,18 @@ export function CueHeadline({
 }
 
 /**
- * 폰의 좁은 "지금 하는 말" 칸에 쓰는 그림 띠: 그림이 있는 낱말만 한 줄로 작게(넘치면 옆으로 민다).
- * 낱말 칩 전체를 펼칠 자리는 없지만 걸으며 들을 때도 뜻을 그림으로 잡게 한다.
+ * 그림 띠: 그림이 있는 낱말만 한 줄로 작게(넘치면 옆으로 민다).
+ * 폰의 좁은 "지금 하는 말" 칸은 낱말 칩 전체를 펼칠 자리가 없어 칩 그림과 문장 그림을 함께 보인다(chips).
+ * 넓은 화면은 칩 줄이 칩 그림을 그리므로 칩을 다시 두지 않은 문장 그림만 보인다(cue-pictures.ts).
  */
-export function CuePictureStrip({ cue }: { cue: ContextCue }) {
-  const words = (cue.card?.words ?? []).filter((w) => w.picture || w.emoji);
+export function CuePictureStrip({
+  cue,
+  chips = true,
+}: {
+  cue: ContextCue;
+  chips?: boolean;
+}) {
+  const words = cuePictureWords(cue.card, chips);
   if (words.length === 0) return null;
   return (
     <ul
@@ -212,7 +220,14 @@ export function CueExtras({ cue }: { cue: ContextCue }) {
   const sentences = leads(cue) ? [] : card.sentences;
   // 낱말 누르기(분석이 있는 소책자 문장만, 강 화면 안에서만 그린다)
   const taps = <CueWordTaps sentences={tapSentencesOf(cue)} />;
-  if (sentences.length === 0 && card.words.length === 0) return taps;
+  const pictures = <CuePictureStrip cue={cue} chips={false} />;
+  if (sentences.length === 0 && card.words.length === 0)
+    return (
+      <>
+        {taps}
+        {pictures}
+      </>
+    );
   return (
     <div>
       {taps}
@@ -236,6 +251,7 @@ export function CueExtras({ cue }: { cue: ContextCue }) {
           {fromTranscript(cue) ? <TranscriptNote cue={cue} /> : null}
         </div>
       ) : null}
+      {pictures}
       <CueChipList words={card.words} />
     </div>
   );

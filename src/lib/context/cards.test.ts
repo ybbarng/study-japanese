@@ -6,6 +6,7 @@ import {
   candidateForms,
   findWords,
   heardLineWorthShowing,
+  reviewedCard,
   wordLineMatcher,
 } from "./cards";
 import { EMOJI } from "./emoji";
@@ -316,6 +317,69 @@ describe("문장이 곧 그 낱말인 카드의 낱말 칩", () => {
     expect(withWord("おまたせ", "늦어서 미안.", "기다리게 함")).toEqual([
       "기다리게 함",
     ]);
+  });
+});
+
+describe("칩을 다시 두지 않는 카드의 문장 그림", () => {
+  const umbrella = { ja: "傘", reading: "かさ", ko: "우산" };
+  const drawn = { ...umbrella, picture: "m01-umbrella" };
+
+  it("단어 코너 카드는 칩 없이 그 낱말의 그림을 문장 그림으로 둔다", () => {
+    const card = buildCards([ja("山")], source)["0"];
+    expect(card.words).toEqual([]);
+    expect(card.pictures).toEqual([
+      { ja: "山", reading: "やま", ko: "산", picture: "mountain" },
+    ]);
+  });
+
+  it("뜻이 같아 뺀 칩의 그림은 문장 그림으로 남긴다(문장부호가 있어도)", () => {
+    const card = buildCards([ja("傘")], {
+      sentences: [{ ja: "傘。", ko: "우산이야." }],
+      glossary: {},
+      words: [umbrella],
+    })["0"];
+    expect(card.words).toEqual([]);
+    expect(card.pictures).toEqual([drawn]);
+  });
+
+  it("칩이 남아 칩에 그림이 있으면 문장 그림을 겹쳐 두지 않는다", () => {
+    const card = buildCards([ja("傘")], {
+      sentences: [{ ja: "傘。", ko: "그거 줘." }],
+      glossary: {},
+      words: [umbrella],
+    })["0"];
+    expect(card.words).toEqual([drawn]);
+    expect(card).not.toHaveProperty("pictures");
+  });
+
+  it("줄 전체가 낱말 하나인 낱말 카드도 그 그림을 문장 그림으로 둔다", () => {
+    const card = buildCards([ja("傘。")], {
+      sentences: [],
+      glossary: {},
+      words: [umbrella],
+    })["0"];
+    expect(card.words).toEqual([]);
+    expect(card.pictures).toEqual([drawn]);
+  });
+
+  it("교정 카드도 뜻이 같아 뺀 칩의 그림을 문장 그림으로 남긴다", () => {
+    const card = reviewedCard("傘。", null, "우산이야.", {
+      sentences: [],
+      origin: "transcript",
+      glossary: {},
+      words: [umbrella],
+    });
+    expect(card.words).toEqual([]);
+    expect(card.pictures).toEqual([drawn]);
+  });
+
+  it("그림 없는 낱말 문장에는 문장 그림을 두지 않는다", () => {
+    const card = buildCards([ja("おまたせ")], {
+      sentences: [{ ja: "おまたせ。", ko: "기다렸지." }],
+      glossary: {},
+      words: [{ ja: "おまたせ", ko: "기다렸지" }],
+    })["0"];
+    expect(card).not.toHaveProperty("pictures");
   });
 });
 

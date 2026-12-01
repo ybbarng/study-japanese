@@ -40,6 +40,11 @@ export const cueCardSchema = z.object({
   whole: z.boolean(),
   /** 구간 속에서 찾은 아는 낱말(읽는 법·뜻) */
   words: z.array(cueWordSchema),
+  /**
+   * 문장 그림: 카드 문장이 곧 그림 있는 낱말이라 칩(words)을 다시 두지 않은 낱말(단어 코너·뜻이 같아 뺀 칩).
+   * 칩은 없어도 그림은 보이도록 화면이 칩 그림과 함께 그린다(cue-pictures.ts). 없으면 두지 않는다
+   */
+  pictures: z.array(cueWordSchema).optional(),
   /** 받아 적은 글 대신 보일 글(한글로 적힌 일본어에 표기를 덧붙인 글, 되풀이 중 나은 받아쓰기) */
   text: z.string().optional(),
   /** 바로 맞추지 못하고 앞뒤 맥락·소리로 찾은 카드(repair.ts) */
