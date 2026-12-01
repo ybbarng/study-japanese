@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { issueText, judgeStroke, judgeStrokes } from "./stroke-check";
+import hiragana from "./data/kanjivg-hiragana.json";
+import katakana from "./data/kanjivg-katakana.json";
+import { resample } from "./geometry";
+import { pathPoints } from "./path";
+import {
+  issueText,
+  judgeStroke,
+  judgeStrokes,
+  STROKE_RULES,
+  type StrokeVerdict,
+  shapeDistance,
+} from "./stroke-check";
 import type { Pt } from "./types";
 
 const SIZE = 100;
@@ -91,5 +102,185 @@ describe("다 쓴 글자의 획순·방향", () => {
 
   it("획 수가 다르면(다른 꼴) 획끼리 견주지 않는다", () => {
     expect(judgeStrokes([GLYPH[0], GLYPH[1]], GLYPH, SIZE)).toEqual([]);
+  });
+});
+
+// ── 실제 KanjiVG 가나 획으로 "혼자 쓰기"(빈 칸, 획마다 바로 판정)를 흉내 낸다 ──
+
+const CELL = 109;
+const KANA: Record<string, string[]> = {
+  ...hiragana.chars,
+  ...katakana.chars,
+};
+/** 화면처럼 본보기 획을 32점으로 */
+const guideOf = (ch: string): Pt[][] => KANA[ch].map((d) => pathPoints(d, 32));
+
+/** 손으로 그은 획처럼 14점으로 */
+const asDrawn = (g: Pt[][]) => g.map((s) => resample(s, 14));
+
+/** 정해진 씨앗으로 만든 난수(언제 돌려도 같다) */
+function seeded(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+const centerOf = (g: Pt[][]) => {
+  const p = g.flat();
+  const xs = p.map((q) => q.x);
+  const ys = p.map((q) => q.y);
+  return {
+    x: (Math.min(...xs) + Math.max(...xs)) / 2,
+    y: (Math.min(...ys) + Math.max(...ys)) / 2,
+  };
+};
+const scaled = (g: Pt[][], k: number) => {
+  const c = centerOf(g);
+  return asDrawn(g).map((s) =>
+    s.map((p) => ({ x: c.x + (p.x - c.x) * k, y: c.y + (p.y - c.y) * k })),
+  );
+};
+const shifted = (g: Pt[][], dx: number, dy: number) =>
+  asDrawn(g).map((s) => s.map((p) => ({ x: p.x + dx, y: p.y + dy })));
+/** 점마다 칸 한 변의 3%까지 흔든다 */
+const shaky = (g: Pt[][], seed = 7) => {
+  const r = seeded(seed);
+  const a = 0.03 * CELL;
+  return asDrawn(g).map((s) =>
+    s.map((p) => ({
+      x: p.x + (r() - 0.5) * 2 * a,
+      y: p.y + (r() - 0.5) * 2 * a,
+    })),
+  );
+};
+/** 획마다 본보기의 시작점과 끝점만 직선으로 잇는다 */
+const straightened = (g: Pt[][]) =>
+  g.map((s) => {
+    const a = s[0];
+    const b = s[s.length - 1];
+    return Array.from({ length: 14 }, (_, i) => ({
+      x: a.x + ((b.x - a.x) * i) / 13,
+      y: a.y + ((b.y - a.y) * i) / 13,
+    }));
+  });
+/** 칸 가운데에 아무렇게나 긋는다 */
+const scribbled = (g: Pt[][]) => {
+  const r = seeded(11);
+  return g.map(() =>
+    Array.from({ length: 14 }, () => ({
+      x: CELL * (0.3 + 0.4 * r()),
+      y: CELL * (0.3 + 0.4 * r()),
+    })),
+  );
+};
+
+type Outcome = "done" | "unfinished" | { at: number; verdict: StrokeVerdict };
+
+/** 혼자 쓰기 화면처럼 획을 차례로 판정한다. 틀리면 거기서 멈춘다 */
+function writeAlone(ch: string, drawn: Pt[][]): Outcome {
+  const guide = guideOf(ch);
+  for (const [i, s] of drawn.entries()) {
+    if (i >= guide.length) break;
+    const v = judgeStroke(s, guide, i, CELL, STROKE_RULES.nearFree);
+    if (v.kind !== "ok") return { at: i, verdict: v };
+  }
+  return drawn.length >= guide.length ? "done" : "unfinished";
+}
+
+describe("획 모양 거리", () => {
+  it("같은 획을 옮기고 키워도 모양 거리는 0이다", () => {
+    const [loop] = guideOf("ゆ");
+    const moved = loop.map((p) => ({ x: p.x * 0.7 + 20, y: p.y * 0.7 + 9 }));
+    expect(shapeDistance(moved, loop)).toBeCloseTo(0, 5);
+  });
+
+  it("고리 획을 시작·끝을 잇는 직선과 견주면 기준보다 훨씬 멀다", () => {
+    const loop = guideOf("あ")[2];
+    const [line] = straightened([loop]);
+    expect(shapeDistance(line, loop)).toBeGreaterThan(STROKE_RULES.shape * 2);
+  });
+});
+
+describe("실제 가나로 혼자 쓰기: 직선으로 뭉갠 글자는 통과하지 않는다", () => {
+  it.each([
+    ["あ", 2],
+    ["ぬ", 1],
+    ["を", 1],
+    ["ゆ", 0],
+    ["ネ", 1],
+  ])("%s는 굽은 %i번째(0부터) 획을 직선으로 그으면 모양이 다르다", (ch, at) => {
+    expect(writeAlone(ch, straightened(guideOf(ch)))).toEqual({
+      at,
+      verdict: { kind: "off" },
+    });
+  });
+});
+
+describe("실제 가나로 혼자 쓰기: 바른 획은 손이 흔들리거나 크기·자리가 달라도 통과한다", () => {
+  const CHARS = [
+    "あ",
+    "ぬ",
+    "を",
+    "ゆ",
+    "ネ",
+    "き",
+    "さ",
+    "ふ",
+    "シ",
+    "ツ",
+    "ソ",
+    "ン",
+  ];
+  it.each(CHARS)("%s 본보기 그대로", (ch) => {
+    expect(writeAlone(ch, asDrawn(guideOf(ch)))).toBe("done");
+  });
+  it.each(CHARS)("%s 점마다 흔들리게", (ch) => {
+    expect(writeAlone(ch, shaky(guideOf(ch)))).toBe("done");
+  });
+  it.each(CHARS)("%s 70% 크기", (ch) => {
+    expect(writeAlone(ch, scaled(guideOf(ch), 0.7))).toBe("done");
+  });
+  it.each(CHARS)("%s 120% 크기", (ch) => {
+    expect(writeAlone(ch, scaled(guideOf(ch), 1.2))).toBe("done");
+  });
+  it.each(CHARS)("%s 오른쪽 아래로 조금 옮겨", (ch) => {
+    expect(writeAlone(ch, shifted(guideOf(ch), 0.08 * CELL, 0.06 * CELL))).toBe(
+      "done",
+    );
+  });
+});
+
+describe("실제 가나로 혼자 쓰기: 지금 막는 것은 계속 막는다", () => {
+  it("あ의 마지막 획을 거꾸로 그으면 방향이 틀렸다", () => {
+    const g = asDrawn(guideOf("あ"));
+    g[2] = [...g[2]].reverse();
+    expect(writeAlone("あ", g)).toEqual({
+      at: 2,
+      verdict: { kind: "reversed" },
+    });
+  });
+
+  it("き의 첫 두 획 차례를 바꾸면 순서가 틀렸다", () => {
+    const g = asDrawn(guideOf("き"));
+    expect(writeAlone("き", [g[1], g[0], g[2], g[3]])).toEqual({
+      at: 0,
+      verdict: { kind: "order", matches: 1 },
+    });
+  });
+
+  it.each(["あ", "ぬ", "ネ"])("%s 칸에 낙서하면 첫 획에서 막힌다", (ch) => {
+    const r = writeAlone(ch, scribbled(guideOf(ch)));
+    expect(r).toMatchObject({ at: 0 });
+  });
+
+  it.each([
+    ["シ", "ツ"],
+    ["ツ", "シ"],
+    ["ソ", "ン"],
+    ["ン", "ソ"],
+    ["き", "さ"],
+  ])("%s 칸에 %s를 쓰면 통과하지 않는다", (cell, written) => {
+    expect(writeAlone(cell, asDrawn(guideOf(written)))).not.toBe("done");
   });
 });

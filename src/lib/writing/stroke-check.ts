@@ -5,6 +5,7 @@ import type { Pt } from "./types";
  * 손으로 그은 획을 본보기 획과 견준다. 두 선을 길이가 고르게 같은 수의 점으로 다시 찍고,
  * 차례가 같은 점끼리의 평균 거리(쓰기 칸 한 변에 대한 몫)를 본다.
  *   - 본보기 획을 그대로 따라 그었으면 거리가 작다.
+ *   - 자리가 가까워도 모양(굽음·고리)이 다르면 다른 획이다. 자리·크기를 지운 모양 거리로 본다.
  *   - 같은 자리를 거꾸로(끝에서 시작으로) 그었으면, 뒤집은 본보기와의 거리가 훨씬 작다 → 방향 틀림.
  *   - 다른 차례의 본보기 획과 훨씬 가까우면 → 순서 틀림.
  * 손가락으로 쓴 글씨가 떨어지지 않게 거리 허용을 넉넉히 두고, "훨씬"(clearly)일 때만 틀렸다고 한다.
@@ -20,6 +21,62 @@ export const STROKE_RULES = {
   clearly: 0.75,
   /** 이보다 짧은 획(탁점·반탁점 동그라미 등)은 방향을 보지 않는다(칸 한 변에 대한 몫) */
   tiny: 0.1,
+  /** 모양 거리(`shapeDistance`)가 이보다 크면 자리가 가까워도 다른 획이다 */
+  shape: 0.35,
+  /** 차지하는 크기(상자 긴 변, 칸 한 변에 대한 몫)가 이보다 작은 획은 모양을 보지 않는다 */
+  shapeMin: 0.2,
+  /** 모양을 견줄 때 다시 찍는 점 수 */
+  shapeSamples: 32,
+  /** 모양을 견주기 전에 손떨림을 누그러뜨리는 이웃 점 수(앞뒤 각각) */
+  smooth: 3,
+};
+
+/** 이웃 점 평균으로 손떨림을 누그러뜨린다. 시작·끝 점은 그대로 둔다 */
+function smoothed(s: readonly Pt[], w: number): Pt[] {
+  return s.map((p, i) => {
+    if (i === 0 || i === s.length - 1) return p;
+    const lo = Math.max(0, i - w);
+    const hi = Math.min(s.length - 1, i + w);
+    let x = 0;
+    let y = 0;
+    for (let j = lo; j <= hi; j++) {
+      x += s[j].x;
+      y += s[j].y;
+    }
+    return { x: x / (hi - lo + 1), y: y / (hi - lo + 1) };
+  });
+}
+
+/** 무게중심을 0에, 무게중심에서의 평균 제곱근 거리를 1로 맞춘다(자리·크기를 지운다) */
+function normalized(s: readonly Pt[]): Pt[] {
+  const cx = s.reduce((t, p) => t + p.x, 0) / s.length;
+  const cy = s.reduce((t, p) => t + p.y, 0) / s.length;
+  const r =
+    Math.sqrt(
+      s.reduce((t, p) => t + (p.x - cx) ** 2 + (p.y - cy) ** 2, 0) / s.length,
+    ) || 1;
+  return s.map((p) => ({ x: (p.x - cx) / r, y: (p.y - cy) / r }));
+}
+
+/**
+ * 두 획의 모양만 견준 거리. 자리와 크기를 지운 뒤(무게중심·평균 반지름을 맞춤) 길이가 고르게
+ * 다시 찍은 점끼리의 평균 거리를 본다. 고리·굽은 획을 시작점과 끝점만 잇는 직선으로 그으면
+ * 자리는 가까워도 이 값이 크다. 같은 모양을 옮기거나 키우면 0이다.
+ */
+export function shapeDistance(
+  drawn: readonly Pt[],
+  target: readonly Pt[],
+  rules = STROKE_RULES,
+): number {
+  const n = rules.shapeSamples;
+  const prep = (s: readonly Pt[]) =>
+    normalized(smoothed(resample(s, n), rules.smooth));
+  return meanDistance(prep(drawn), prep(target));
+}
+
+const extentOf = (s: readonly Pt[]) => {
+  const b = boundsOf([s]);
+  return Math.max(b.w, b.h);
 };
 
 export type StrokeVerdict =
@@ -71,8 +128,14 @@ export function judgeStroke(
 
   if (!tiny && rev <= near && rev < fwd * rules.clearly)
     return { kind: "reversed" };
-  if (here <= near) return { kind: "ok" };
-  return { kind: "off" };
+  if (here > near) return { kind: "off" };
+  // 자리는 가까워도 굽음·고리가 없으면(직선으로 뭉갬) 다른 획이다
+  if (
+    extentOf(target) / size >= rules.shapeMin &&
+    shapeDistance(drawn, target, rules) > rules.shape
+  )
+    return { kind: "off" };
+  return { kind: "ok" };
 }
 
 export interface StrokeIssue {
