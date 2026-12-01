@@ -587,6 +587,23 @@ describe("올린 줄을 자막에 넣기", () => {
     expect(out.segments[0].text).toBe("山のカメラだ");
   });
 
+  it("앞뒤 맥락으로 짐작한 소책자 카드는 글이 교정한 줄과 다르면 교정 줄로 바꾼다", () => {
+    const guessed = { ...card("ああ、山のカメラだ。"), inferred: true };
+    const out = promoteSegments([ja(2, 3, "山のカメラか")], { "0": guessed }, [
+      promotion(2, 3, "山のカメラか？"),
+    ]);
+    expect(out.cards["0"].reviewed).toBe(true);
+    expect(out.segments[0].text).toBe("山のカメラか？");
+  });
+
+  it("앞뒤 맥락으로 짐작한 소책자 카드라도 글이 교정한 줄과 같으면 그대로 둔다", () => {
+    const guessed = { ...card("山のカメラだ。"), inferred: true };
+    const out = promoteSegments([ja(2, 3, "山のカメラだ")], { "0": guessed }, [
+      promotion(2, 3, "山のカメラだ"),
+    ]);
+    expect(out.cards["0"]).toBe(guessed);
+  });
+
   it("거르기 단계에서 빠진 줄은 시각 차례 자리에 다시 넣고 카드 열쇠를 새로 매긴다", () => {
     const later = card("川だ");
     const out = promoteSegments(

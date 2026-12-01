@@ -430,10 +430,21 @@ export interface Promotion {
   card: CueCard;
 }
 
-/** 소책자 문장과 구간 전체를 맞춘 카드(교재 원문이 더 낫다) */
-function bookletWhole(card: CueCard | undefined): boolean {
+/**
+ * 소책자 문장과 구간 전체를 맞춘 카드(교재 원문이 더 낫다). 앞뒤 맥락·읽는 차례로 짐작한 카드(inferred)는
+ * 그 글이 교정한 줄의 글(text)과 같을 때만 낫다고 본다. 다르면 소리로 확인한 교정 줄이 더 정확하다
+ * (줄은 「中川さくら？」인데 짐작한 카드는 「ああ、中川さくら。」)
+ */
+function bookletWhole(card: CueCard | undefined, text?: string): boolean {
+  if (
+    !card?.whole ||
+    card.sentences.length === 0 ||
+    card.origin === "transcript"
+  )
+    return false;
+  if (!card.inferred || text === undefined) return true;
   return (
-    !!card?.whole && card.sentences.length > 0 && card.origin !== "transcript"
+    normalizeJa(card.sentences.map((s) => s.ja).join("")) === normalizeJa(text)
   );
 }
 
@@ -457,7 +468,7 @@ export function promoteSegments<T extends Segment>(
       (r) => sameTime(r.seg.start, p.start) && sameTime(r.seg.end, p.end),
     );
     if (row) {
-      if (bookletWhole(row.card)) continue;
+      if (bookletWhole(row.card, p.text)) continue;
       row.seg = { ...row.seg, text: p.text, lang: "ja" };
       row.card = p.card;
       continue;
