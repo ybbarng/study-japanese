@@ -90,5 +90,9 @@ export const WORDS: WordPictureMap = {
   電話番号: "g12-phone-number",
   電気代: "g12-electric-bill",
   ソフト: "m46-app",
+  セット: "g12-set-meal",
+  裏: "g12-back-side",
+  南口: "g12-south-exit",
+  顔色: "g12-complexion",
   韓国料理: "n29-bibimbap",
 };
