@@ -81,6 +81,100 @@ describe("교정 파일을 반영한 자막", () => {
   });
 });
 
+describe("짧은 줄·대답 낱말·한글로 받아 적은 낱말의 교정", () => {
+  const short: Transcript = {
+    ...transcript,
+    segments: [
+      { start: 0, end: 4, text: "시험 설명입니다", lang: "ko" },
+      { start: 5, end: 6, text: "多米流", lang: "ja" },
+      { start: 7, end: 8, text: "다배루", lang: "ko" },
+      { start: 9, end: 10, text: "이에?", lang: "ko" },
+      { start: 11, end: 12, text: "エー。", lang: "ja" },
+      { start: 13, end: 17, text: "다음 설명입니다", lang: "ko" },
+    ],
+  };
+  const base = { confidence: "high", kind: "japanese" } as const;
+  const lines: ReviewLine[] = [
+    // 드릴 낱말과 같은 짧은 줄(소리 확인 통과)
+    {
+      ...base,
+      start: 5,
+      end: 6,
+      original: "多米流",
+      corrected: "食べる",
+      reading: "たべる",
+      ko: "먹다",
+      audioVerified: true,
+      audio: { simPlain: 1, simOriginal: 0, spellingOnly: false },
+    },
+    // 한글로 받아 적은 낱말을 '일본어 (뜻)'으로 고친 한국어 줄
+    {
+      ...base,
+      kind: "korean",
+      start: 7,
+      end: 8,
+      original: "다배루",
+      corrected: "食べる (먹다)",
+    },
+    // 한글로 받아 적은 대답 낱말
+    {
+      ...base,
+      kind: "korean",
+      start: 9,
+      end: 10,
+      original: "이에?",
+      corrected: "いいえ (아니요)",
+    },
+    // 소리 확인을 통과한 대답 낱말
+    {
+      ...base,
+      start: 11,
+      end: 12,
+      original: "エー。",
+      corrected: "ええ。",
+      reading: "ええ",
+      ko: "네.",
+      audioVerified: true,
+      audio: { simPlain: 1, simOriginal: 1, spellingOnly: true },
+    },
+  ];
+  const out = contextTranscript("ilmunta", "L02-01", short, null, [], null, {
+    book: "ilmunta",
+    item: "L02-01",
+    lines,
+  });
+  const at = (start: number) => {
+    const i = out.segments.findIndex((s) => s.start === start);
+    return { seg: out.segments[i], card: out.cards?.[String(i)] };
+  };
+
+  it("교재 낱말과 같은 짧은 줄은 고친 글의 정상 카드가 된다", () => {
+    const { seg, card } = at(5);
+    expect(seg.text).toBe("食べる");
+    expect([card?.whole, card?.reviewed]).toEqual([true, true]);
+    expect(card?.sentences[0].ko).toBe("먹다");
+  });
+
+  it("'일본어 (뜻)'으로 고친 한국어 줄이 교재 낱말이면 일본어 카드가 된다", () => {
+    const { seg, card } = at(7);
+    expect([seg.lang, seg.text]).toEqual(["ja", "食べる"]);
+    expect(card?.sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["食べる", "먹다"],
+    ]);
+  });
+
+  it("대답 낱말은 정해진 대답 카드가 된다", () => {
+    expect(at(9).seg.lang).toBe("ja");
+    expect(at(9).card?.sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["いいえ", "아니요"],
+    ]);
+    expect(at(11).card?.sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["ええ", "네"],
+    ]);
+    expect(at(11).card?.whole).toBe(true);
+  });
+});
+
 describe("받아 적은 문장 카드의 읽는 법", () => {
   const ja = "叔父は朝、来ない。";
   const lecture: Transcript = {

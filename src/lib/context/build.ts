@@ -20,6 +20,7 @@ import {
 } from "./cards";
 import { conjugatedReadings } from "./conjugations";
 import type { Transcript } from "./cues";
+import { answerOf } from "./fixed-cards";
 import type { KoreanVocab } from "./korean-vocab";
 import { harmonizeMeanings } from "./meaning-lines";
 import {
@@ -38,7 +39,10 @@ import {
   prepareReview,
   promotable,
   promoteSegments,
+  type ReviewCandidate,
+  reviewAnswer,
   type TranscriptReview,
+  withoutOtherReadings,
   withTrustedFixes,
 } from "./review";
 import { findRepeatPairs, type TranscriptPair } from "./transcript-pairs";
@@ -166,7 +170,15 @@ export function contextTranscript(
   const promoted = promoteSegments(
     clean.segments,
     cards,
-    source ? reviewPromotions(prepared, source, extras, review?.threshold) : [],
+    source
+      ? reviewPromotions(
+          prepared,
+          source,
+          extras,
+          review?.threshold,
+          clean.segments,
+        )
+      : [],
   );
   // 카드 뜻과 바로 옆 강사 줄이 같은 뜻을 따로 받아 적어 낱말 하나만 다르면 맞는 쪽으로 맞춘다(meaning-lines.ts)
   const harmonized =
@@ -218,26 +230,72 @@ function reviewPromotions(
   source: CardSource,
   extras: LessonExtras | null,
   threshold: number | undefined,
+  segments: Transcript["segments"],
 ): Promotion[] {
   if (prepared.candidates.length === 0) return [];
   const known = new Set(
     [...source.words, ...(extras?.names ?? [])].map((w) => plainForm(w.ja)),
   );
-  return prepared.candidates
-    .filter((c) => promotable(c.line, known, threshold))
-    .map((c) => {
+  const out: Promotion[] = [];
+  for (const c of prepared.candidates) {
+    const heard = c.heardAsKorean === true;
+    if (promotable(c.line, known, threshold, heard)) {
       const text = c.line.corrected?.trim() ?? "";
-      return {
+      out.push({
         start: c.start,
         end: c.end,
         text,
-        card: reviewedCard(
+        card: withoutOtherReadings(
+          reviewedCard(
+            text,
+            c.line.reading,
+            c.line.ko ?? "",
+            source,
+            c.line.chips,
+          ),
           text,
           c.line.reading,
-          c.line.ko ?? "",
-          source,
-          c.line.chips,
         ),
-      };
-    });
+      });
+      continue;
+    }
+    const answer = answerPromotion(c, segments);
+    if (answer) out.push(answer);
+  }
+  return out;
+}
+
+/**
+ * 대답 낱말 교정 줄(review.ts reviewAnswer)을 정해진 대답 카드(fixed-cards.ts answerOf)로.
+ * うん 무리는 answerOf가 이웃 한국어 줄로도 가르는데, 교정 글과 다르게 갈리면 올리지 않는다
+ */
+function answerPromotion(
+  c: ReviewCandidate,
+  segments: Transcript["segments"],
+): Promotion | null {
+  const word = reviewAnswer(c.line, c.heardAsKorean === true);
+  if (!word) return null;
+  const at = segments.findIndex(
+    (s) =>
+      Math.abs(s.start - c.start) < 0.005 && Math.abs(s.end - c.end) < 0.005,
+  );
+  const answer =
+    at >= 0
+      ? answerOf(segments, at, word)
+      : answerOf([{ text: word, lang: "ja", start: c.start }], 0);
+  if (!answer || answer.ja !== word) return null;
+  return {
+    start: c.start,
+    end: c.end,
+    text: answer.ja,
+    card: {
+      sentences: [
+        { ja: answer.ja, ko: answer.ko, ruby: [{ text: answer.ja }] },
+      ],
+      whole: true,
+      words: [],
+      inferred: true,
+      reviewed: true,
+    },
+  };
 }

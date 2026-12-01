@@ -6,9 +6,11 @@ import {
   promotable,
   promoteSegments,
   type ReviewLine,
+  reviewAnswer,
   reviewedForPairs,
   type TranscriptReview,
   transcriptReviewSchema,
+  withoutOtherReadings,
 } from "./review";
 
 // 교재 글이 아니라 모양만 같은 가짜 문장을 쓴다(docs/standing-rules.md)
@@ -359,13 +361,56 @@ describe("정상 카드로 올릴 줄", () => {
     );
   });
 
-  it("가나 3글자 이하인 줄은 올리지 않고, 4글자부터 올린다", () => {
-    expect(
-      promotable(line({ corrected: "山だ", reading: "やまだ" }), none),
-    ).toBe(false);
-    expect(
-      promotable(line({ corrected: "山かな", reading: "やまかな" }), none),
-    ).toBe(true);
+  describe("가나 3글자 이하인 짧은 줄", () => {
+    const short = (
+      audio: ReviewLine["audio"],
+      over: Partial<ReviewLine> = {},
+    ) => line({ corrected: "山だ", reading: "やまだ", audio, ...over });
+
+    it("prompt 없는 whisper가 고친 글을 그대로 받아 적었고 원래 글보다 가까우면 올린다", () => {
+      expect(promotable(short({ simPlain: 1, simOriginal: 0.67 }), none)).toBe(
+        true,
+      );
+    });
+
+    it("whisper가 원래 글보다 가까워졌어도 기준에 못 미치면(한 글자라도 다르면) 올리지 않는다", () => {
+      // 4글자부터는 같은 점수로 올린다
+      const audio = { simPlain: 0.67, simOriginal: 0.33 };
+      expect(promotable(short(audio), none)).toBe(false);
+      expect(
+        promotable(
+          line({ corrected: "山かな", reading: "やまかな", audio }),
+          none,
+        ),
+      ).toBe(true);
+    });
+
+    it("원래 글 점수가 없으면 표기만 고친 줄일 때만 올린다", () => {
+      expect(promotable(short({ simPlain: 1, simOriginal: null }), none)).toBe(
+        false,
+      );
+      expect(
+        promotable(
+          short({ simPlain: 1, simOriginal: 1, spellingOnly: true }),
+          none,
+        ),
+      ).toBe(true);
+    });
+
+    it("교재 낱말과 정확히 같으면 whisper 점수가 낮아도 올린다", () => {
+      const audio = { simPlain: 0.33, simOriginal: 0.33 };
+      expect(promotable(short(audio), new Set([plainForm("山だ")]))).toBe(true);
+    });
+
+    it("소리 확인을 통과하지 못했으면 교재 낱말과 같아도 올리지 않는다", () => {
+      const audio = { simPlain: 1, simOriginal: 0.5 };
+      expect(
+        promotable(
+          short(audio, { audioVerified: false }),
+          new Set([plainForm("山だ")]),
+        ),
+      ).toBe(false);
+    });
   });
 
   it("긍정·부정 대답 낱말은 올리지 않는다", () => {
@@ -382,6 +427,130 @@ describe("정상 카드로 올릴 줄", () => {
 
   it("이름(name) 줄도 같은 기준으로 올린다", () => {
     expect(promotable(line({ kind: "name" }), none)).toBe(true);
+  });
+});
+
+describe("일본어를 한글로 받아 적은 줄을 '일본어 (뜻)' 꼴로 고친 한국어 줄", () => {
+  const glossed = (corrected: string, over: Partial<ReviewLine> = {}) =>
+    line({
+      start: 3,
+      end: 4,
+      original: "야마다",
+      kind: "korean",
+      corrected,
+      reading: null,
+      ko: null,
+      audioVerified: null,
+      audio: null,
+      ...over,
+    });
+  const segments = [ja(1, 2, "山だ"), ko(3, 4, "야마다")];
+
+  it("한국어 줄로는 지금처럼 보이고, 일본어 부분과 뜻을 소리로 들은 일본어 후보로 남긴다", () => {
+    const out = prepareReview(segments, review(glossed("山だ (산이다)")));
+    expect(out.segments).toEqual([ja(1, 2, "山だ"), ko(3, 4, "山だ (산이다)")]);
+    expect(out.candidates).toHaveLength(1);
+    const c = out.candidates[0];
+    expect([c.start, c.end, c.heardAsKorean]).toEqual([3, 4, true]);
+    expect([c.line.kind, c.line.corrected, c.line.ko]).toEqual([
+      "japanese",
+      "山だ",
+      "산이다",
+    ]);
+  });
+
+  it("괄호 밖에 한글이 있거나 괄호 안에 한글이 없으면 후보로 남기지 않는다", () => {
+    for (const text of ["산 山だ (산이다)", "山だ (やま)", "산이다"]) {
+      const out = prepareReview(segments, review(glossed(text)));
+      expect(out.candidates).toEqual([]);
+    }
+  });
+
+  it("교재 낱말과 정확히 같으면 소리 확인 점수가 없어도 올리고, 아니면 올리지 않는다", () => {
+    const [c] = prepareReview(
+      segments,
+      review(glossed("山だ (산이다)")),
+    ).candidates;
+    expect(promotable(c.line, new Set([plainForm("山だ")]), 0.85, true)).toBe(
+      true,
+    );
+    expect(promotable(c.line, new Set(), 0.85, true)).toBe(false);
+  });
+
+  it("확신이 high가 아니면 교재 낱말과 같아도 올리지 않는다", () => {
+    const [c] = prepareReview(
+      segments,
+      review(glossed("山だ (산이다)", { confidence: "mid" })),
+    ).candidates;
+    expect(promotable(c.line, new Set([plainForm("山だ")]), 0.85, true)).toBe(
+      false,
+    );
+  });
+});
+
+describe("대답 낱말 줄(정해진 대답 카드로 보일 줄)", () => {
+  const answer = (corrected: string, over: Partial<ReviewLine> = {}) =>
+    line({ corrected, reading: null, ...over });
+
+  it("확신 높고 소리 확인을 통과한 대답 낱말은 대답 카드 후보다", () => {
+    expect(reviewAnswer(answer("ええ。"), false)).toBe("ええ");
+  });
+
+  it("한글로 받아 적은 소리를 대답 낱말로 고친 줄도 확신이 높으면 후보다", () => {
+    expect(
+      reviewAnswer(
+        answer("いいえ", { audioVerified: null, audio: null }),
+        true,
+      ),
+    ).toBe("いいえ");
+  });
+
+  it("확신이 high가 아니거나 소리 확인이 없으면 후보가 아니다", () => {
+    expect(reviewAnswer(answer("ええ。", { confidence: "mid" }), false)).toBe(
+      null,
+    );
+    expect(
+      reviewAnswer(answer("ええ。", { audioVerified: false }), false),
+    ).toBe(null);
+  });
+
+  it("うん·ううん은 뜻이 응·아니와 맞을 때만 후보다(소리로는 서로 틀리기 쉽다)", () => {
+    expect(reviewAnswer(answer("ううん", { ko: "아니." }), false)).toBe(
+      "ううん",
+    );
+    expect(reviewAnswer(answer("ううん", { ko: "응." }), false)).toBe(null);
+    expect(reviewAnswer(answer("うん", { ko: "응" }), false)).toBe("うん");
+    expect(reviewAnswer(answer("うん", { ko: "" }), false)).toBe(null);
+  });
+
+  it("대답 낱말이 아닌 줄은 후보가 아니다", () => {
+    expect(reviewAnswer(answer("山だ"), false)).toBe(null);
+  });
+});
+
+describe("올린 줄 카드의 낱말 칩", () => {
+  const card = (words: CueCard["words"]): CueCard => ({
+    sentences: [{ ja: "空く", ko: "비다", ruby: [{ text: "空く" }] }],
+    whole: true,
+    words,
+  });
+
+  it("고친 글 통째와 표기가 같은데 읽기가 다른 낱말(다른 강의 같은 표기 낱말)은 칩에서 뺀다", () => {
+    const other = { ja: "空く", reading: "すく", ko: "비다(붐비지 않다)" };
+    const part = { ja: "空", reading: "そら", ko: "하늘" };
+    expect(
+      withoutOtherReadings(card([other, part]), "空く", "あく").words,
+    ).toEqual([part]);
+  });
+
+  it("읽기가 같거나 고친 줄에 읽기가 없으면 그대로 둔다", () => {
+    const same = { ja: "空く", reading: "あく", ko: "비다" };
+    expect(withoutOtherReadings(card([same]), "空く", "あく").words).toEqual([
+      same,
+    ]);
+    expect(withoutOtherReadings(card([same]), "空く", null).words).toEqual([
+      same,
+    ]);
   });
 });
 

@@ -105,6 +105,45 @@ export interface ReviewCandidate {
   start: number;
   end: number;
   line: ReviewLine;
+  /**
+   * whisper가 한글로 받아 적은 일본어를 한국어 줄(korean·korean-noise)로 두고 「일본어 (뜻)」 꼴로 고친 줄.
+   * 소리 확인은 하지 않았지만 한글 받아쓰기가 그 소리를 적은 것이다(glossedJapanese)
+   */
+  heardAsKorean?: true;
+}
+
+/**
+ * 한국어 줄 고친 글이 「일본어 (뜻)」 꼴이면 일본어와 뜻. 일문따·일무따 교정 갈래가 한글로 받아 적은
+ * 일본어(이에? → いいえ, 단어 파일의 되풀이 줄)를 이렇게 적었다. 괄호 밖에 한글이 있거나 괄호 안에 한글이 없으면 null
+ */
+export function glossedJapanese(
+  corrected: string,
+): { ja: string; ko: string } | null {
+  const m = corrected.trim().match(/^([^()（）]+?)\s*[(（]([^()（）]+)[)）]$/u);
+  if (!m) return null;
+  const [, ja, ko] = m;
+  if (!JAPANESE.test(ja) || HANGUL.test(ja) || !HANGUL.test(ko)) return null;
+  return { ja: ja.trim(), ko: ko.trim() };
+}
+
+/** 「일본어 (뜻)」 꼴 한국어 줄을 일본어 줄 후보로(글은 일본어 부분, 뜻은 괄호 안, 읽는 법은 없다) */
+function glossedCandidate(seg: Segment, line: ReviewLine): ReviewCandidate[] {
+  const glossed = glossedJapanese(line.corrected ?? "");
+  if (!glossed) return [];
+  return [
+    {
+      start: seg.start,
+      end: seg.end,
+      line: {
+        ...line,
+        kind: "japanese",
+        corrected: glossed.ja,
+        ko: glossed.ko,
+        reading: null,
+      },
+      heardAsKorean: true,
+    },
+  ];
 }
 
 export interface PreparedReview<T extends Segment> {
@@ -174,13 +213,17 @@ export function prepareReview<T extends Segment>(
       if (HANGUL.test(corrected)) {
         out.koreanFixed++;
         next.push({ ...seg, text: corrected, lang: "ko" });
+        // 「일본어 (뜻)」 꼴이면 일본어 카드로 올릴지도 본다(올리지 않으면 이 한국어 줄 그대로)
+        out.candidates.push(...glossedCandidate(seg, line));
       } else next.push(seg);
       continue;
     }
     if (line.kind === "korean-noise") {
       out.korean++;
-      if (HANGUL.test(corrected))
+      if (HANGUL.test(corrected)) {
         next.push({ ...seg, text: corrected, lang: "ko" });
+        out.candidates.push(...glossedCandidate(seg, line));
+      }
       continue;
     }
     if (line.kind === "other") {
@@ -288,32 +331,95 @@ const ANSWER_WORDS = new Set([
   "いや",
   "うーん",
 ]);
-/** 이만큼 이하 가나로 된 짧은 줄은 소리 확인이 믿기 어렵다 */
+/**
+ * 이만큼 이하 가나로 된 짧은 줄은 닮음 점수가 거칠다(한 글자가 0.33~0.5). 원래 글보다 조금 가까워진 것만으로는
+ * 믿지 않고, prompt 없는 whisper가 고친 글을 기준 이상(사실상 그대로) 받아 적었을 때만 올린다
+ */
 const SHORT_KANA = 3;
 
 /**
- * ② 정상 카드로 올릴 줄인가. 확신(high)이고 소리 확인(audioVerified)을 통과했으며, 짧은 줄·대답 낱말이 아니고,
- * (a) 고친 글이 교재 낱말·등장인물 이름과 정확히 같거나(known, plainForm으로 만든 표기)
- * (b) prompt 없는 whisper도 원래 글보다 고친 글에 가까워졌을 때(표기만 고친 줄은 그 결과가 기준 이상이면).
+ * ② 정상 카드로 올릴 줄인가. 확신(high)이고 대답 낱말이 아니며(대답은 reviewAnswer가 정해진 카드로),
+ * (a) 고친 글이 교재 낱말·등장인물 이름과 정확히 같고(known, plainForm으로 만든 표기) 소리 확인을 통과했거나
+ *     한글로 받아 적은 소리를 고친 줄(heardAsKorean)이거나
+ * (b) 소리 확인(audioVerified)을 통과했고 prompt 없는 whisper도 원래 글보다 고친 글에 가까워졌을 때
+ *     (표기만 고친 줄은 그 결과가 기준 이상이면). 가나 3글자 이하 짧은 줄은 그 결과가 기준 이상이어야 한다.
+ * heardAsKorean 줄은 소리 확인 점수가 없으므로 (a)만 본다: 그 강 낱말처럼 닫힌 목록과 정확히 같을 때만 올린다.
  */
 export function promotable(
   line: ReviewLine,
   known: Set<string>,
   threshold: number = DEFAULT_THRESHOLD,
+  heardAsKorean = false,
 ): boolean {
   if (line.kind !== "japanese" && line.kind !== "name") return false;
-  if (line.confidence !== "high" || line.audioVerified !== true) return false;
+  if (line.confidence !== "high") return false;
   const corrected = line.corrected?.trim() ?? "";
   if (!JAPANESE.test(corrected) || HANGUL.test(corrected)) return false;
-  const kana = normalizeJa(line.reading?.trim() || corrected);
-  if ([...kana].length <= SHORT_KANA) return false;
   if (ANSWER_WORDS.has(normalizeJa(corrected))) return false;
-  if (known.has(plainForm(corrected))) return true;
+  const verified = line.audioVerified === true;
+  if (known.has(plainForm(corrected))) return verified || heardAsKorean;
+  if (!verified || heardAsKorean) return false;
   const plain = line.audio?.simPlain;
   const original = line.audio?.simOriginal;
   if (typeof plain !== "number") return false;
-  if (typeof original === "number" && plain > original) return true;
-  return line.audio?.spellingOnly === true && plain >= threshold;
+  const spelling = line.audio?.spellingOnly === true && plain >= threshold;
+  const closer = typeof original === "number" && plain > original;
+  const kana = normalizeJa(line.reading?.trim() || corrected);
+  if ([...kana].length <= SHORT_KANA)
+    return spelling || (closer && plain >= threshold);
+  return closer || spelling;
+}
+
+/**
+ * 정해진 대답 카드(fixed-cards.ts answerOf)로 보일 대답 낱말 줄이면 그 낱말(normalizeJa, 장음 뺀 꼴), 아니면 null.
+ * 확신(high)이고 소리 확인을 통과했거나 한글로 받아 적은 소리를 고친 줄(heardAsKorean)이어야 한다.
+ * うん·ううん은 소리 확인도 서로 틀리므로 교정 뜻(ko)이 응·아니로 맞을 때만 받는다.
+ * 대답 낱말인지(뜻이 있는지)는 부르는 쪽이 answerOf로 정한다.
+ */
+export function reviewAnswer(
+  line: ReviewLine,
+  heardAsKorean: boolean,
+): string | null {
+  if (line.kind !== "japanese" && line.kind !== "name") return null;
+  if (line.confidence !== "high") return null;
+  if (line.audioVerified !== true && !heardAsKorean) return null;
+  const plain = normalizeJa(line.corrected ?? "").replace(/ー/gu, "");
+  if (!ANSWER_LIKE.has(plain)) return null;
+  const ko = line.ko?.trim() ?? "";
+  if (plain === "ううん" && !/^아니/u.test(ko)) return null;
+  if (plain === "うん" && !/^응/u.test(ko)) return null;
+  return plain;
+}
+
+/** 대답 카드 후보로 볼 낱말: 대답·맞장구(fixed-cards.ts ANSWER_KO에 뜻이 있는 것만 실제 카드가 된다) */
+const ANSWER_LIKE = new Set([
+  ...[...ANSWER_WORDS].map((w) => w.replace(/ー/gu, "")),
+  "あ",
+  "ああ",
+  "へえ",
+  "そう",
+]);
+
+/**
+ * 올린 카드에서, 고친 글 통째와 표기가 같은데 교정 읽기(reading)와 읽기가 다른 낱말 칩을 뺀다.
+ * 낱말 표에는 다른 강의 같은 표기 낱말(開く ひらく/あく)도 있어, 고친 글이 그 낱말 하나일 때 다른 읽기 칩이 붙는다.
+ * 교정 읽기가 없으면 어느 쪽이 맞는지 몰라 그대로 둔다
+ */
+export function withoutOtherReadings(
+  card: CueCard,
+  text: string,
+  reading: string | null | undefined,
+): CueCard {
+  const heard = normalizeJa(reading ?? "");
+  if (!heard) return card;
+  const whole = plainForm(text);
+  const words = card.words.filter(
+    (w) =>
+      plainForm(w.ja) !== whole ||
+      !w.reading ||
+      normalizeJa(w.reading) === heard,
+  );
+  return words.length === card.words.length ? card : { ...card, words };
 }
 
 /** 올릴 줄 하나: 자막에 넣을 시각·글과 카드 */
