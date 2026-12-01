@@ -112,11 +112,15 @@ export function judgeStroke(
   const tiny = lengthOf(target) / size < rules.tiny;
   const here = tiny ? Math.min(fwd, rev) : fwd;
 
-  // 다른 차례의 획에 훨씬 가까우면 순서가 틀렸다
+  // 다른 차례의 획에 훨씬 가까우면 순서가 틀렸다. 작은 획끼리(탁점 두 점)는 서로 붙어 있어
+  // 글자를 조금 작거나 크게 쓰면 자리가 바뀐 것처럼 보이므로 견주지 않는다
+  const small = (s: readonly Pt[]) => extentOf(s) / size < rules.shapeMin;
+  const targetSmall = small(target);
   let best = -1;
   let bestD = Infinity;
   for (const [j, s] of expected.entries()) {
     if (j === index) continue;
+    if (targetSmall && small(s)) continue;
     const d = dist(s);
     if (d < bestD) {
       bestD = d;

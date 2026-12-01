@@ -217,6 +217,26 @@ describe("실제 가나로 혼자 쓰기: 직선으로 뭉갠 글자는 통과�
   });
 });
 
+describe("가나 전체: 바른 획은 흔들리거나 크기·자리가 달라도 모두 통과한다", () => {
+  const ALL = Object.keys(KANA);
+  const failing = (make: (g: Pt[][]) => Pt[][]) =>
+    ALL.filter((ch) => writeAlone(ch, make(guideOf(ch))) !== "done");
+
+  it("본보기 그대로", () => {
+    expect(failing(asDrawn)).toEqual([]);
+  });
+  it("70%·120% 크기", () => {
+    expect(failing((g) => scaled(g, 0.7))).toEqual([]);
+    expect(failing((g) => scaled(g, 1.2))).toEqual([]);
+  });
+  it("오른쪽 아래로 조금 옮겨", () => {
+    expect(failing((g) => shifted(g, 0.08 * CELL, 0.06 * CELL))).toEqual([]);
+  });
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])("점마다 흔들리게(무늬 %i)", (seed) => {
+    expect(failing((g) => shaky(g, seed))).toEqual([]);
+  });
+});
+
 describe("실제 가나로 혼자 쓰기: 바른 획은 손이 흔들리거나 크기·자리가 달라도 통과한다", () => {
   const CHARS = [
     "あ",
@@ -267,6 +287,10 @@ describe("실제 가나로 혼자 쓰기: 지금 막는 것은 계속 막는다"
       at: 0,
       verdict: { kind: "order", matches: 1 },
     });
+  });
+
+  it("が를 작게 써도 탁점 두 점의 순서를 틀렸다고 하지 않는다", () => {
+    expect(writeAlone("が", scaled(guideOf("が"), 0.7))).toBe("done");
   });
 
   it.each(["あ", "ぬ", "ネ"])("%s 칸에 낙서하면 첫 획에서 막힌다", (ch) => {
