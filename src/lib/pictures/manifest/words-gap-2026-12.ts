@@ -76,7 +76,19 @@ export const WORDS: WordPictureMap = {
   "3個": "g12-three-pieces",
   "10個": "g12-ten-pieces",
   "2枚": "g12-two-sheets",
+  // 주고받기·탈것
+  借りる: "g12-borrow",
+  借ります: "g12-borrow",
+  貸す: "g12-lend",
+  返す: "g12-return-book",
+  止める: "g12-stop-car",
+  とめる: "g12-stop-car",
+  とまる: "g12-car-stopped",
   // 물건·음식
+  説明書: "g12-manual",
+  ページ: "g12-page",
+  電話番号: "g12-phone-number",
+  電気代: "g12-electric-bill",
   ソフト: "m46-app",
   韓国料理: "n29-bibimbap",
 };
