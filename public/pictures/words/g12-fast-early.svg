@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M4 22h14M8 32h12M4 42h14" fill="none" stroke="#79bde8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M30 52l-4 8M46 52l6 7" fill="none" stroke="#7a6a62" stroke-width="3" stroke-linecap="round"/>
+  <path d="M33 10l-3-5M51 10l3-5" fill="none" stroke="#7a6a62" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="31" cy="7" r="4" fill="#e8553e" stroke="#7a6a62" stroke-width="1.5"/>
+  <circle cx="53" cy="7" r="4" fill="#e8553e" stroke="#7a6a62" stroke-width="1.5"/>
+  <circle cx="40" cy="32" r="20" fill="#e8553e" stroke="#7a6a62" stroke-width="2"/>
+  <circle cx="40" cy="32" r="15" fill="#f6f2ea" stroke="#7a6a62" stroke-width="1.5"/>
+  <path d="M40 19.5v2.5M52.5 32H50M40 44.5V42M27.5 32H30" fill="none" stroke="#7a6a62" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M40 32V21" fill="none" stroke="#4a82d4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M40 32l-6-5" fill="none" stroke="#e8553e" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="40" cy="32" r="1.6" fill="#7a6a62"/>
+</svg>
