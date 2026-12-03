@@ -139,3 +139,42 @@ export function itemOfSrc(src: string): string {
 export function advanced(t0: number, t1: number, waited: number): boolean {
   return t1 - t0 >= waited * 0.5;
 }
+
+export interface AppendixLineLike {
+  start: number;
+  end: number;
+  ja: string;
+  heading?: boolean;
+}
+
+/**
+ * 부록 화면에서 옮겨 볼 줄: 머리 줄이 아니고 1초 넘는 줄 가운데 앞·가운데·끝 쪽 n개(줄 번호).
+ * 바로 다음 줄이 있어야 "흘려 들으면 넘어감"도 같은 줄로 볼 수 있다
+ */
+export function sampleAppendixLines(
+  lines: AppendixLineLike[],
+  n: number,
+): number[] {
+  const ok = lines
+    .map((l, i) => ({ l, i }))
+    .filter(
+      ({ l, i }) => !l.heading && l.end - l.start > 1 && i < lines.length - 1,
+    )
+    .map(({ i }) => i);
+  if (ok.length <= n) return ok;
+  return Array.from(
+    { length: n },
+    (_, k) => ok[Math.round((k * (ok.length - 1)) / Math.max(1, n - 1))],
+  );
+}
+
+/** "지금 줄" 칸 글에 그 줄의 일본어가 있는지(빈칸·문장부호는 무시) */
+export function showsLine(shown: string, line: AppendixLineLike): boolean {
+  const want = normalize(line.ja);
+  return want.length > 0 && normalize(shown).includes(want);
+}
+
+/** 재생 위치가 그 줄 시작 무렵(앞 0.5초 ~ 뒤 1.5초)인지: 줄을 눌러 그 자리로 옮겼는지 */
+export function nearStart(t: number, line: AppendixLineLike): boolean {
+  return t >= line.start - 0.5 && t <= line.start + 1.5;
+}

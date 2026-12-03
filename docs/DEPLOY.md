@@ -41,6 +41,12 @@ rsync -av media/kana/ byb.kr:data/study-ja/media/kana/
 rsync -av content/textbook/ byb.kr:data/study-ja/content/textbook/
 ```
 
+일무따 특별 부록 화면(`/ilmuta/appendix`)은 `content/textbook/ilmuta-appendix.json`(부록 오디오를 받아 적고 읽는 법·뜻을 붙인 글, git 밖)을 요청 때마다 읽는다. 위 `content/textbook/` 줄로 함께 올라가고, 재배포는 필요 없다. 올리기 전에 `pnpm appendix:check`로 수·시·분·월·날짜 줄을 읽기 규칙과 대조한다.
+
+```bash
+rsync -av content/textbook/ilmuta-appendix.json byb.kr:data/study-ja/content/textbook/
+```
+
 Claude가 고친 자막 줄(교정 파일, docs/transcript-review.md)은 자막 API가 요청 때마다 읽으므로 올리면 바로 반영된다(재배포 필요 없음).
 
 ```bash

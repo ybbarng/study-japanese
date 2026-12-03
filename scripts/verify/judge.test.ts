@@ -6,12 +6,15 @@ import {
   itemOfSrc,
   lectureItem,
   matchedCue,
+  nearStart,
   normalize,
   type Segment,
+  sampleAppendixLines,
   sampleCues,
   sampleJa,
   shownSegments,
   shownStatus,
+  showsLine,
 } from "./judge";
 
 // 교재 문장을 옮기지 않으려고 모양만 같은 가짜 줄을 쓴다
@@ -189,5 +192,40 @@ describe("itemOfSrc", () => {
   it("대문자 확장자도 떼고 자막 항목 이름만 남긴다", () => {
     expect(itemOfSrc("L05-02.MP3")).toBe("L05-02");
     expect(itemOfSrc("L01.mp3")).toBe("L01");
+  });
+});
+
+describe("부록 판정", () => {
+  const line = (start: number, end: number, ja: string, heading = false) => ({
+    start,
+    end,
+    ja,
+    heading,
+  });
+
+  it("머리 줄·짧은 줄·마지막 줄은 빼고 앞·가운데·끝 쪽 줄을 고른다", () => {
+    const lines = [
+      line(0, 2, "머리", true),
+      line(3, 5, "あ"),
+      line(6, 6.5, "い"),
+      line(7, 9, "う"),
+      line(10, 12, "え"),
+      line(13, 15, "お"),
+      line(16, 18, "か"),
+    ];
+    expect(sampleAppendixLines(lines, 3)).toEqual([1, 4, 5]);
+    expect(sampleAppendixLines(lines.slice(0, 3), 3)).toEqual([1]);
+  });
+
+  it("칸 글에 그 줄 일본어가 있으면 보인다고 보고, 문장부호·띄어쓰기는 무시한다", () => {
+    expect(
+      showsLine("지금 줄 テスト、です。 뜻", line(0, 1, "テストです")),
+    ).toBe(true);
+    expect(showsLine("다른 글", line(0, 1, "テスト"))).toBe(false);
+  });
+
+  it("재생 위치가 줄 시작 무렵인지 본다", () => {
+    expect(nearStart(9.9, line(10, 12, "あ"))).toBe(true);
+    expect(nearStart(12.5, line(10, 12, "あ"))).toBe(false);
   });
 });
