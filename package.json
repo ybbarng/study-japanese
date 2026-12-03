@@ -27,6 +27,7 @@
     "textbook:analysis-check": "tsx scripts/textbook/analysis-check.ts",
     "textbook:analysis-from-draft": "tsx scripts/textbook/analysis-from-draft.ts",
     "check:prod": "tsx scripts/check-prod.ts",
+    "appendix:check": "tsx scripts/appendix/check.ts",
     "verify:app": "tsx scripts/verify/run.ts",
     "kana:audio": "node scripts/kana/cut.mjs",
     "kana:audio:verify": "node scripts/kana/verify.mjs --rows",
