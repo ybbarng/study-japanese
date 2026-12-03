@@ -19,6 +19,7 @@ import {
   CuePictureStrip,
   tapSentencesOf,
 } from "./cue-card";
+import { LectureAsideLink } from "./lecture-aside-link";
 import { LoopButton } from "./loop-button";
 import { recentSeek, useCueActions } from "./use-cue-actions";
 
@@ -113,6 +114,7 @@ export function LectureContext({
           </p>
         ) : null}
         {now ? <p className="truncate text-ink-soft">{cueText(now)}</p> : null}
+        <LectureAsideLink book={book} item={item} pos={pos} className="mt-1" />
       </section>
     );
   }
@@ -204,12 +206,14 @@ export function LectureContext({
           </button>
         ) : null}
         {loopRow}
+        <LectureAsideLink book={book} item={item} pos={pos} className="mt-2" />
       </section>
     );
 
   return (
     <section aria-live="polite" aria-label="지금 하는 말" className={frame}>
       {heading}
+      <LectureAsideLink book={book} item={item} pos={pos} className="mb-4" />
       {held ? (
         <div
           data-held-cue

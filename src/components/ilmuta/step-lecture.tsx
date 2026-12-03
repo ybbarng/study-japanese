@@ -1,7 +1,11 @@
 "use client";
 
+import Link from "next/link";
+import { asidesOf, hasGiveReceiveNote } from "@/lib/ilmuta/lecture-asides";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
+import { clock } from "@/lib/player/time";
+import { GiveReceiveNote } from "./give-receive-note";
 import { LectureStage } from "./lecture-stage";
 import type { StepProps } from "./lesson-types";
 import { OrientationGuide } from "./orientation-guide";
@@ -41,6 +45,24 @@ export function StepLecture({ data, listens }: StepProps) {
       <LectureStage data={data} />
 
       {lesson.no === 0 ? <OrientationGuide /> : null}
+
+      {/* 강사가 책 부록을 가리키는 강: 종이책 없이 그 부록 화면으로 */}
+      {asidesOf(lesson.no)
+        .filter((a) => !a.href.startsWith(`/ilmuta/${lesson.no}#`))
+        .map((a) => (
+          <Link
+            key={a.href}
+            href={a.href}
+            className="block rounded-2xl border border-accent px-4 py-3 active:opacity-80"
+          >
+            <span className="font-medium text-accent">📖 {a.label} →</span>
+            <span className="block text-sm text-ink-soft">
+              강의 {clock(a.from)}쯤 · {a.note}
+            </span>
+          </Link>
+        ))}
+
+      {hasGiveReceiveNote(lesson.no) ? <GiveReceiveNote /> : null}
 
       {patterns.length > 0 ? (
         <section>
