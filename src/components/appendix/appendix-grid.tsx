@@ -100,8 +100,8 @@ function CellButton({
       onClick={() => onPlay(cell.line)}
       title={cell.ko ? `${cell.ko} · 누르면 소리` : "누르면 소리"}
       className={cn(
-        "block min-w-[4.5rem] rounded-xl px-2 py-1.5 text-center transition-colors",
-        fill && "w-full",
+        "block rounded-xl px-1 py-1.5 text-center transition-colors",
+        fill ? "h-full w-full min-w-[3rem]" : "min-w-[3.5rem] px-1.5",
         current
           ? "bg-accent text-white"
           : "bg-bg-sunken hover:bg-accent-soft active:bg-accent-soft",
@@ -109,21 +109,27 @@ function CellButton({
     >
       <span
         lang="ja"
-        className="block font-ja-serif text-lg leading-tight whitespace-nowrap"
+        className={cn(
+          "block font-ja-serif leading-tight whitespace-nowrap",
+          fill ? "text-base" : "text-lg",
+        )}
       >
         {cell.ja}
       </span>
-      {cell.reading ? (
+      {/* 두 소리를 이어 읽은 칸(よん・し)은 소리마다 한 줄로 쌓고, 긴 읽기는 칸 안에서 줄을 바꿔 표가 넓어지지 않게 */}
+      {cell.reading?.split("・").map((r) => (
         <span
+          key={r}
           lang="ja"
           className={cn(
-            "block text-[11px] leading-tight whitespace-nowrap",
+            "block text-[11px] leading-tight",
+            fill ? "break-all" : "whitespace-nowrap",
             current ? "text-white/90" : "text-ink-soft",
           )}
         >
-          {cell.reading}
+          {r}
         </span>
-      ) : null}
+      ))}
     </button>
   );
 }

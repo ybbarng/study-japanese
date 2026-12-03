@@ -75,7 +75,7 @@ export function AppendixView({ item, track, back }: Props) {
   const current = at >= 0 ? item.lines[at] : null;
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_26rem] lg:items-start lg:gap-10 xl:grid-cols-[minmax(0,1fr)_30rem]">
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_28rem]">
       <div className="sticky top-0 z-10 -mx-5 bg-bg/95 px-5 pt-2 pb-3 backdrop-blur lg:top-8 lg:col-start-2 lg:row-start-1 lg:mx-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none">
         {back ? (
           <BackCard back={back} className="mb-3 hidden lg:block" />

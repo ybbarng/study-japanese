@@ -57,7 +57,7 @@ export function StepLecture({ data, listens }: StepProps) {
           >
             <span className="font-medium text-accent">📖 {a.label} →</span>
             <span className="block text-sm text-ink-soft">
-              강의 {clock(a.from)}쯤 · {a.note}
+              강의 {clock(a.at)}쯤 · {a.note}
             </span>
           </Link>
         ))}
