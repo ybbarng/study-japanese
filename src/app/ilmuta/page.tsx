@@ -44,6 +44,21 @@ export default async function IlmutaMapPage() {
 
       <QuizReviewLinks />
 
+      <Link
+        href="/ilmuta/appendix"
+        className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line px-4 py-3 text-sm active:bg-bg-sunken lg:max-w-xl lg:hover:border-accent"
+      >
+        <span>
+          <span className="font-medium">특별 부록</span>
+          <span className="ml-2 text-ink-soft">
+            가나표 · 숫자 · 날짜·시간 · 세는 말 · 인사말
+          </span>
+        </span>
+        <span aria-hidden className="text-ink-faint">
+          →
+        </span>
+      </Link>
+
       {data.pendingWriting.length > 0 ? (
         <p className="mt-3 px-2 text-sm text-ink-soft">
           쓰기 남은 강:{" "}
