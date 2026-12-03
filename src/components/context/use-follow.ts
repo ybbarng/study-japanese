@@ -9,6 +9,7 @@ import {
   needsScroll,
   sentenceTimeline,
 } from "@/lib/player/follow";
+import { covered } from "./covered";
 import { useTranscript } from "./use-transcript";
 
 /**
@@ -38,24 +39,6 @@ export function useFollowIndex(
   return usePlaybackClock((s) =>
     playing && s.item === playing ? followIndexAt(timeline, s.pos) : -1,
   );
-}
-
-/** 화면 위·아래에 붙어 가리는 높이(폰 강 화면 위 재생기, 다른 화면의 아래 재생 막대) */
-function covered(): { top: number; bottom: number } {
-  let top = 0;
-  let bottom = 0;
-  for (const el of document.querySelectorAll<HTMLElement>(
-    "[data-player-bar]",
-  )) {
-    const r = el.getBoundingClientRect();
-    if (r.height === 0) continue;
-    const position = getComputedStyle(el).position;
-    if (position === "fixed" && r.bottom >= window.innerHeight - 1)
-      bottom = Math.max(bottom, window.innerHeight - r.top);
-    // 위에 붙어 있는(sticky가 걸린) 재생기
-    if (position === "sticky" && r.top <= 1) top = Math.max(top, r.bottom);
-  }
-  return { top, bottom };
 }
 
 /**

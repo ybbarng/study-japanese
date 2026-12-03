@@ -327,15 +327,38 @@ export async function lectureAsideFlow(opts: {
     const seen = await link.isVisible().catch(() => false);
     if (seen) await link.click();
     const note = page.locator("#give-receive");
+    // 정리 제목이 위에 붙은 재생기 밑에 가리지 않고 보여야 한다(폰 위 재생기는 길 단추를 품어 높다)
+    const titleTop = () =>
+      page.evaluate(() => {
+        const t = document.getElementById("give-receive-title");
+        if (!t) return null;
+        let cover = 0;
+        for (const el of document.querySelectorAll<HTMLElement>(
+          "[data-player-bar]",
+        )) {
+          const r = el.getBoundingClientRect();
+          if (
+            r.height > 0 &&
+            getComputedStyle(el).position === "sticky" &&
+            r.top <= 1
+          )
+            cover = Math.max(cover, r.bottom);
+        }
+        const r = t.getBoundingClientRect();
+        return { top: r.top, cover, vh: window.innerHeight };
+      });
     const inView = seen
       ? await waitUntil(async () => {
-          const box = await note.boundingBox();
-          const vh = page.viewportSize()?.height ?? 800;
-          return !!box && box.y < vh * 0.8 && box.y + box.height > 0;
+          const p = await titleTop();
+          return !!p && p.top >= p.cover - 1 && p.top < p.vh * 0.6;
         }, 6000)
       : false;
     const text = await textOf(note);
     const ok = inView && text.includes("あげる") && text.includes("くれる");
+    const p = await titleTop();
+    const where = p
+      ? `제목 위 ${p.top.toFixed(0)}px, 위 재생기 아래 끝 ${p.cover.toFixed(0)}px`
+      : "제목 없음";
     ev.check({
       flow,
       view,
@@ -343,8 +366,8 @@ export async function lectureAsideFlow(opts: {
       ok,
       detail: seen
         ? inView
-          ? "길을 눌러 정리가 화면에 보임"
-          : "길을 눌렀으나 정리가 화면에 들어오지 않음"
+          ? `길을 눌러 정리 제목이 위 재생기 아래에 보임(${where})`
+          : `길을 눌렀으나 정리 제목이 가리거나 화면 밖(${where})`
         : "지금 하는 말 칸에 길이 보이지 않음",
       shot: await ev.shot(page, `${tag}-${lesson}-note`),
     });

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
 import { asidesAt } from "@/lib/ilmuta/lecture-asides";
+import { scrollBelowCover } from "./covered";
 
 /**
  * 강사가 "책 몇 쪽을 보라"고 하는 즈음, 지금 하는 말 칸에 그 내용으로 가는 길을 띄운다.
@@ -27,6 +28,15 @@ export function LectureAsideLink({
         <Link
           key={a.href}
           href={a.href}
+          onClick={(e) => {
+            // 같은 강 화면 안의 정리로 갈 때는 위 재생기 밑에 가리지 않게 직접 옮긴다
+            const url = new URL(a.href, window.location.href);
+            if (url.pathname !== window.location.pathname || !url.hash) return;
+            const el = document.getElementById(url.hash.slice(1));
+            if (!el) return;
+            e.preventDefault();
+            scrollBelowCover(el);
+          }}
           data-lecture-aside
           className="block rounded-xl border border-accent bg-accent-soft px-3 py-2 text-sm active:opacity-70"
         >
