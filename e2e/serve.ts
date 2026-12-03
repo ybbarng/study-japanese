@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
+import { writeFakeAppendix } from "./fixtures/appendix";
 import { writeFakeSong } from "./fixtures/song";
 import { writeFakeTextbook } from "./fixtures/textbook";
 import { writeFakeWordTap } from "./fixtures/word-tap";
@@ -21,6 +22,7 @@ const contentDir = path.join(root, "content");
 const mediaDir = path.join(root, "media");
 const dataDir = path.join(root, "data");
 writeFakeTextbook(contentDir, mediaDir);
+writeFakeAppendix(contentDir, mediaDir);
 writeFakeSong(mediaDir, contentDir);
 writeFakeWordTap(contentDir);
 
