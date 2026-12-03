@@ -41,6 +41,12 @@ describe("readNumber", () => {
     expect(readNumber(10_000_000)).toBe("いっせんまん");
   });
 
+  it("억 단위도 읽고 1000억은 いっせんおく이다", () => {
+    expect(readNumber(100_000_000)).toBe("いちおく");
+    expect(readNumber(100_000_000_000)).toBe("いっせんおく");
+    expect(readNumber(120_003_000)).toBe("いちおくにせんまんさんぜん");
+  });
+
   it("범위 밖 수는 던진다", () => {
     expect(() => readNumber(-1)).toThrow(RangeError);
     expect(() => readNumber(1.5)).toThrow(RangeError);
@@ -114,6 +120,19 @@ describe("matchesNumber", () => {
     expect(matchesNumber(4, "し")).toBe(true);
     expect(matchesNumber(7, "しち")).toBe(true);
     expect(matchesNumber(9, "く")).toBe(true);
+  });
+
+  it("끝자리 4·7·9가 붙은 큰 수도 다른 소리를 맞다고 본다", () => {
+    expect(matchesNumber(14, "じゅうし")).toBe(true);
+    expect(matchesNumber(27, "にじゅうしち")).toBe(true);
+    expect(matchesNumber(29, "にじゅうく")).toBe(true);
+    expect(matchesNumber(40, "しじゅう")).toBe(false);
+  });
+
+  it("두 소리를 이어 읽은 줄은 나눈 소리가 모두 맞아야 한다", () => {
+    expect(matchesNumber(4, "よん・し")).toBe(true);
+    expect(matchesNumber(0, "ゼロ・れい")).toBe(true);
+    expect(matchesNumber(4, "よん・しち")).toBe(false);
   });
 
   it("소리 바뀜을 놓친 읽기는 틀리다고 본다", () => {

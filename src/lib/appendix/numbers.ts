@@ -56,36 +56,53 @@ const TENS = [
   "きゅうじゅう",
 ];
 
-/** 1~9999. 만 자리 앞에 올 때(1万)는 いち를 붙여야 해서 head로 구별한다 */
-function belowTenThousand(n: number, beforeMan: boolean): string {
+/**
+ * 1~9999. 만·억 자리 앞에 올 때(1万·1億)는 いち를 붙이고, 딱 1000이면 いっせん(1000万 いっせんまん)으로 읽는다.
+ * 그 자리에 홀로 설 때(1000)는 せん이다
+ */
+function belowTenThousand(n: number, beforeUnit: boolean): string {
   const th = Math.floor(n / 1000);
   const hu = Math.floor(n / 100) % 10;
   const te = Math.floor(n / 10) % 10;
   const on = n % 10;
-  // 1000万은 いっせんまん으로 읽는다
   const thousand =
-    th === 1 && beforeMan && n === 1000 ? "いっせん" : THOUSANDS[th];
+    th === 1 && beforeUnit && n === 1000 ? "いっせん" : THOUSANDS[th];
   return thousand + HUNDREDS[hu] + TENS[te] + ONES[on];
 }
 
-/** 0~9999_9999의 대표 읽기(히라가나). 범위 밖이거나 정수가 아니면 던진다 */
+const MAX = 9999_9999_9999;
+
+/** 0~9999억 9999만 9999의 대표 읽기(히라가나). 범위 밖이거나 정수가 아니면 던진다 */
 export function readNumber(n: number): string {
-  if (!Number.isInteger(n) || n < 0 || n > 99_999_999)
+  if (!Number.isInteger(n) || n < 0 || n > MAX)
     throw new RangeError(`읽을 수 없는 수: ${n}`);
   if (n === 0) return "ゼロ";
-  const man = Math.floor(n / 10_000);
-  const rest = n % 10_000;
-  const head = man > 0 ? `${belowTenThousand(man, true)}まん` : "";
-  return head + (rest > 0 ? belowTenThousand(rest, false) : "");
+  const oku = Math.floor(n / 1_0000_0000);
+  const man = Math.floor(n / 1_0000) % 1_0000;
+  const rest = n % 1_0000;
+  return (
+    (oku > 0 ? `${belowTenThousand(oku, true)}おく` : "") +
+    (man > 0 ? `${belowTenThousand(man, true)}まん` : "") +
+    (rest > 0 ? belowTenThousand(rest, false) : "")
+  );
 }
 
-/** 대표 읽기에 4·7·9의 다른 소리와 0의 れい를 더한, 맞다고 볼 읽기 전부 */
+/** 끝자리 4·7·9의 다른 소리(じゅうよん → じゅうし) */
+const ALT_ONES: Record<number, [string, string]> = {
+  4: ["よん", "し"],
+  7: ["なな", "しち"],
+  9: ["きゅう", "く"],
+};
+
+/** 대표 읽기에 끝자리 4·7·9의 다른 소리와 0의 れい를 더한, 맞다고 볼 읽기 전부 */
 export function numberReadings(n: number): string[] {
-  const out = new Set([readNumber(n)]);
+  const base = readNumber(n);
+  const out = new Set([base]);
   if (n === 0) out.add("れい").add("ぜろ");
-  const alt: Record<number, string> = { 4: "し", 7: "しち", 9: "く" };
-  if (alt[n]) out.add(alt[n]);
-  // 70·700·7000처럼 7이 자리 앞에 올 때 しち로 읽기도 한다
+  const alt = ALT_ONES[n % 10];
+  if (alt && base.endsWith(alt[0]))
+    out.add(base.slice(0, -alt[0].length) + alt[1]);
+  // 70처럼 7이 십 자리에 올 때 しち로 읽기도 한다
   if (n === 70) out.add("しちじゅう");
   return [...out];
 }
@@ -172,15 +189,20 @@ export function readByRule(rule: NumberRule, n: number): string {
   return READ[rule](n);
 }
 
-/** 받아 적은 읽기가 규칙과 맞는지. 수만 읽을 때는 4·7·9의 다른 소리도 맞다고 본다 */
+/**
+ * 받아 적은 읽기가 규칙과 맞는지. 수만 읽을 때는 끝자리 4·7·9의 다른 소리도 맞다고 본다.
+ * 오디오가 두 소리를 이어 읽은 줄은 `・`로 나눠 적고(`よん・し`), 나눈 소리가 모두 맞아야 한다
+ */
 export function matchesRule(
   rule: NumberRule,
   n: number,
   reading: string,
 ): boolean {
-  const norm = normalizeReading(reading);
-  const ok = rule === "number" ? numberReadings(n) : [readByRule(rule, n)];
-  return ok.some((r) => normalizeReading(r) === norm);
+  const ok = (
+    rule === "number" ? numberReadings(n) : [readByRule(rule, n)]
+  ).map(normalizeReading);
+  const parts = reading.split("・").map(normalizeReading);
+  return parts.every((p) => p.length > 0 && ok.includes(p));
 }
 
 /** 견주기 전에 가타카나를 히라가나로, 공백·문장 부호를 뺀다 */
