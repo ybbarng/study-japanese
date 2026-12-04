@@ -72,7 +72,7 @@ describe("streak", () => {
 describe("내보내기·들여오기", () => {
   it("내보낸 JSON을 들여오면 같은 상태가 된다", () => {
     let d = introduce(emptyKanaData(), ["hira:a", "kata:fa"], T0);
-    d = completeLesson(d, "h1", T0);
+    d = completeLesson(d, "d01", T0);
     d = recordBest(d, "rush", 12, T0).data;
     expect(parseKanaData(serializeKanaData(d))).toEqual(d);
   });

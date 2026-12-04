@@ -5,6 +5,7 @@ import {
   readSrsCard,
 } from "@/lib/srs-shape";
 import { ALL_CARD_IDS, type CardId } from "./data";
+import { migrateLessons } from "./lesson-migrate";
 import { type CardState, newCard, review } from "./srs";
 
 /**
@@ -417,7 +418,8 @@ export function parseKanaData(json: string): KanaData {
     version: 1,
     updatedAt: raw.updatedAt,
     cards,
-    lessons: readNumbers(raw.lessons, "lessons"),
+    // 옛 18레슨 기록은 25일 과정 id로 옮긴다(lesson-migrate.ts)
+    lessons: migrateLessons(readNumbers(raw.lessons, "lessons")),
     bests: readNumbers(raw.bests, "bests"),
     days: raw.days,
     writes: readWrites(raw.writes),

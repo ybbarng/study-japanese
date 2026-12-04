@@ -8,6 +8,7 @@ import {
   type StateStorage,
 } from "zustand/middleware";
 import type { CardId } from "./data";
+import { migrateLessons } from "./lesson-migrate";
 import * as S from "./state";
 
 interface KanaActions {
@@ -118,7 +119,13 @@ export const useKanaStore = create<KanaStore>()(
     }),
     {
       name: "kana-state",
-      version: 1,
+      // 2: 옛 18레슨 기록을 25일 과정 id로 옮겼다(lesson-migrate.ts)
+      version: 2,
+      migrate: (persisted) => {
+        const p = persisted as Partial<S.KanaData> | null;
+        if (p?.lessons) return { ...p, lessons: migrateLessons(p.lessons) };
+        return p as S.KanaData;
+      },
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: pickData,
       skipHydration: true,

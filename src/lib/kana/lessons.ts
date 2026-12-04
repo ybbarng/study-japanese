@@ -1,5 +1,23 @@
+import { type CourseDay, type CourseUnit, lectureOfDay, unit } from "./course";
 import { type CardId, cardId, type Script } from "./data";
 import type { Mark } from "./text";
+
+/**
+ * 가나 과정: 1월 1일부터 하루 하나, 25일. 일무따 1월분(0~18강)과 같은 달에 나란히 간다.
+ *
+ * 짜임을 고른 까닭(scripts/kana/course-compare.ts로 견줌, 2026-12-04):
+ * - 일무따 0~18강 단어는 거의 모두 히라가나다. 히라가나를 먼저 끝내야 그날 강의 낱말을 읽는다.
+ * - 행을 지키며 일찍 많이 나오는 행을 앞당긴 짜임은 평균이 오히려 낮았다(70% 대 72%).
+ *   한 행만으로 읽히는 낱말이 드물어서, 앞당겨도 그날 읽는 낱말이 늘지 않는다.
+ *   그래서 오십음도 차례 그대로(표로 기억·연상 힌트·써 보기가 행 단위로 짜여 있다).
+ * - 가타카나는 소리를 이미 알고 1월 강의에 거의 안 나와 두 행씩 빠르게 간다.
+ * - 7일마다 새 글자 없는 점검일(시간 재는 전체 점검, 틀린 글자 되돌리기).
+ * 하루 새 글자는 기본 글자 다섯 자 안팎(탁음·요음은 아는 글자에 점·작은 글자를 붙인 것이라 가볍다).
+ *
+ * 하루 레슨의 짜임: ① 새 글자 소개(소리·연상 힌트)·알아보기·써 보기 ② 지금까지 배운 글자 섞어 복습
+ * ③ 게임 한 판(배운 글자만) ④ 그날 강의 낱말 중 배운 글자로 읽히는 것 읽기.
+ * 레슨 목록의 차례가 곧 날짜 차례다(기대 일정이 "1월 1일부터 하루 하나"로 읽는다).
+ */
 
 export interface Word {
   kana: string;
@@ -14,89 +32,56 @@ export interface Note {
 }
 
 export interface Lesson {
+  /** `d01`~`d25`. 숫자가 과정의 날 */
   id: string;
+  /** new: 새 글자 날, check: 새 글자 없는 점검일 */
+  kind: "new" | "check";
   title: string;
   /** 지도에 짧게 보일 글자들 */
   glyphs: string;
   script: Script;
+  /** 이날 배우는 단위(course.ts) */
+  units: string[];
   /** 이 레슨에서 새로 배우는 소리 id */
   sounds: string[];
   /** 이 레슨에서 새로 배우는 표시(촉음·장음) */
   marks?: Mark[];
   notes?: Note[];
-  /** 지금까지 배운 글자만으로 된 낱말 */
+  /** 지금까지 배운 글자만으로 된 낱말(세션이 고른 낱말. 교재 낱말은 화면이 서버에서 받아 더한다) */
   words: Word[];
+  /** 이날 듣는 일무따 강(1월을 0~18강으로 고르게 나눈 것) */
+  lecture: number;
+  /** 과정의 마지막 날(최종 점검과 첫 읽기) */
+  final?: boolean;
 }
-
-const ROW = {
-  a: ["a", "i", "u", "e", "o"],
-  k: ["ka", "ki", "ku", "ke", "ko"],
-  s: ["sa", "shi", "su", "se", "so"],
-  t: ["ta", "chi", "tsu", "te", "to"],
-  n: ["na", "ni", "nu", "ne", "no"],
-  h: ["ha", "hi", "fu", "he", "ho"],
-  m: ["ma", "mi", "mu", "me", "mo"],
-  y: ["ya", "yu", "yo"],
-  r: ["ra", "ri", "ru", "re", "ro"],
-  w: ["wa", "wo", "n"],
-  g: ["ga", "gi", "gu", "ge", "go"],
-  z: ["za", "ji", "zu", "ze", "zo"],
-  d: ["da", "di", "du", "de", "do"],
-  b: ["ba", "bi", "bu", "be", "bo"],
-  p: ["pa", "pi", "pu", "pe", "po"],
-};
-const YOON_PLAIN = [
-  "kya",
-  "kyu",
-  "kyo",
-  "sha",
-  "shu",
-  "sho",
-  "cha",
-  "chu",
-  "cho",
-  "nya",
-  "nyu",
-  "nyo",
-  "hya",
-  "hyu",
-  "hyo",
-  "mya",
-  "myu",
-  "myo",
-  "rya",
-  "ryu",
-  "ryo",
-];
-const YOON_VOICED = [
-  "gya",
-  "gyu",
-  "gyo",
-  "ja",
-  "ju",
-  "jo",
-  "bya",
-  "byu",
-  "byo",
-  "pya",
-  "pyu",
-  "pyo",
-];
 
 const w = (kana: string, meaning: string): Word => ({ kana, meaning });
 
-export const LESSONS: Lesson[] = [
-  // ── 히라가나 ──
+type DayDef = Omit<Lesson, "id" | "sounds" | "marks" | "lecture" | "kind"> & {
+  kind?: Lesson["kind"];
+};
+
+const check = (title: string, script: Script, final = false): DayDef => ({
+  kind: "check",
+  title,
+  glyphs: final ? "仕上げ" : "点検",
+  script,
+  units: [],
+  words: [],
+  final: final || undefined,
+});
+
+const DAYS: DayDef[] = [
+  // ── 1주: 히라가나 기본 ──
   {
-    id: "h1",
-    title: "あ행 · か행",
-    glyphs: "あいうえお かきくけこ",
+    title: "あ행",
+    glyphs: "あいうえお",
     script: "hira",
-    sounds: [...ROW.a, ...ROW.k],
+    units: ["h-a"],
     notes: [
       {
         title: "가나는 한 글자가 한 박",
-        body: "히라가나는 글자 하나가 소리 한 박이다. 모음 다섯(あいうえお)을 먼저 익히고, 그 앞에 자음을 붙여 나간다.",
+        body: "히라가나는 글자 하나가 소리 한 박이다. 오늘은 모음 다섯(あいうえお)만. 내일부터 그 앞에 자음을 하나씩 붙여 나간다.",
         example: "あい",
       },
     ],
@@ -104,27 +89,38 @@ export const LESSONS: Lesson[] = [
       w("あい", "사랑"),
       w("いえ", "집"),
       w("うえ", "위"),
+      w("あおい", "파랗다"),
+      w("いいえ", "아니요"),
+      w("おい", "조카"),
+    ],
+  },
+  {
+    title: "か행",
+    glyphs: "かきくけこ",
+    script: "hira",
+    units: ["h-k"],
+    words: [
       w("かお", "얼굴"),
       w("あか", "빨강"),
-      w("あおい", "파랗다"),
       w("いけ", "연못"),
       w("えき", "역"),
       w("きく", "듣다"),
       w("こえ", "목소리"),
       w("おおきい", "크다"),
+      w("あき", "가을"),
+      w("ここ", "여기"),
     ],
   },
   {
-    id: "h2",
-    title: "さ행 · た행",
-    glyphs: "さしすせそ たちつてと",
+    title: "さ행",
+    glyphs: "さしすせそ",
     script: "hira",
-    sounds: [...ROW.s, ...ROW.t],
+    units: ["h-s"],
     notes: [
       {
-        title: "し·ち·つ는 소리가 바뀐다",
-        body: "さ행의 し는 '시', た행의 ち는 '치', つ는 '쓰'로 읽는다. 로마자도 shi·chi·tsu로 적는다.",
-        example: "ちかてつ",
+        title: "し는 '시'",
+        body: "さ행은 사·시·스·세·소. し는 로마자로 shi로 적는다.",
+        example: "すし",
       },
     ],
     words: [
@@ -132,6 +128,26 @@ export const LESSONS: Lesson[] = [
       w("いす", "의자"),
       w("かさ", "우산"),
       w("すし", "초밥"),
+      w("すき", "좋아함"),
+      w("あし", "다리"),
+      w("うそ", "거짓말"),
+      w("おかし", "과자"),
+      w("そこ", "거기"),
+    ],
+  },
+  {
+    title: "た행",
+    glyphs: "たちつてと",
+    script: "hira",
+    units: ["h-t"],
+    notes: [
+      {
+        title: "ち는 '치', つ는 '쓰'",
+        body: "た행은 타·치·쓰·테·토. ち·つ만 소리가 바뀐다. 로마자도 chi·tsu로 적는다.",
+        example: "ちかてつ",
+      },
+    ],
+    words: [
       w("した", "아래"),
       w("あした", "내일"),
       w("ちかい", "가깝다"),
@@ -145,11 +161,26 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: "h3",
-    title: "な행 · は행",
-    glyphs: "なにぬねの はひふへほ",
+    title: "な행",
+    glyphs: "なにぬねの",
     script: "hira",
-    sounds: [...ROW.n, ...ROW.h],
+    units: ["h-n"],
+    words: [
+      w("なつ", "여름"),
+      w("ねこ", "고양이"),
+      w("いぬ", "개"),
+      w("さかな", "생선"),
+      w("なに", "무엇"),
+      w("にく", "고기"),
+      w("おかね", "돈"),
+      w("あなた", "당신"),
+    ],
+  },
+  {
+    title: "は행",
+    glyphs: "はひふへほ",
+    script: "hira",
+    units: ["h-h"],
     notes: [
       {
         title: "ふ는 '후'",
@@ -158,51 +189,69 @@ export const LESSONS: Lesson[] = [
       },
     ],
     words: [
-      w("なつ", "여름"),
-      w("ねこ", "고양이"),
-      w("いぬ", "개"),
       w("はな", "꽃, 코"),
       w("ひと", "사람"),
       w("ふね", "배(타는 것)"),
       w("ほし", "별"),
-      w("さかな", "생선"),
-      w("なに", "무엇"),
-      w("にく", "고기"),
-      w("おかね", "돈"),
       w("ひとつ", "하나"),
       w("ふたつ", "둘"),
+      w("はこ", "상자"),
+      w("へそ", "배꼽"),
     ],
   },
+  check("1주 점검 · あ~は행", "hira"),
+  // ── 2주: 히라가나 나머지 ──
   {
-    id: "h4",
-    title: "ま행 · や행",
-    glyphs: "まみむめも やゆよ",
+    title: "ま행",
+    glyphs: "まみむめも",
     script: "hira",
-    sounds: [...ROW.m, ...ROW.y],
+    units: ["h-m"],
     words: [
-      w("やま", "산"),
-      w("ゆき", "눈(내리는 것)"),
       w("みみ", "귀"),
       w("め", "눈(보는 것)"),
       w("むし", "벌레"),
       w("もも", "복숭아"),
       w("うみ", "바다"),
-      w("ゆめ", "꿈"),
       w("あめ", "비"),
       w("くも", "구름"),
-      w("へや", "방"),
-      w("やすみ", "쉬는 날"),
-      w("よむ", "읽다"),
-      w("さむい", "춥다"),
       w("みせ", "가게"),
+      w("さむい", "춥다"),
+      w("なまえ", "이름"),
+      w("あたま", "머리"),
     ],
   },
   {
-    id: "h5",
-    title: "ら행 · わ행 · ん",
-    glyphs: "らりるれろ わをん",
+    title: "や행 · ら행",
+    glyphs: "やゆよ らりるれろ",
     script: "hira",
-    sounds: [...ROW.r, ...ROW.w],
+    units: ["h-y", "h-r"],
+    notes: [
+      {
+        title: "や행은 셋뿐",
+        body: "や·ゆ·よ 세 글자만 있다. ら행은 한국어 'ㄹ'과 'ㄷ' 사이 소리다.",
+        example: "さくら",
+      },
+    ],
+    words: [
+      w("やま", "산"),
+      w("ゆき", "눈(내리는 것)"),
+      w("ゆめ", "꿈"),
+      w("へや", "방"),
+      w("よむ", "읽다"),
+      w("さくら", "벚꽃"),
+      w("よる", "밤"),
+      w("くるま", "자동차"),
+      w("はる", "봄"),
+      w("いろ", "색"),
+      w("くすり", "약"),
+      w("ふゆ", "겨울"),
+    ],
+  },
+  {
+    title: "わ행 · ん",
+    glyphs: "わをん",
+    script: "hira",
+    units: ["h-w"],
     notes: [
       {
         title: "を는 조사로만",
@@ -216,28 +265,21 @@ export const LESSONS: Lesson[] = [
       },
     ],
     words: [
-      w("さくら", "벚꽃"),
-      w("よる", "밤"),
-      w("くるま", "자동차"),
-      w("はる", "봄"),
-      w("いろ", "색"),
       w("わたし", "나, 저"),
       w("ほん", "책"),
       w("にほん", "일본"),
       w("みかん", "귤"),
-      w("くすり", "약"),
       w("せんせい", "선생님"),
       w("てんき", "날씨"),
       w("ほんをよむ", "책을 읽다"),
-      w("おふろ", "목욕"),
+      w("かわ", "강"),
     ],
   },
   {
-    id: "h6",
     title: "탁음 が행 · ざ행",
     glyphs: "がぎぐげご ざじずぜぞ",
     script: "hira",
-    sounds: [...ROW.g, ...ROW.z],
+    units: ["h-g", "h-z"],
     notes: [
       {
         title: "점 두 개(゛)는 탁한 소리",
@@ -256,17 +298,14 @@ export const LESSONS: Lesson[] = [
       w("げんき", "기운, 건강"),
       w("じかん", "시간"),
       w("かんじ", "한자"),
-      w("なぜ", "왜"),
-      w("しずか", "조용함"),
       w("ぎんこう", "은행"),
     ],
   },
   {
-    id: "h7",
     title: "탁음 だ·ば행 · 반탁음 ぱ행",
     glyphs: "だぢづでど ばびぶべぼ ぱぴぷぺぽ",
     script: "hira",
-    sounds: [...ROW.d, ...ROW.b, ...ROW.p],
+    units: ["h-d", "h-b", "h-p"],
     notes: [
       {
         title: "동그라미(゜)는 ㅍ 소리",
@@ -287,32 +326,22 @@ export const LESSONS: Lesson[] = [
       w("えんぴつ", "연필"),
       w("さんぽ", "산책"),
       w("ぶた", "돼지"),
-      w("へび", "뱀"),
       w("かばん", "가방"),
-      w("たんぽぽ", "민들레"),
       w("どこ", "어디"),
       w("てんぷら", "튀김"),
-      w("でぐち", "출구"),
       w("はなぢ", "코피"),
     ],
   },
   {
-    id: "h8",
-    title: "요음 · 장음",
+    title: "요음 きゃ·しゅ·ちょ",
     glyphs: "きゃ しゅ ちょ にゃ ひゅ みょ りゃ",
     script: "hira",
-    sounds: YOON_PLAIN,
-    marks: ["chouon"],
+    units: ["h-yoon"],
     notes: [
       {
         title: "작은 ゃゅょ는 한 박으로",
-        body: "き 뒤에 작게 쓴 ゃ를 붙이면 '키야'가 아니라 한 박의 '캬'가 된다. 글자 크기를 잘 본다.",
+        body: "き 뒤에 작게 쓴 ゃ를 붙이면 '키야'가 아니라 한 박의 '캬'가 된다. 새 모양이 아니라 아는 글자 둘을 붙이는 규칙이다. 글자 크기를 잘 본다.",
         example: "おちゃ",
-      },
-      {
-        title: "장음: 모음을 겹쳐 길게",
-        body: "おかあさん처럼 같은 모음이 이어지면 한 박 더 길게 끈다. えい·おう는 보통 '에-'·'오-'로 길게 읽는다.",
-        example: "おかあさん",
       },
     ],
     words: [
@@ -323,28 +352,27 @@ export const LESSONS: Lesson[] = [
       w("ひゃく", "백(100)"),
       w("りょこう", "여행"),
       w("しゅくだい", "숙제"),
-      w("とうきょう", "도쿄"),
-      w("きゅうり", "오이"),
       w("かいしゃ", "회사"),
       w("りょうり", "요리"),
-      w("おかあさん", "어머니"),
-      w("おとうさん", "아버지"),
-      w("おねえさん", "언니, 누나"),
-      w("おにいさん", "오빠, 형"),
+      w("しゅみ", "취미"),
     ],
   },
+  check("2주 점검 · 히라가나 거의 전부", "hira"),
   {
-    id: "h9",
-    title: "탁음 요음 · 촉음 っ",
+    title: "탁음 요음 · 촉음 っ · 장음",
     glyphs: "ぎゃ じゅ びょ ぴゃ っ",
     script: "hira",
-    sounds: YOON_VOICED,
-    marks: ["sokuon"],
+    units: ["h-yoonv", "h-sokuon"],
     notes: [
       {
         title: "작은 っ는 한 박 쉬기",
         body: "작게 쓴 っ는 소리 없이 한 박을 멈춘다. 다음 자음을 미리 물고 있는 느낌으로, きって는 '킷테'에 가깝다.",
         example: "きって",
+      },
+      {
+        title: "장음: 모음을 겹쳐 길게",
+        body: "おかあさん처럼 같은 모음이 이어지면 한 박 더 길게 끈다. えい·おう는 보통 '에-'·'오-'로 길게 읽는다.",
+        example: "おかあさん",
       },
     ],
     words: [
@@ -357,19 +385,17 @@ export const LESSONS: Lesson[] = [
       w("ちょっと", "조금"),
       w("きっぷ", "표(승차권)"),
       w("いっしょ", "함께"),
-      w("みっつ", "셋"),
-      w("じゃあね", "그럼 안녕"),
+      w("おかあさん", "어머니"),
+      w("おとうさん", "아버지"),
       w("はっぴゃく", "팔백(800)"),
     ],
   },
-  // ── 가타카나 ──
+  // ── 3주: 가타카나(소리는 이미 안다, 두 행씩) ──
   {
-    id: "k1",
     title: "ア행 · カ행 · ー",
     glyphs: "アイウエオ カキクケコ ー",
     script: "kata",
-    sounds: [...ROW.a, ...ROW.k],
-    marks: ["chouon"],
+    units: ["k-a", "k-k", "k-chouon"],
     notes: [
       {
         title: "가타카나는 외래어 글자",
@@ -391,11 +417,10 @@ export const LESSONS: Lesson[] = [
     ],
   },
   {
-    id: "k2",
     title: "サ행 · タ행",
     glyphs: "サシスセソ タチツテト",
     script: "kata",
-    sounds: [...ROW.s, ...ROW.t],
+    units: ["k-s", "k-t"],
     notes: [
       {
         title: "シ와 ツ",
@@ -411,16 +436,14 @@ export const LESSONS: Lesson[] = [
       w("セーター", "스웨터"),
       w("トースト", "토스트"),
       w("テキスト", "교재"),
-      w("ケース", "케이스"),
       w("スーツ", "정장"),
     ],
   },
   {
-    id: "k3",
     title: "ナ행 · ハ행",
     glyphs: "ナニヌネノ ハヒフヘホ",
     script: "kata",
-    sounds: [...ROW.n, ...ROW.h],
+    units: ["k-n", "k-h"],
     words: [
       w("ナイフ", "칼(나이프)"),
       w("ノート", "공책"),
@@ -430,15 +453,13 @@ export const LESSONS: Lesson[] = [
       w("ハート", "하트"),
       w("ヒーター", "히터"),
       w("スニーカー", "운동화"),
-      w("ホース", "호스"),
     ],
   },
   {
-    id: "k4",
     title: "マ행 · ヤ행",
     glyphs: "マミムメモ ヤユヨ",
     script: "kata",
-    sounds: [...ROW.m, ...ROW.y],
+    units: ["k-m", "k-y"],
     words: [
       w("メモ", "메모"),
       w("ハム", "햄"),
@@ -446,17 +467,15 @@ export const LESSONS: Lesson[] = [
       w("マスク", "마스크"),
       w("ユーモア", "유머"),
       w("ヨーヨー", "요요"),
-      w("タイム", "기록 시간"),
       w("ミス", "실수"),
       w("ホーム", "승강장, 홈"),
     ],
   },
   {
-    id: "k5",
     title: "ラ행 · ワ행 · ン",
     glyphs: "ラリルレロ ワヲン",
     script: "kata",
-    sounds: [...ROW.r, ...ROW.w],
+    units: ["k-r", "k-w"],
     notes: [
       {
         title: "ソ와 ン",
@@ -472,60 +491,44 @@ export const LESSONS: Lesson[] = [
       w("ワイン", "와인"),
       w("メロン", "멜론"),
       w("トイレ", "화장실"),
-      w("アイスクリーム", "아이스크림"),
       w("レストラン", "식당"),
       w("ライオン", "사자"),
     ],
   },
+  check("3주 점검 · 히라가나 전부와 가타카나 기본", "kata"),
+  // ── 4주: 가타카나 나머지와 마무리 ──
   {
-    id: "k6",
-    title: "탁음 ガ행 · ザ행",
-    glyphs: "ガギグゲゴ ザジズゼゾ",
+    title: "가타카나 탁음 · 반탁음",
+    glyphs: "ガ ザ ダ バ パ",
     script: "kata",
-    sounds: [...ROW.g, ...ROW.z],
+    units: ["k-g", "k-z", "k-d", "k-b", "k-p"],
+    notes: [
+      {
+        title: "히라가나와 같은 점·동그라미",
+        body: "カ에 점 두 개면 ガ, ハ에 작은 동그라미면 パ. 히라가나에서 익힌 규칙 그대로라 새로 외울 모양이 없다.",
+        example: "テレビ",
+      },
+    ],
     words: [
       w("ゲーム", "게임"),
-      w("ガム", "껌"),
       w("チーズ", "치즈"),
-      w("ジーンズ", "청바지"),
       w("サイズ", "크기"),
-      w("ゴルフ", "골프"),
       w("ギター", "기타"),
       w("ラジオ", "라디오"),
-      w("ゼロ", "영(0)"),
-      w("グラス", "유리잔"),
-      w("オレンジ", "오렌지"),
-    ],
-  },
-  {
-    id: "k7",
-    title: "탁음 ダ·バ행 · 반탁음 パ행",
-    glyphs: "ダヂヅデド バビブベボ パピプペポ",
-    script: "kata",
-    sounds: [...ROW.d, ...ROW.b, ...ROW.p],
-    words: [
       w("テレビ", "텔레비전"),
       w("パン", "빵"),
       w("バス", "버스"),
       w("ドア", "문"),
       w("デパート", "백화점"),
-      w("ビル", "빌딩"),
-      w("ペン", "펜"),
       w("ピアノ", "피아노"),
       w("バナナ", "바나나"),
-      w("ポスト", "우체통"),
-      w("プール", "수영장"),
-      w("ボタン", "단추"),
-      w("パズル", "퍼즐"),
     ],
   },
   {
-    id: "k8",
-    title: "요음 · 촉음 ッ",
-    glyphs: "キャ シュ チョ ニュ ジュ ピュ ッ",
+    title: "가타카나 요음 · 촉음 ッ",
+    glyphs: "キャ シュ チョ ジュ ピュ ッ",
     script: "kata",
-    sounds: [...YOON_PLAIN, ...YOON_VOICED],
-    marks: ["sokuon"],
+    units: ["k-yoon", "k-yoonv", "k-sokuon"],
     notes: [
       {
         title: "히라가나와 같은 규칙",
@@ -540,33 +543,17 @@ export const LESSONS: Lesson[] = [
       w("ニュース", "뉴스"),
       w("キャベツ", "양배추"),
       w("チョコレート", "초콜릿"),
-      w("コンピューター", "컴퓨터"),
       w("ベッド", "침대"),
       w("サッカー", "축구"),
       w("カップ", "컵"),
-      w("チャンス", "기회"),
       w("ショッピング", "쇼핑"),
-      w("キャンプ", "캠프"),
     ],
   },
   {
-    id: "k9",
-    title: "외래어 조합",
+    title: "외래어 소리 ファ·ティ",
     glyphs: "ファ フィ フェ フォ ティ ディ ウィ ウェ シェ ジェ チェ",
     script: "kata",
-    sounds: [
-      "fa",
-      "fi",
-      "fe",
-      "fo",
-      "ti",
-      "dhi",
-      "wi",
-      "we",
-      "she",
-      "je",
-      "che",
-    ],
+    units: ["k-ext"],
     notes: [
       {
         title: "작은 ァィゥェォ",
@@ -582,18 +569,47 @@ export const LESSONS: Lesson[] = [
       w("フィルム", "필름"),
       w("ウェブ", "웹"),
       w("シェフ", "요리사(셰프)"),
-      w("ジェットコースター", "롤러코스터"),
       w("チェック", "확인(체크)"),
       w("メロディー", "멜로디"),
-      w("ハロウィン", "핼러윈"),
       w("ファン", "팬"),
     ],
   },
+  check("최종 점검과 첫 읽기", "kata", true),
 ];
+
+function unitsOfDay(d: DayDef): CourseUnit[] {
+  return d.units.map(unit);
+}
+
+export const LESSONS: Lesson[] = DAYS.map((d, i) => {
+  const units = unitsOfDay(d);
+  const marks = units.flatMap((u) => u.marks ?? []);
+  const lesson: Lesson = {
+    ...d,
+    id: `d${String(i + 1).padStart(2, "0")}`,
+    kind: d.kind ?? "new",
+    sounds: units.flatMap((u) => u.sounds),
+    lecture: lectureOfDay(i + 1),
+  };
+  if (marks.length) lesson.marks = marks;
+  return lesson;
+});
 
 export const LESSON_BY_ID: ReadonlyMap<string, Lesson> = new Map(
   LESSONS.map((l) => [l.id, l]),
 );
+
+/** 비교 스크립트가 쓰는 꼴: 날마다 단위 또는 점검 */
+export function courseDays(): CourseDay[] {
+  return LESSONS.map((l) =>
+    l.kind === "check"
+      ? { kind: "check" as const }
+      : { kind: "new" as const, units: l.units.map(unit) },
+  );
+}
+
+/** 단위 차례(점검일 빼고) */
+export const COURSE_ORDER: string[] = LESSONS.flatMap((l) => l.units);
 
 /** 레슨에서 새로 생기는 카드 */
 export function lessonCards(lesson: Lesson): CardId[] {

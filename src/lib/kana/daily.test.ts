@@ -111,11 +111,11 @@ describe("todayFlow", () => {
   it("오늘 레슨을 끝냈으면 레슨 단계는 끝낸 것으로 보인다", () => {
     const d = {
       ...afterLessons(4),
-      lessons: { ...afterLessons(4).lessons, h5: T0 },
+      lessons: { ...afterLessons(4).lessons, d05: T0 },
     };
     expect(todayFlow(d, T0).find((s) => s.id === "lesson")).toMatchObject({
       done: true,
-      href: "/kana/lesson/h5",
+      href: "/kana/lesson/d05",
     });
   });
 });

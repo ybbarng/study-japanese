@@ -37,9 +37,9 @@ describe("readingHangul", () => {
 describe("wordsOfLessons", () => {
   it("끝낸 레슨의 낱말만 낸다", () => {
     expect(wordsOfLessons(new Set())).toEqual([]);
-    const h1 = wordsOfLessons(new Set(["h1"]));
+    const h1 = wordsOfLessons(new Set(["d01"]));
     expect(h1.length).toBeGreaterThan(4);
-    expect(wordsOfLessons(new Set(["h1", "h2"])).length).toBeGreaterThan(
+    expect(wordsOfLessons(new Set(["d01", "d02"])).length).toBeGreaterThan(
       h1.length,
     );
   });

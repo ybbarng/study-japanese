@@ -22,7 +22,7 @@ export interface Bridge {
 export const BRIDGES: readonly Bridge[] = [
   {
     id: "read-h",
-    after: "h5",
+    after: "d10",
     title: "첫 읽기 · 일무따 1~3강 문장",
     glyphs: "よむ",
     script: "hira",
@@ -31,7 +31,7 @@ export const BRIDGES: readonly Bridge[] = [
   },
   {
     id: "read-k",
-    after: "k5",
+    after: "d20",
     title: "가타카나 읽기 · 일무따 외래어 문장",
     glyphs: "ヨム",
     script: "kata",

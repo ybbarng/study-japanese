@@ -3,8 +3,8 @@ import { learnedThrough } from "@/lib/kana/lessons";
 import { sentencePieces } from "./pieces";
 import { isReadable, moraCount } from "./readable";
 
-const throughH1 = learnedThrough("h1"); // あ행·か행
-const throughH5 = learnedThrough("h5"); // 히라가나 기본 46자
+const throughH1 = learnedThrough("d02"); // あ행·か행
+const throughH5 = learnedThrough("d10"); // 히라가나 기본 46자
 
 describe("isReadable", () => {
   it("배운 글자만 있으면 읽을 수 있다", () => {
@@ -32,7 +32,7 @@ describe("isReadable", () => {
 
   it("같은 소리라도 가타카나를 안 배웠으면 가타카나 글자는 읽을 수 없다", () => {
     expect(isReadable(sentencePieces("アイ", {}), throughH5)).toBe(false);
-    expect(isReadable(sentencePieces("アイ", {}), learnedThrough("k1"))).toBe(
+    expect(isReadable(sentencePieces("アイ", {}), learnedThrough("d16"))).toBe(
       true,
     );
   });

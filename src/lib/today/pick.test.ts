@@ -77,7 +77,7 @@ describe("pickToday — 시작 전", () => {
     const now = kst("2026-12-20T09:00");
     const today = pickToday({
       nowMs: now,
-      kana: kanaInput({ ...emptyKanaData(), lessons: { h1: now } }, now),
+      kana: kanaInput({ ...emptyKanaData(), lessons: { d01: now } }, now),
       ilmuta: ilmuta(2, { kind: "listen", no: 3 }),
       ilmunta: ILMUNTA_FRESH,
     });
@@ -97,15 +97,15 @@ describe("pickToday — 1월 1일 아침", () => {
   it("가장 큰 단추는 일무따 0강 듣기와 가나 첫 레슨 둘이다", () => {
     expect(today.phase === "study" && today.main).toEqual([
       { kind: "ilmuta-listen", no: 0 },
-      { kind: "kana-lesson", lessonId: "h1", first: true },
+      { kind: "kana-lesson", lessonId: "d01", first: true },
     ]);
   });
 
-  it("0강 듣기는 0강 화면으로, 가나 첫 레슨은 h1 레슨으로 간다", () => {
+  it("0강 듣기는 0강 화면으로, 가나 첫 레슨은 d01 레슨으로 간다", () => {
     if (today.phase !== "study") throw new Error("시작 뒤여야 한다");
     expect(today.main.map(actionHref)).toEqual([
       "/ilmuta/0",
-      "/kana/lesson/h1",
+      "/kana/lesson/d01",
     ]);
   });
 
@@ -168,10 +168,10 @@ describe("pickToday — 1월 중순", () => {
     });
   });
 
-  it("가나 h5를 마친 날에는 일무따 곁에 첫 읽기를 크게 둔다", () => {
+  it("가나 히라가나 기본(d10)을 마친 날에는 일무따 곁에 첫 읽기를 크게 둔다", () => {
     const now = kst("2027-01-04T20:00");
     const lessons = Object.fromEntries(
-      ["h1", "h2", "h3", "h4", "h5"].map((id) => [id, now - 1000]),
+      LESSONS.slice(0, 10).map((l) => [l.id, now - 1000]),
     );
     const today = pickToday({
       nowMs: now,
@@ -275,7 +275,7 @@ describe("pickToday — 교재가 없을 때", () => {
       ilmunta: null,
     });
     expect(today).toMatchObject({
-      main: [{ kind: "kana-lesson", lessonId: "h1" }],
+      main: [{ kind: "kana-lesson", lessonId: "d01" }],
       quota: null,
     });
   });
