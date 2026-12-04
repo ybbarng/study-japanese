@@ -21,19 +21,66 @@ export interface MonthGoal {
   to: number;
 }
 
-const GOALS: Record<number, MonthGoal> = {
-  1: { book: "ilmuta", from: 0, to: 18 },
-  2: { book: "ilmuta", from: 19, to: 38 },
-  3: { book: "ilmuta", from: 39, to: 60 },
-  4: { book: "ilmunta", from: 1, to: 24 },
-  5: { book: "ilmunta", from: 25, to: 41 },
-  6: { book: "ilmunta", from: 42, to: 56 },
+export interface PlanMonth {
+  month: number;
+  /** 그달에 끝낼 강·과 번호 범위(양 끝 포함) */
+  from: number;
+  to: number;
+}
+
+/** 책 하나의 계획: 어느 해 어느 달에 몇 강·과까지. 기대 날짜(pace.ts)와 이번 달 목표가 이것 하나를 읽는다 */
+export interface StudyPlan {
+  book: Book;
+  year: number;
+  months: readonly PlanMonth[];
+}
+
+/** 버즈챌린지 2027: 1분기 일무따 1~60강(0강은 1월 1일에 1강과 함께), 2분기 일문따 1~56과 */
+export const PLANS: Record<Book, StudyPlan> = {
+  ilmuta: {
+    book: "ilmuta",
+    year: START.year,
+    months: [
+      { month: 1, from: 0, to: 18 },
+      { month: 2, from: 19, to: 38 },
+      { month: 3, from: 39, to: 60 },
+    ],
+  },
+  ilmunta: {
+    book: "ilmunta",
+    year: START.year,
+    months: [
+      { month: 4, from: 1, to: 24 },
+      { month: 5, from: 25, to: 41 },
+      { month: 6, from: 42, to: 56 },
+    ],
+  },
 };
 
-/** 그달 목표. 2027년 1~6월 밖이면 null */
+/** 가나 레슨 계획: 1주차(1/1~1/7) 히라가나 레슨, 2주차(1/8~1/14) 가타카나 레슨을 고르게 */
+export interface KanaPlanWeek {
+  script: "hira" | "kata";
+  month: number;
+  firstDay: number;
+  days: number;
+}
+
+export const KANA_PLAN: { year: number; weeks: readonly KanaPlanWeek[] } = {
+  year: START.year,
+  weeks: [
+    { script: "hira", month: 1, firstDay: 1, days: 7 },
+    { script: "kata", month: 1, firstDay: 8, days: 7 },
+  ],
+};
+
+/** 그달 목표. 계획에 없는 달이면 null */
 export function monthGoal(year: number, month: number): MonthGoal | null {
-  if (year !== START.year) return null;
-  return GOALS[month] ?? null;
+  for (const plan of Object.values(PLANS)) {
+    if (plan.year !== year) continue;
+    const m = plan.months.find((x) => x.month === month);
+    if (m) return { book: plan.book, from: m.from, to: m.to };
+  }
+  return null;
 }
 
 /** 지금 주로 할 책: 1분기는 일무따, 4월부터는 일문따 */

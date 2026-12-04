@@ -33,6 +33,17 @@ export function kstMidnight(year: number, month: number, day: number): number {
   return Date.UTC(year, month - 1, day) - KST_OFFSET_MS;
 }
 
+/** 그 시각이 든 한국 날짜의 0시 ms */
+export function kstDayStart(nowMs: number): number {
+  const { year, month, day } = kstDate(nowMs);
+  return kstMidnight(year, month, day);
+}
+
+/** 한국 날짜로 from에서 to까지 며칠(같은 날 0, to가 앞이면 음수) */
+export function kstDaysBetween(fromMs: number, toMs: number): number {
+  return Math.round((kstDayStart(toMs) - kstDayStart(fromMs)) / DAY_MS);
+}
+
 export function daysInMonth(year: number, month: number): number {
   return new Date(Date.UTC(year, month, 0)).getUTCDate();
 }
