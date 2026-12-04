@@ -35,6 +35,7 @@ const heard = (
   completedPlays,
   listenedSec: 60,
   lastAt,
+  firstCompletedAt: completedPlays > 0 ? lastAt + 60_000 : null,
 });
 
 const lessons = [lesson(1, 2), lesson(2, 3), lesson(3, 1)];

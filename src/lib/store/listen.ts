@@ -59,6 +59,8 @@ export interface ItemSummary {
   completedPlays: number;
   listenedSec: number;
   lastAt: number;
+  /** 처음 끝까지 들은 재생이 끝난 시각(시작 시각 + 들은 시간). 끝까지 들은 적이 없으면 null */
+  firstCompletedAt: number | null;
 }
 
 export function summarizeListening(
@@ -69,7 +71,9 @@ export function summarizeListening(
     db
       .prepare(
         `SELECT item, kind, COUNT(*) AS plays, SUM(completed) AS completedPlays,
-                SUM(listened_sec) AS listenedSec, MAX(started_at) AS lastAt
+                SUM(listened_sec) AS listenedSec, MAX(started_at) AS lastAt,
+                MIN(CASE WHEN completed = 1
+                    THEN started_at + CAST(ROUND(listened_sec * 1000) AS INTEGER) END) AS firstCompletedAt
          FROM listen_events WHERE book = ? GROUP BY item, kind ORDER BY item`,
       )
       .all(book) as unknown as ItemSummary[]
@@ -77,6 +81,8 @@ export function summarizeListening(
     ...r,
     plays: Number(r.plays),
     completedPlays: Number(r.completedPlays),
+    firstCompletedAt:
+      r.firstCompletedAt === null ? null : Number(r.firstCompletedAt),
   }));
 }
 

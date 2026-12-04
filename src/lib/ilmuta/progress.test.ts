@@ -13,6 +13,7 @@ function summary(
   item: string,
   plays: number,
   completedPlays: number,
+  firstCompletedAt: number | null = completedPlays > 0 ? 1000 : null,
 ): ItemSummary {
   return {
     item,
@@ -21,6 +22,7 @@ function summary(
     completedPlays,
     listenedSec: 10,
     lastAt: 1,
+    firstCompletedAt,
   };
 }
 
@@ -34,6 +36,22 @@ describe("강 하나의 들은 정도", () => {
   it("강의는 끝까지 들은 적이 있어야 들은 것으로 본다", () => {
     const p = lessonProgress(fakeLesson(1), listens, 0);
     expect([p.lectureDone, p.lecturePlays]).toEqual([true, 2]);
+  });
+
+  it("강을 끝낸 때는 강의를 처음 끝까지 들은 시각이고, 안 끝냈으면 null", () => {
+    const at = Date.UTC(2027, 0, 3, 0, 0);
+    const idx = indexListens([summary("L02", 3, 2, at)]);
+    expect(lessonProgress(fakeLesson(2), idx, 0).lectureDoneAt).toBe(at);
+    expect(lessonProgress(fakeLesson(1), {}, 0).lectureDoneAt).toBeNull();
+  });
+
+  it("같은 항목 요약이 여럿이면 처음 끝까지 들은 시각은 가장 이른 것", () => {
+    const idx = indexListens([
+      summary("L02", 1, 1, 5000),
+      summary("L02", 1, 0, null),
+      summary("L02", 1, 1, 3000),
+    ]);
+    expect(idx.L02.firstCompletedAt).toBe(3000);
   });
 
   it("예문은 끝까지 들은 것만 센다", () => {
@@ -60,6 +78,7 @@ function prog(
   return {
     no,
     lectureDone,
+    lectureDoneAt: lectureDone ? WEDNESDAY : null,
     lecturePlays: lectureDone ? 1 : 0,
     examplesHeard: 0,
     examplesTotal: 6,

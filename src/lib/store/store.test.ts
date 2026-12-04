@@ -98,6 +98,7 @@ describe("들은 기록", () => {
         completedPlays: 1,
         listenedSec: 35,
         lastAt: T0,
+        firstCompletedAt: T0 + 35_000,
       },
       {
         item: "L01",
@@ -106,7 +107,36 @@ describe("들은 기록", () => {
         completedPlays: 1,
         listenedSec: 620,
         lastAt: T0 + 5000,
+        firstCompletedAt: T0 + 500_000,
       },
     ]);
+  });
+
+  it("처음 끝까지 들은 시각은 끝까지 들은 재생 가운데 가장 이른 것이 끝난 때다(중간에 멈춘 재생은 빼고)", () => {
+    const db = openDb(":memory:");
+    const DAY = 24 * 3600_000;
+    addListenEvents(db, [
+      listen({ item: "L02", kind: "lecture", startedAt: T0, completed: false }),
+      listen({
+        item: "L02",
+        kind: "lecture",
+        startedAt: T0 + 2 * DAY,
+        listenedSec: 600,
+        completed: true,
+      }),
+      listen({
+        item: "L02",
+        kind: "lecture",
+        startedAt: T0 + DAY,
+        listenedSec: 610.4,
+        completed: true,
+      }),
+      listen({ item: "L03", kind: "lecture", completed: false }),
+    ]);
+    const byItem = new Map(
+      summarizeListening(db, "ilmuta").map((s) => [s.item, s.firstCompletedAt]),
+    );
+    expect(byItem.get("L02")).toBe(T0 + DAY + 610_400);
+    expect(byItem.get("L03")).toBeNull();
   });
 });

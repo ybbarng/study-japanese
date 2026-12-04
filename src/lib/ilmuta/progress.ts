@@ -8,8 +8,19 @@ import { lectureItem } from "./tracks";
 export interface ListenCount {
   plays: number;
   completedPlays: number;
+  /** 처음 끝까지 들은 시각(ms). 기대 일정과 견줄 때 쓴다 */
+  firstCompletedAt?: number | null;
 }
 export type ListenIndex = Record<string, ListenCount>;
+
+function earlier(
+  a: number | null | undefined,
+  b: number | null | undefined,
+): number | null {
+  if (a == null) return b ?? null;
+  if (b == null) return a;
+  return Math.min(a, b);
+}
 
 export function indexListens(items: ItemSummary[]): ListenIndex {
   const out: ListenIndex = {};
@@ -18,6 +29,7 @@ export function indexListens(items: ItemSummary[]): ListenIndex {
     out[i.item] = {
       plays: prev.plays + i.plays,
       completedPlays: prev.completedPlays + i.completedPlays,
+      firstCompletedAt: earlier(prev.firstCompletedAt, i.firstCompletedAt),
     };
   }
   return out;
@@ -27,6 +39,8 @@ export interface LessonProgress {
   no: number;
   /** 강의를 끝까지(90% 넘게) 들은 적이 있다 */
   lectureDone: boolean;
+  /** 강의를 처음 끝까지 들은 시각(ms). 이 강을 끝낸 날로 기대 일정과 견준다 */
+  lectureDoneAt: number | null;
   lecturePlays: number;
   /** 끝까지 들은 예문 수 */
   examplesHeard: number;
@@ -66,6 +80,9 @@ export function lessonProgress(
   return {
     no: lesson.no,
     lectureDone: heard(lecture),
+    lectureDoneAt: heard(lecture)
+      ? (listens[lecture]?.firstCompletedAt ?? null)
+      : null,
     lecturePlays: listens[lecture]?.plays ?? 0,
     examplesHeard: exampleHeard.filter(Boolean).length,
     examplesTotal: lesson.examples.length,
