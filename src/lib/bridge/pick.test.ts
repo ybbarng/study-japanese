@@ -39,7 +39,7 @@ const lessons = [fakeLesson(0), lesson1, lesson2];
 
 describe("pickReadableSentences", () => {
   it("문장 코너를 낱말 코너보다 먼저 두고, 못 읽는 문장과 두 박 이하 낱말은 뺀다", () => {
-    const picked = pickReadableSentences(lessons, learnedThrough("h5"), {
+    const picked = pickReadableSentences(lessons, learnedThrough("d10"), {
       lessonNos: [1],
     });
     expect(picked.map((s) => s.ja)).toEqual([
@@ -50,16 +50,20 @@ describe("pickReadableSentences", () => {
   });
 
   it("회화 코너에 다시 나온 같은 문장은 한 번만 고른다", () => {
-    const picked = pickReadableSentences(lessons, learnedThrough("h5"), {
+    const picked = pickReadableSentences(lessons, learnedThrough("d10"), {
       lessonNos: [1],
     });
     expect(picked.filter((s) => s.ja === "あおいそら。")).toHaveLength(1);
   });
 
   it("한자 낱말은 그 강까지 배운 단어의 읽는 법을 후리가나로 단다", () => {
-    const [, withKanji] = pickReadableSentences(lessons, learnedThrough("h5"), {
-      lessonNos: [1],
-    });
+    const [, withKanji] = pickReadableSentences(
+      lessons,
+      learnedThrough("d10"),
+      {
+        lessonNos: [1],
+      },
+    );
     expect(withKanji.pieces[0]).toMatchObject({
       kind: "kanji",
       text: "林",
@@ -68,7 +72,7 @@ describe("pickReadableSentences", () => {
   });
 
   it("강마다 최대 문장 수를 넘기지 않는다", () => {
-    const picked = pickReadableSentences(lessons, learnedThrough("h5"), {
+    const picked = pickReadableSentences(lessons, learnedThrough("d10"), {
       lessonNos: [1],
       maxPerLesson: 1,
     });
@@ -76,7 +80,7 @@ describe("pickReadableSentences", () => {
   });
 
   it("문장마다 그 문장이 든 예문 mp3를 함께 돌려준다", () => {
-    const [first] = pickReadableSentences(lessons, learnedThrough("h5"), {
+    const [first] = pickReadableSentences(lessons, learnedThrough("d10"), {
       lessonNos: [1],
     });
     expect(first).toMatchObject({
@@ -88,7 +92,7 @@ describe("pickReadableSentences", () => {
   });
 
   it("너무 짧은 줄(최소 박 수 미만)은 고르지 않는다", () => {
-    const picked = pickReadableSentences(lessons, learnedThrough("h5"), {
+    const picked = pickReadableSentences(lessons, learnedThrough("d10"), {
       lessonNos: [1],
       minMora: 4,
     });

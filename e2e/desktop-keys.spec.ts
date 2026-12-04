@@ -101,11 +101,14 @@ test("PC 가나 첫 읽기를 Enter·숫자 키·Backspace로 읽고, 다 읽으
 test("PC 가나 레슨 소개를 Enter·Backspace로 넘기면 곁칸 글자표가 지금 글자를 따라가고, 알아보기에서는 읽는 법을 가린 채 푼 문제를 쌓는다", async ({
   page,
 }) => {
-  await login(page, "/kana/lesson/h1");
+  await login(page, "/kana/lesson/d01");
   const aside = page.getByRole("complementary", { name: "레슨 진도와 글자표" });
-  await expect(aside).toContainText("이 레슨 히라가나 10자");
+  await expect(aside).toContainText("오늘 히라가나 5자");
   const current = aside.locator("li[aria-current=true]");
-  // 첫 장은 설명이라 강조된 글자가 없다
+  // 앞 두 장은 설명(소리 먼저 · 가나는 한 글자가 한 박)이라 강조된 글자가 없다
+  await expect(current).toHaveCount(0);
+  await expect(page.getByText("소리 먼저 · 일무따 0강")).toBeVisible();
+  await page.keyboard.press("Enter");
   await expect(current).toHaveCount(0);
 
   await page.keyboard.press("Enter");

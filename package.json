@@ -30,6 +30,7 @@
     "appendix:check": "tsx scripts/appendix/check.ts",
     "verify:app": "tsx scripts/verify/run.ts",
     "kana:audio": "node scripts/kana/cut.mjs",
+    "kana:course": "tsx scripts/kana/course-compare.ts",
     "kana:audio:verify": "node scripts/kana/verify.mjs --rows",
     "prepare": "command -v git >/dev/null 2>&1 || exit 0 && lefthook install"
   },

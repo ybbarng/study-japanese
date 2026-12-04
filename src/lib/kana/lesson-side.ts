@@ -3,7 +3,18 @@ import { type CardId, CONFUSABLE } from "./data";
 
 // PC 가나 레슨 곁칸이 단계마다 무엇을 보일지, 소개 단계를 키보드로 넘기는 판정.
 
-export type LessonStep = "intro" | "quiz" | "write" | "words" | "type" | "done";
+export type LessonStep =
+  | "intro"
+  | "quiz"
+  | "write"
+  | "mix"
+  | "game"
+  | "words"
+  | "type"
+  | "done";
+
+/** 문제를 푸는 단계(곁칸이 답을 알려 주지 않게 읽는 법을 가린다) */
+const ASKING: readonly LessonStep[] = ["quiz", "mix", "game"];
 
 /**
  * 곁칸 글자표를 어떻게 보일지.
@@ -19,7 +30,8 @@ export type ChartView = {
 };
 
 export function chartViewFor(step: LessonStep): ChartView {
-  if (step === "quiz") return { readings: false, glyphs: "all", sound: false };
+  if (ASKING.includes(step))
+    return { readings: false, glyphs: "all", sound: false };
   if (step === "write")
     return { readings: true, glyphs: "written", sound: true };
   return { readings: true, glyphs: "all", sound: true };
@@ -27,7 +39,7 @@ export function chartViewFor(step: LessonStep): ChartView {
 
 /** 비슷한 글자 비교를 보일지(퀴즈 중에는 읽는 법이 드러나므로 감춘다) */
 export function showCompare(step: LessonStep): boolean {
-  return step !== "quiz";
+  return !ASKING.includes(step);
 }
 
 /**

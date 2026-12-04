@@ -133,7 +133,7 @@ test("재생 막대가 떠 있을 때 가나 레슨 아래에 붙은 단계 표�
   await expect(bar).toBeVisible();
 
   // 재생 대기열은 브라우저에 남으므로 다른 화면으로 옮겨 가도 막대가 그대로 뜬다
-  await page.goto("/kana/lesson/h1");
+  await page.goto("/kana/lesson/d01");
   // 레슨 아래에 붙은 단계 표(소개·알아보기·…)
   const steps = page.locator("footer").getByText("소개", { exact: true });
   await expect(steps).toBeVisible();

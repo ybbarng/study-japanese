@@ -11,14 +11,35 @@ import {
   parseCardId,
 } from "@/lib/kana/data";
 import {
+  dayReadWords,
+  type LectureWord,
+  lectureReadable,
+} from "@/lib/kana/lecture-words";
+import {
   chartViewFor,
   INTRO_KEY_HELP,
+  type LessonStep,
   lessonConfusables,
   showCompare,
 } from "@/lib/kana/lesson-side";
-import { LESSON_BY_ID, LESSONS, lessonCards } from "@/lib/kana/lessons";
-import { makeQuiz, shuffle } from "@/lib/kana/quiz";
+import {
+  LESSON_BY_ID,
+  LESSONS,
+  type Lesson,
+  learnedThrough,
+  lessonCards,
+} from "@/lib/kana/lessons";
+import { dailyReviewQueue } from "@/lib/kana/maintain";
+import {
+  makeQuestion,
+  makeQuiz,
+  type Question,
+  shuffle,
+} from "@/lib/kana/quiz";
 import { useKanaStore } from "@/lib/kana/store";
+import { makeWordRound, wordsOfLessons } from "@/lib/kana/words";
+import { CheckDay } from "./check-day";
+import { FlowNext } from "./flow-next";
 import { IntroStep } from "./intro-step";
 import s from "./kana.module.css";
 import {
@@ -29,29 +50,39 @@ import {
   LessonProgressPanel,
 } from "./lesson-side";
 import { type QuizResult, QuizRunner } from "./quiz-runner";
-import { TypeStep } from "./type-step";
-import { cn, Glyph, PrimaryButton, Screen, SecondaryButton } from "./ui";
+import { cn, Glyph, Screen, SecondaryButton } from "./ui";
+import { WordRound, type WordRoundResult } from "./word-round";
 import { WordsStep } from "./words-step";
 import { WritePad } from "./write-pad";
 
+/**
+ * 하루 레슨의 차례: ① 새 글자 소개·알아보기·쓰기 ② 지금까지 배운 글자 섞어 복습
+ * ③ 게임 한 판(배운 글자로 된 낱말) ④ 방금 들은 강의 낱말 중 배운 글자로 읽히는 것 읽기
+ */
 const STEPS = [
   { key: "intro", label: "소개" },
   { key: "quiz", label: "알아보기" },
   { key: "write", label: "쓰기" },
+  { key: "mix", label: "섞어 복습" },
+  { key: "game", label: "게임" },
   { key: "words", label: "낱말 읽기" },
-  { key: "type", label: "입력" },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"] | "done";
+
+/** 섞어 복습 문제 수 */
+const MIX_SIZE = 8;
+/** 게임 문제 수 */
+const GAME_SIZE = 6;
 
 /** PC 곁칸 "키보드로 하기": 단계마다 받는 키 */
 function keyHelpFor(step: StepKey): { key: string; label: string }[] {
   if (step === "intro") return INTRO_KEY_HELP;
-  if (step === "quiz")
+  if (step === "quiz" || step === "mix")
     return [
       { key: "1~4", label: "보기 고르기" },
       { key: "Enter", label: "틀린 뒤 다음 문제" },
     ];
-  if (step === "type") return [{ key: "Enter", label: "입력한 답 맞춰 보기" }];
+  if (step === "game") return [{ key: "1~4", label: "보기 고르기" }];
   return [{ key: "Tab", label: "단추 사이 옮기기 · Enter로 누르기" }];
 }
 
@@ -62,9 +93,40 @@ function pickWriting<T>(items: T[], isBasic: boolean): T[] {
   return Array.from({ length: 5 }, (_, k) => items[Math.floor(k * step)]);
 }
 
-export function LessonRunner({ lessonId }: { lessonId: string }) {
+/** "소리 먼저" 안내 장: 그날 들을 일무따 강을 먼저 듣고 오게 한다 */
+function withListenNote(lesson: Lesson): Lesson {
+  const note = {
+    title: `소리 먼저 · 일무따 ${lesson.lecture}강`,
+    body:
+      lesson.lecture === 0
+        ? "오늘은 일무따 0강(오리엔테이션)을 먼저 들어요. 강사는 소리에 먼저 익숙해진 뒤 글자를 붙이라고 해요. 들은 뒤 이 레슨으로 글자를 익히고, 끝에서 낱말을 읽어요."
+        : `일무따 ${lesson.lecture}강을 먼저 듣고 오면 소리가 귀에 익어 글자가 쉽게 붙어요. 레슨 끝에서 방금 들은 강의 낱말 중 오늘까지 배운 글자로 된 것을 읽어요.`,
+  };
+  return { ...lesson, notes: [note, ...(lesson.notes ?? [])] };
+}
+
+export function LessonRunner({
+  lessonId,
+  lectureWords = [],
+}: {
+  lessonId: string;
+  /** 그날 강까지의 일무따 단어(서버가 교재에서 읽어 넘긴다. 없으면 레슨 낱말만) */
+  lectureWords?: LectureWord[];
+}) {
   const lesson = LESSON_BY_ID.get(lessonId);
   if (!lesson) throw new Error(`없는 레슨: ${lessonId}`);
+  if (lesson.kind === "check")
+    return <CheckDay lesson={lesson} lectureWords={lectureWords} />;
+  return <NewDay lesson={lesson} lectureWords={lectureWords} />;
+}
+
+function NewDay({
+  lesson,
+  lectureWords,
+}: {
+  lesson: Lesson;
+  lectureWords: LectureWord[];
+}) {
   const introduce = useKanaStore((st) => st.introduce);
   const answer = useKanaStore((st) => st.answer);
   const completeLesson = useKanaStore((st) => st.completeLesson);
@@ -72,10 +134,15 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
   const cards = useMemo(() => lessonCards(lesson), [lesson]);
   const withAudio = cards.some((c) => hasAudio(parseCardId(c).soundId));
   const isBasic = getSound(lesson.sounds[0]).kind === "basic";
+  const introLesson = useMemo(() => withListenNote(lesson), [lesson]);
+  const learned = useMemo(() => learnedThrough(lesson.id), [lesson.id]);
+  const lessonIndex = LESSONS.findIndex((l) => l.id === lesson.id);
 
   const [step, setStep] = useState<StepKey>("intro");
   const [sub, setSub] = useState(0);
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
+  const [mixResult, setMixResult] = useState<QuizResult | null>(null);
+  const [gameResult, setGameResult] = useState<WordRoundResult | null>(null);
   const [wordsRead, setWordsRead] = useState(0);
   const [writeIndex, setWriteIndex] = useState(0);
 
@@ -85,44 +152,80 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     [cards, withAudio],
   );
   const writing = useMemo(() => pickWriting(cards, isBasic), [cards, isBasic]);
-  const readWords = useMemo(
-    () => shuffle(lesson.words, Math.random).slice(0, 8),
-    [lesson.words],
+
+  // ② 섞어 복습: 앞날까지 배운 글자(오늘 글자 빼고)에서 잊을 때가 된 것 먼저
+  const [mix] = useState<Question[]>(() => {
+    const all = useKanaStore.getState().cards;
+    const today = new Set<string>(cards);
+    const prior = Object.fromEntries(
+      Object.entries(all).filter(([id]) => !today.has(id)),
+    ) as typeof all;
+    const q = dailyReviewQueue(prior, Date.now(), MIX_SIZE, MIX_SIZE);
+    const ids = [...q.due, ...q.extra];
+    const pool = [...Object.keys(all), ...cards] as CardId[];
+    return ids.map((id, i) => {
+      const { script, soundId } = parseCardId(id);
+      const same = pool.filter((c) => parseCardId(c).script === script);
+      const kind =
+        hasAudio(soundId) && i % 2 === 1 ? "sound-to-char" : "char-to-sound";
+      return makeQuestion(id, same, kind, Math.random);
+    });
+  });
+
+  // ③ 게임: 오늘까지 레슨 낱말로 빈칸 채우기·읽는 법 고르기
+  const game = useMemo(
+    () =>
+      makeWordRound(
+        wordsOfLessons(
+          new Set(LESSONS.slice(0, lessonIndex + 1).map((l) => l.id)),
+        ),
+        [...learned.cards],
+        Math.random,
+        GAME_SIZE,
+      ),
+    [lessonIndex, learned],
   );
-  const typeWords = useMemo(() => readWords.slice(0, 4), [readWords]);
+
+  // ④ 낱말 읽기: 방금 들은 강의 낱말 중 읽히는 것 → 레슨 낱말
+  const lectureStat = useMemo(
+    () => lectureReadable(lectureWords, lesson.lecture, learned),
+    [lectureWords, lesson.lecture, learned],
+  );
+  const [readWords] = useState(() =>
+    dayReadWords(lectureStat, shuffle(lesson.words, Math.random)),
+  );
 
   const stepIndex = STEPS.findIndex((x) => x.key === step);
   const progress =
     step === "done" ? 1 : (stepIndex + Math.min(sub, 0.99)) / STEPS.length;
   const onProgress = useCallback((f: number) => setSub(f), []);
   const goto = (k: StepKey) => {
+    // 문제가 없는 단계(첫날의 섞어 복습 등)는 건너뛴다
+    if (k === "mix" && mix.length === 0) return goto("game");
+    if (k === "game" && game.length === 0) return goto("words");
     setSub(0);
     setStep(k);
   };
 
   const nextWriting = () => {
-    if (writeIndex + 1 >= writing.length) goto("words");
+    if (writeIndex + 1 >= writing.length) goto("mix");
     else {
       setWriteIndex(writeIndex + 1);
       setSub((writeIndex + 1) / writing.length);
     }
   };
 
-  const lessonIndex = LESSONS.findIndex((l) => l.id === lesson.id);
   const nextLesson = LESSONS[lessonIndex + 1];
 
   // PC 곁칸: 지금 글자, 퀴즈에서 푼 글자, 앞 레슨까지 배운 글자(비교할 짝 고르기)
   const [introCard, setIntroCard] = useState<CardId | null>(null);
   const [answered, setAnswered] = useState<Answered[]>([]);
   const storeCards = useKanaStore((st) => st.cards);
-  const learned = useMemo(
+  const known = useMemo(
     () => new Set(Object.keys(storeCards) as CardId[]),
     [storeCards],
   );
-  const pairs = useMemo(
-    () => lessonConfusables(cards, learned),
-    [cards, learned],
-  );
+  const pairs = useMemo(() => lessonConfusables(cards, known), [cards, known]);
   const doneLessons = useKanaStore((st) => Object.keys(st.lessons).length);
   const current =
     step === "intro"
@@ -135,28 +238,48 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
     [writing, writeIndex],
   );
   const scriptName = lesson.script === "hira" ? "히라가나" : "가타카나";
+  const sideStep: LessonStep = step;
+  const percent = lectureStat.total
+    ? Math.round((lectureStat.readable.length / lectureStat.total) * 100)
+    : null;
 
   const aside = (
     <>
       <LessonProgressPanel
-        title={`${scriptName} · ${lesson.title}`}
+        title={`${lessonIndex + 1}일째 · ${lesson.title}`}
         position={lessonIndex + 1}
         total={LESSONS.length}
         done={doneLessons}
       />
-      {step === "quiz" && (
-        <AnsweredPanel answered={answered} total={quiz.length} />
+      {(step === "quiz" || step === "mix") && (
+        <AnsweredPanel
+          answered={answered}
+          total={step === "quiz" ? quiz.length : mix.length}
+        />
       )}
       <CharChart
-        title={`이 레슨 ${scriptName} ${cards.length}자`}
+        title={`오늘 ${scriptName} ${cards.length}자`}
         cards={cards}
         current={current}
-        view={chartViewFor(step)}
+        view={chartViewFor(sideStep)}
         written={written}
       />
-      {showCompare(step) && <ComparePanel pairs={pairs} current={current} />}
+      {showCompare(sideStep) && (
+        <ComparePanel pairs={pairs} current={current} />
+      )}
       <KeyHelp items={keyHelpFor(step)} />
     </>
+  );
+
+  const lectureIntro = (
+    <p
+      className="text-center text-sm text-ink-soft"
+      data-lecture-readable={percent ?? ""}
+    >
+      {percent === null
+        ? "오늘까지 배운 글자로 읽을 수 있는 낱말이에요. 소리 내어 읽어 보세요."
+        : `방금 들은 일무따 ${lesson.lecture}강 낱말 ${lectureStat.total}개 중 ${lectureStat.readable.length}개(${percent}%)를 오늘까지 배운 글자로 읽을 수 있어요.`}
+    </p>
   );
 
   return (
@@ -166,7 +289,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
       progress={progress}
       footer={
         step !== "done" && (
-          <div className="flex justify-center gap-1.5 text-xs">
+          <div className="flex flex-wrap justify-center gap-1.5 text-xs">
             {STEPS.map((x, k) => (
               <span
                 key={x.key}
@@ -187,12 +310,12 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
       }
     >
       <p className="pt-3 pb-2 text-center text-sm text-ink-faint">
-        {lesson.script === "hira" ? "히라가나" : "가타카나"} · {lesson.title}
+        {lessonIndex + 1}일째 · {scriptName} · {lesson.title}
       </p>
 
       {step === "intro" && (
         <IntroStep
-          lesson={lesson}
+          lesson={introLesson}
           cards={cards}
           onProgress={onProgress}
           onCard={setIntroCard}
@@ -206,13 +329,14 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
       {step === "quiz" && (
         <QuizRunner
           questions={quiz}
-          onAnswer={(id, ok) => {
-            answer(id, ok);
+          onAnswer={(id, ok, picked) => {
+            answer(id, ok, picked);
             setAnswered((a) => [...a, { id, ok }]);
           }}
           onProgress={onProgress}
           onDone={(r) => {
             setQuizResult(r);
+            setAnswered([]);
             goto("write");
           }}
         />
@@ -236,22 +360,50 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
         </div>
       )}
 
+      {step === "mix" && (
+        <>
+          <p className="text-center text-sm text-ink-soft">
+            앞에서 배운 글자도 섞어서 · 잊을 때가 된 글자부터
+          </p>
+          <QuizRunner
+            questions={mix}
+            onAnswer={(id, ok, picked) => {
+              answer(id, ok, picked);
+              setAnswered((a) => [...a, { id, ok }]);
+            }}
+            onProgress={onProgress}
+            onDone={(r) => {
+              setMixResult(r);
+              goto("game");
+            }}
+          />
+        </>
+      )}
+
+      {step === "game" && (
+        <>
+          <p className="text-center text-sm text-ink-soft">
+            낱말 놀이 · 오늘까지 배운 글자만
+          </p>
+          <WordRound
+            questions={game}
+            onProgress={onProgress}
+            onAnswer={(id, ok, picked) => answer(id, ok, picked)}
+            onDone={(r) => {
+              setGameResult(r);
+              goto("words");
+            }}
+          />
+        </>
+      )}
+
       {step === "words" && (
         <WordsStep
           words={readWords}
+          intro={lectureIntro}
           onProgress={onProgress}
           onDone={(n) => {
             setWordsRead(n);
-            goto("type");
-          }}
-        />
-      )}
-
-      {step === "type" && (
-        <TypeStep
-          words={typeWords}
-          onProgress={onProgress}
-          onDone={() => {
             completeLesson(lesson.id);
             goto("done");
           }}
@@ -267,7 +419,7 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
               </Glyph>
             ))}
           </div>
-          <h2 className="text-3xl font-bold">레슨 끝!</h2>
+          <h2 className="text-3xl font-bold">{lessonIndex + 1}일째 끝!</h2>
           <ul className="space-y-1 text-ink-soft">
             {quizResult && (
               <li>
@@ -276,9 +428,24 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
                   ` · 최고 ${quizResult.bestCombo} 연속`}
               </li>
             )}
+            {mixResult && (
+              <li>
+                섞어 복습 {mixResult.correct} / {mixResult.total}
+              </li>
+            )}
+            {gameResult && (
+              <li>
+                낱말 놀이 {gameResult.correct} / {gameResult.total}
+              </li>
+            )}
             <li>
               낱말 {wordsRead} / {readWords.length}개 읽음
             </li>
+            {percent !== null && (
+              <li>
+                일무따 {lesson.lecture}강 낱말 {percent}% 읽을 수 있음
+              </li>
+            )}
           </ul>
           {quizResult && quizResult.missed.length > 0 && (
             <p className="text-sm text-ink-faint">
@@ -286,25 +453,20 @@ export function LessonRunner({ lessonId }: { lessonId: string }) {
               <span lang="ja" className="text-ink-soft">
                 {quizResult.missed.map(cardChar).join(" ")}
               </span>
-              는 오늘 복습에 먼저 나와요
+              는 다음 복습에 먼저 나와요
             </p>
           )}
-          <div className="flex w-full flex-col gap-3 pt-6">
-            {nextLesson ? (
-              <Link href={`/kana/lesson/${nextLesson.id}`} className="block">
-                <PrimaryButton tabIndex={-1}>
-                  다음 레슨 · {nextLesson.title}
-                </PrimaryButton>
-              </Link>
-            ) : (
-              <Link href="/kana/game/rush" className="block">
-                <PrimaryButton tabIndex={-1}>빠르게 읽기 게임</PrimaryButton>
-              </Link>
-            )}
-            <Link href="/kana" className="block">
-              <SecondaryButton tabIndex={-1}>가나 홈</SecondaryButton>
+          <FlowNext finished="lesson" />
+          {nextLesson && (
+            <Link
+              href={`/kana/lesson/${nextLesson.id}`}
+              className="block w-full"
+            >
+              <SecondaryButton tabIndex={-1}>
+                내일 레슨 미리 하기 · {nextLesson.title}
+              </SecondaryButton>
             </Link>
-          </div>
+          )}
         </div>
       )}
     </Screen>

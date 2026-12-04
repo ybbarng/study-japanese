@@ -11,6 +11,7 @@ import { KIND_LABEL } from "@/lib/ilmuta/labels";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { exampleTrack } from "@/lib/ilmuta/tracks";
 import type { Sentence } from "@/lib/textbook/schema";
+import { KanaReadPractice } from "./kana-read-practice";
 import type { StepProps } from "./lesson-types";
 import { PlayCard } from "./play-card";
 import { RubyText } from "./ruby-text";
@@ -73,6 +74,9 @@ export function StepWords({ data, listens }: StepProps) {
           </section>
         );
       })}
+      <KanaReadPractice
+        words={examplesOf(lesson, "words").flatMap((e) => e.sentences)}
+      />
     </div>
   );
 }

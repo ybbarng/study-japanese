@@ -1,7 +1,7 @@
 /**
  * 앱 확인: 로컬에 실제 교재로 앱을 띄워 사람처럼 조작하고 그림·로그 증거를 남긴다.
  *
- *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,appendix,schedule] [--book ilmuta,ilmunta] [--lesson 1]
+ *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule] [--book ilmuta,ilmunta] [--lesson 1]
  *                   [--views phone,desktop] [--no-build] [--min-picture-rate 0.5]
  *
  * 왜: "끝났다"고 했다가 학습자 화면에서 틀린 일이 되풀이됐다(운영 오디오 404, 그림이 낱말 30%에만).
@@ -18,6 +18,7 @@ import { type Browser, chromium, devices } from "@playwright/test";
 import { Evidence } from "./evidence";
 import { appendixFlow, lectureAsideFlow } from "./flows/appendix";
 import { kanaOfflineFlow } from "./flows/kana-offline";
+import { kanaRetentionFlow } from "./flows/kana-retention";
 import { kanaWriteFlow } from "./flows/kana-write";
 import { lectureFlow, picturesFlow } from "./flows/lecture";
 import { scheduleFlow } from "./flows/schedule";
@@ -35,7 +36,8 @@ const { values } = parseArgs({
   options: {
     flows: {
       type: "string",
-      default: "lecture,pictures,kana-write,kana-offline,appendix,schedule",
+      default:
+        "lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule",
     },
     lesson: { type: "string", default: "1" },
     book: { type: "string", default: "ilmuta,ilmunta" },
@@ -215,6 +217,21 @@ async function main() {
           ev,
           view,
           password: inst?.password ?? "",
+        }),
+      );
+    if (flows.has("kana-retention"))
+      // 기억 유지도 방문자로, 볼 것마다 기록을 넣은 새 칸에서
+      await step("kana-retention", () =>
+        kanaRetentionFlow({
+          browser: browser as Browser,
+          contextOptions: {
+            ...vp,
+            baseURL: base,
+            locale: "ko-KR",
+            timezoneId: "Asia/Seoul",
+          },
+          ev,
+          view,
         }),
       );
     if (flows.has("kana-offline"))
