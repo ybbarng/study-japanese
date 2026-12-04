@@ -22,6 +22,8 @@ export interface HomeData {
   ilmuta: {
     pick: ReturnType<typeof pickContinue>;
     lectureDone: number[];
+    /** 강의를 처음 끝까지 들은 시각 [강 번호, ms] (기대 일정 판정) */
+    lectureDoneAt: [number, number][];
     nextListen: number | null;
     pendingWriting: number[];
     titles: { no: number; title: string; titleKo?: string }[];
@@ -65,6 +67,11 @@ async function loadIlmutaPart(nowMs: number): Promise<HomeData["ilmuta"]> {
   return {
     pick,
     lectureDone: progress.filter((p) => p.lectureDone).map((p) => p.no),
+    lectureDoneAt: progress.flatMap((p) =>
+      p.lectureDoneAt === null
+        ? []
+        : [[p.no, p.lectureDoneAt] as [number, number]],
+    ),
     nextListen,
     pendingWriting: pendingWriting(progress),
     titles: map.rows.map((r) => ({

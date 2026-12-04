@@ -1,6 +1,10 @@
+import type { HomePaceItem } from "@/lib/today/home-pace";
 import type { MonthQuota } from "@/lib/today/schedule";
+import { PaceLines } from "./pace-lines";
 
 interface Props {
+  /** 기대 일정 줄(가나·일무따) */
+  pace: HomePaceItem[];
   kana: { learned: number; total: number };
   ilmuta: number | null;
   /** 2분기부터 보인다 */
@@ -39,7 +43,14 @@ function goalText(q: MonthQuota, month: number): string {
 }
 
 /** 지금 어디까지: 가나 글자, 일무따 강, 일문따 과, 이번 달 목표 */
-export function ProgressPanel({ kana, ilmuta, ilmunta, quota, month }: Props) {
+export function ProgressPanel({
+  kana,
+  ilmuta,
+  ilmunta,
+  quota,
+  month,
+  pace,
+}: Props) {
   return (
     <section aria-label="지금 어디까지">
       <h2 className="pb-2 text-sm text-ink-faint">지금 어디까지</h2>
@@ -78,6 +89,7 @@ export function ProgressPanel({ kana, ilmuta, ilmunta, quota, month }: Props) {
           </div>
         ) : null}
       </div>
+      <PaceLines items={pace} />
     </section>
   );
 }

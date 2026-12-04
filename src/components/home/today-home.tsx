@@ -5,6 +5,7 @@ import { SplitColumns } from "@/components/shell/page-frame";
 import { LESSONS } from "@/lib/kana/lessons";
 import { todayPlan } from "@/lib/kana/plan";
 import { actionHref } from "@/lib/today/actions";
+import { homePaceItems } from "@/lib/today/home-pace";
 import { kstDate } from "@/lib/today/kst";
 import { minutesLabel, studyStreak } from "@/lib/today/listening";
 import { pickToday } from "@/lib/today/pick";
@@ -47,6 +48,12 @@ export function TodayHome({ data }: { data: HomeData }) {
       : null,
   });
 
+  const pace = homePaceItems({
+    ilmutaDoneAt: data.ilmuta?.lectureDoneAt ?? null,
+    kanaLessons: kana.lessons,
+    nowMs,
+  });
+
   const header = (
     <header className="flex items-baseline justify-between">
       <p lang="ja" className="font-ja-serif text-4xl font-bold tracking-widest">
@@ -65,6 +72,7 @@ export function TodayHome({ data }: { data: HomeData }) {
         {header}
         <BeforeStart
           daysLeft={today.daysLeft}
+          pace={pace}
           lesson0Sec={
             data.ilmuta?.playable.find((l) => l.no === 0)?.lecture
               .durationSec ?? null
@@ -147,6 +155,7 @@ export function TodayHome({ data }: { data: HomeData }) {
               }
               quota={today.quota}
               month={date.month}
+              pace={pace}
             />
           </>
         }

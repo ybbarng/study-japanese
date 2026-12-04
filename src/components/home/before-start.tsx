@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { SplitColumns } from "@/components/shell/page-frame";
 import { LESSONS } from "@/lib/kana/lessons";
+import type { HomePaceItem } from "@/lib/today/home-pace";
 import { BookLinks } from "./book-links";
+import { PaceLines } from "./pace-lines";
 import { Tools } from "./tools";
 
 interface Props {
   daysLeft: number;
+  /** 시작 전에 미리 끝낸 것이 있으면 그 앞섬(없으면 빈 목록) */
+  pace?: HomePaceItem[];
   /** 일무따 0강 강의 길이(초). 교재가 없으면 null */
   lesson0Sec: number | null;
 }
@@ -17,10 +21,15 @@ const PREVIEW_CARD =
   "block rounded-2xl bg-bg-raised p-4 hover:bg-bg-sunken active:bg-bg-sunken";
 
 /** 2027년 1월 1일 전: 무엇을 하게 될지 미리 보고, 준비만 해 둔다(미리 시작은 권하지 않는다) */
-export function BeforeStart({ daysLeft, lesson0Sec }: Props) {
+export function BeforeStart({ daysLeft, lesson0Sec, pace = [] }: Props) {
   return (
     <SplitColumns
-      main={<Countdown daysLeft={daysLeft} lesson0Sec={lesson0Sec} />}
+      main={
+        <>
+          <Countdown daysLeft={daysLeft} lesson0Sec={lesson0Sec} />
+          <PaceLines items={pace} />
+        </>
+      }
       side={
         <>
           <Prepare />
