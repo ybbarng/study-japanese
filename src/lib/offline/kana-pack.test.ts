@@ -10,17 +10,21 @@ import {
 } from "./kana-pack";
 
 describe("가나 화면 받아 둘 파일", () => {
-  it("가나 홈·복습·써 보기와 모든 레슨 화면을 담는다", () => {
+  it("가나 홈·복습·써 보기·기억 유지 화면과 모든 레슨 화면을 담는다", () => {
     expect(KANA_PAGES).toEqual(
       expect.arrayContaining([
         "/kana",
         "/kana/review",
         "/kana/write",
+        "/kana/check",
+        "/kana/pairs",
+        "/kana/dictation",
+        "/kana/game/words",
         `/kana/lesson/${LESSONS[0].id}`,
         `/kana/lesson/${LESSONS[LESSONS.length - 1].id}`,
       ]),
     );
-    expect(KANA_PAGES).toHaveLength(5 + LESSONS.length);
+    expect(KANA_PAGES).toHaveLength(9 + LESSONS.length);
   });
 
   it("교재 문장을 서버에서 읽는 다리 읽기 화면은 담지 않는다", () => {

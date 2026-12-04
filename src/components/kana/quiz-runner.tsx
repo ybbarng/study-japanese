@@ -24,9 +24,13 @@ export function QuizRunner({
   onAnswer,
   onDone,
   onProgress,
+  retry = true,
 }: {
   questions: Question[];
-  onAnswer: (id: CardId, correct: boolean) => void;
+  /** `picked`는 학습자가 고른 보기(헷갈린 짝 기록용) */
+  onAnswer: (id: CardId, correct: boolean, picked: CardId) => void;
+  /** 거짓이면 틀린 문제를 끝에 다시 내지 않는다(주간 점검) */
+  retry?: boolean;
   onDone: (r: QuizResult) => void;
   onProgress?: (fraction: number) => void;
 }) {
@@ -86,7 +90,7 @@ export function QuizRunner({
     if (answered) return;
     setPicked(c);
     const ok = c === q.answer;
-    onAnswer(q.answer, ok);
+    onAnswer(q.answer, ok, c);
     if (ok) {
       // 다시 낸 문제를 맞힌 것은 첫 시도 정답 수에 넣지 않는다
       if (!retried.current.has(index)) stats.current.correct += 1;
@@ -99,7 +103,7 @@ export function QuizRunner({
       setCombo(0);
       stats.current.missed.add(q.answer);
       // 틀린 문제는 끝에 한 번 더(다시 낸 문제를 또 틀려도 더 붙이지 않는다. 그 글자는 복습에 먼저 나온다)
-      if (!retried.current.has(index)) {
+      if (retry && !retried.current.has(index)) {
         const again: Question = { ...q, choices: [...q.choices].reverse() };
         retried.current.add(queue.length);
         setQueue([...queue, again]);
@@ -207,7 +211,7 @@ export function QuizRunner({
       <div className="h-20 pt-4">
         {answered && !isRight && (
           <PrimaryButton ref={nextRef} onClick={next}>
-            {retried.current.has(index)
+            {!retry || retried.current.has(index)
               ? "다음 (복습에 먼저 나와요)"
               : "다음 (끝에 한 번 더 나와요)"}
           </PrimaryButton>

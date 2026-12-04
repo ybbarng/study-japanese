@@ -5,22 +5,27 @@ import { useState } from "react";
 import { KeyHelp } from "@/components/keyboard/key-help";
 import { type CardId, cardChar, hasAudio, parseCardId } from "@/lib/kana/data";
 import { chartViewFor } from "@/lib/kana/lesson-side";
+import { dailyReviewQueue } from "@/lib/kana/maintain";
 import { makeQuestion, type Question } from "@/lib/kana/quiz";
-import { type CardState, dueQueue } from "@/lib/kana/srs";
 import { useKanaStore } from "@/lib/kana/store";
+import { FlowNext } from "./flow-next";
 import s from "./kana.module.css";
 import { type Answered, AnsweredPanel, CharChart } from "./lesson-side";
 import { type QuizResult, QuizRunner } from "./quiz-runner";
 import { cn, Glyph, PrimaryButton, Screen, SecondaryButton } from "./ui";
 
-/** 오늘 복습: 마지막에 틀린 글자, 잊을 때가 된 글자 순으로 최대 20개 */
+/**
+ * 오늘 복습: 마지막에 틀린 글자, 잊을 때가 된 글자 순으로 최대 20개.
+ * 때가 된 글자가 10자보다 적으면 오래 안 본 글자로 채운다(레슨을 끝낸 뒤에도 날마다 짧게 이어지게).
+ */
 export function ReviewSession() {
   const answer = useKanaStore((st) => st.answer);
+  const markDone = useKanaStore((st) => st.markDone);
   const [questions] = useState<Question[]>(() => {
-    // 저장된 카드만 들어 있으므로 비어 있는 값은 없다
-    const cards = useKanaStore.getState().cards as Record<CardId, CardState>;
+    const cards = useKanaStore.getState().cards;
     const learned = Object.keys(cards) as CardId[];
-    return dueQueue(cards, Date.now(), 20).map((id, i) => {
+    const q = dailyReviewQueue(cards, Date.now());
+    return [...q.due, ...q.extra].map((id, i) => {
       const { script, soundId } = parseCardId(id);
       const pool = learned.filter((c) => parseCardId(c).script === script);
       const kind =
@@ -104,14 +109,7 @@ export function ReviewSession() {
               </span>
             </p>
           )}
-          <div className="flex w-full flex-col gap-3 pt-6">
-            <Link href="/kana">
-              <PrimaryButton tabIndex={-1}>가나 홈</PrimaryButton>
-            </Link>
-            <Link href="/kana/game/rush">
-              <SecondaryButton tabIndex={-1}>빠르게 읽기 게임</SecondaryButton>
-            </Link>
-          </div>
+          <FlowNext finished="review" />
         </div>
       </Screen>
     );
@@ -128,12 +126,15 @@ export function ReviewSession() {
       </p>
       <QuizRunner
         questions={questions}
-        onAnswer={(id, ok) => {
-          answer(id, ok);
+        onAnswer={(id, ok, picked) => {
+          answer(id, ok, picked);
           setAnswered((a) => [...a, { id, ok }]);
         }}
         onProgress={setProgress}
-        onDone={setResult}
+        onDone={(r) => {
+          markDone("review");
+          setResult(r);
+        }}
       />
     </Screen>
   );

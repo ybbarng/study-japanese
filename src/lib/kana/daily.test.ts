@@ -88,24 +88,43 @@ describe("todayFlow", () => {
     expect(nextFlowStep(todayFlow(d, T0))).toBeNull();
   });
 
-  it("레슨 기간에는 복습 → 레슨 뒤에 짝 연습과 듣고 쓰기를 날마다 하나씩 번갈아 낸다", () => {
+  it("과정 기간에는 그날 레슨 하나만 이끈다(섞어 복습·게임·낱말 읽기는 레슨 안에 있다)", () => {
     const d = afterLessons(4);
-    const day1 = ids(d, T0);
-    const day2 = ids(d, T0 + DAY);
-    expect(day1.slice(0, 3)).toEqual(["check", "review", "lesson"]);
-    const extra = (x: string[]) =>
-      x.filter((s) => s === "pairs" || s === "dictation");
-    expect(extra(day1)).toHaveLength(1);
-    expect(extra(day2)).toHaveLength(1);
-    expect(extra(day1)).not.toEqual(extra(day2));
-    expect(day1).not.toContain("words");
+    expect(todayFlow(d, T0)).toMatchObject([
+      { id: "lesson", href: "/kana/lesson/d05", done: false },
+    ]);
   });
 
-  it("레슨 기간이어도 실제로 헷갈린 짝이 있으면 그날 짝 연습을 넣는다", () => {
+  it("과정 기간이어도 며칠 걸러 복습이 8자 넘게 쌓였으면 복습을 먼저 둔다", () => {
     let d = afterLessons(4);
-    d = answer(d, "hira:sa", false, T0, "hira:chi");
-    expect(ids(d, T0)).toContain("pairs");
-    expect(ids(d, T0 + DAY)).toContain("pairs");
+    const wrong = [
+      "hira:a",
+      "hira:i",
+      "hira:u",
+      "hira:e",
+      "hira:o",
+      "hira:ka",
+      "hira:ki",
+      "hira:ku",
+    ] as const;
+    for (const id of wrong) d = answer(d, id, false, T0 - DAY);
+    expect(ids(d)).toEqual(["review", "lesson"]);
+  });
+
+  it("점검일 레슨은 점검이라고 알린다", () => {
+    const d = afterLessons(6);
+    expect(todayFlow(d, T0)[0]).toMatchObject({
+      href: "/kana/lesson/d07",
+      sub: expect.stringContaining("점검"),
+    });
+  });
+
+  it("히라가나 기본을 마친 날에는 레슨 뒤에 첫 읽기를 둔다", () => {
+    const base = afterLessons(10);
+    const lessons = Object.fromEntries(
+      Object.entries(base.lessons).filter(([id]) => !id.startsWith("read-")),
+    );
+    expect(ids({ ...base, lessons })).toEqual(["lesson", "bridge"]);
   });
 
   it("오늘 레슨을 끝냈으면 레슨 단계는 끝낸 것으로 보인다", () => {

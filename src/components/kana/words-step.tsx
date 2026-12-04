@@ -12,10 +12,14 @@ export function WordsStep({
   words,
   onDone,
   onProgress,
+  intro,
 }: {
-  words: Word[];
+  /** `from`이 있으면(교재 낱말) 어디서 나온 낱말인지 작게 붙인다 */
+  words: (Word & { from?: string })[];
   onDone: (read: number) => void;
   onProgress: (f: number) => void;
+  /** 위 안내 글을 바꾼다 */
+  intro?: React.ReactNode;
 }) {
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(false);
@@ -36,9 +40,11 @@ export function WordsStep({
 
   return (
     <div className="flex flex-1 flex-col">
-      <p className="text-center text-sm text-ink-soft">
-        배운 글자로 읽을 수 있는 낱말이에요. 소리 내어 읽어 보세요.
-      </p>
+      {intro ?? (
+        <p className="text-center text-sm text-ink-soft">
+          배운 글자로 읽을 수 있는 낱말이에요. 소리 내어 읽어 보세요.
+        </p>
+      )}
       <div
         key={i}
         className={cn(
@@ -46,6 +52,11 @@ export function WordsStep({
           s.enter,
         )}
       >
+        {word.from && (
+          <span className="rounded-full bg-accent-soft px-3 py-0.5 text-xs text-accent">
+            {word.from}
+          </span>
+        )}
         <div className="flex flex-wrap items-end justify-center gap-1">
           {tokenize(word.kana).map((u, k) => (
             <span

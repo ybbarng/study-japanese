@@ -5,6 +5,7 @@ import type { FileGroup } from "./pack";
 // 가나 화면(가나 홈·레슨·복습·써 보기·놀이)을 끊긴 곳에서도 쓰게 받아 둘 파일 목록. 화면을 모르는 순수 함수다.
 // 강 묶음(pack.ts)과 달리 가나는 교재 출처와 상관없고 작아서(소리 71개 0.6MB 남짓) 처음 열 때 저절로 받는다
 // (kana-manager.ts). 가나 → 일무따 다리 읽기(/kana/read/*)는 교재 문장을 서버에서 읽어 넣으므로 받지 않는다.
+// 레슨 화면은 그날 강의 낱말(교재)을 서버에서 넣지만 몇 낱말뿐이라, 받을 때의 화면을 그대로 받아 둔다.
 
 /** 가나 화면 주소. 레슨은 모두 담는다 */
 export const KANA_PAGES: readonly string[] = [
@@ -13,6 +14,10 @@ export const KANA_PAGES: readonly string[] = [
   "/kana/write",
   "/kana/game/match",
   "/kana/game/rush",
+  "/kana/game/words",
+  "/kana/check",
+  "/kana/pairs",
+  "/kana/dictation",
   ...LESSONS.map((l) => `/kana/lesson/${l.id}`),
 ];
 

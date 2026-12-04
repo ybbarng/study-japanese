@@ -103,10 +103,10 @@ export function RushGame() {
   const scoreRef = useRef(0);
   scoreRef.current = score;
 
-  const miss = (id: CardId) => {
+  const miss = (id: CardId, picked?: CardId) => {
     setCombo(0);
     setMissed((m) => (m.includes(id) ? m : [...m, id]));
-    if (known.has(id)) answer(id, false);
+    if (known.has(id)) answer(id, false, picked);
     setFlash({
       kind: "miss",
       text: getSound(parseCardId(id).soundId).ko,
@@ -128,7 +128,7 @@ export function RushGame() {
       void playSound(parseCardId(q.answer).soundId);
       setTimeout(() => nextQuestion(q.answer), 180);
     } else {
-      miss(q.answer);
+      miss(q.answer, c);
       setTimeout(() => nextQuestion(q.answer), 700);
     }
   };
