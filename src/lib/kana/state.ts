@@ -23,6 +23,53 @@ export interface KanaData {
   days: string[];
   /** 써 보기 연습 기록. 카드 id → 기록 */
   writes: Partial<Record<CardId, WriteRecord>>;
+  /** 주간 점검 기록(오래된 것부터, 최근 52번만) */
+  checks: CheckRecord[];
+  /** 헷갈린 기록. 키는 두 카드 id를 정렬해 `|`로 이은 것(`pairKey`) */
+  confusions: Record<string, ConfusionRecord>;
+  /** 헷갈리는 짝 묶음 id → 마지막으로 연습한 시각 */
+  pairs: Record<string, number>;
+  /** 오늘 끝낸 "오늘 할 것" 단계 */
+  today: TodayDone;
+}
+
+/** 일주일에 한 번 배운 글자 전체에서 뽑아 보는 시간 잰 점검 */
+export interface CheckRecord {
+  /** 끝낸 시각(ms) */
+  at: number;
+  /** 그 주의 월요일(YYYY-MM-DD, 기기 시간대) */
+  week: string;
+  total: number;
+  correct: number;
+  /** 첫 문제부터 마지막 답까지 걸린 시간(ms) */
+  ms: number;
+  /** 틀린 글자 */
+  missed: CardId[];
+}
+
+/** 정답 대신 다른 글자를 고른 횟수(두 글자 짝마다) */
+export interface ConfusionRecord {
+  miss: number;
+  /** 마지막으로 헷갈린 시각(ms) */
+  last: number;
+}
+
+export interface TodayDone {
+  /** YYYY-MM-DD. 날이 바뀌면 `done`은 지난 것이다 */
+  day: string;
+  done: string[];
+}
+
+/** 헷갈린 기록 키: 두 카드 id를 정렬해 `|`로 잇는다(순서와 상관없이 같은 짝) */
+export function pairKey(a: CardId, b: CardId): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
+/** 오늘 끝낸 단계들. 날이 바뀌었으면 빈 집합 */
+export function doneToday(data: KanaData, now: number): Set<string> {
+  return data.today.day === dayKey(now)
+    ? new Set(data.today.done)
+    : new Set<string>();
 }
 
 /** 써 보기에서 한 글자를 다 쓴 기록 */
@@ -44,7 +91,70 @@ export function emptyKanaData(now = 0): KanaData {
     bests: {},
     days: [],
     writes: {},
+    checks: [],
+    confusions: {},
+    pairs: {},
+    today: { day: "", done: [] },
   };
+}
+
+/** 주간 점검 기록은 1년치(52번)만 남긴다 */
+export const MAX_CHECKS = 52;
+
+/** "오늘 할 것"의 한 단계를 끝냈다 */
+export function markDone(data: KanaData, step: string, now: number): KanaData {
+  const done = doneToday(data, now);
+  done.add(step);
+  return touch({ ...data, today: { day: dayKey(now), done: [...done] } }, now);
+}
+
+/**
+ * 주간 점검을 끝냈다. 기록을 남기고 오늘 할 것의 "check"를 끝낸 것으로 적는다.
+ * 틀린 글자를 앞 상자로 돌리는 일은 문제마다 `answer`가 이미 했다.
+ */
+export function recordCheck(
+  data: KanaData,
+  check: Omit<CheckRecord, "week" | "at">,
+  week: string,
+  now: number,
+): KanaData {
+  const checks = [...data.checks, { ...check, week, at: now }].slice(
+    -MAX_CHECKS,
+  );
+  return markDone({ ...data, checks }, "check", now);
+}
+
+/**
+ * 헷갈리는 짝 묶음을 연습했다. 묶음 안 문제를 모두 맞혔으면 그 묶음 글자끼리의 헷갈린 기록을
+ * 하나씩 덜어 낸다(고친 짝이 언제까지나 맨 앞에 나오지 않게).
+ */
+export function recordPairs(
+  data: KanaData,
+  groupId: string,
+  cards: readonly CardId[],
+  allCorrect: boolean,
+  now: number,
+): KanaData {
+  const confusions = { ...data.confusions };
+  if (allCorrect)
+    for (const a of cards)
+      for (const b of cards) {
+        if (a >= b) continue;
+        const k = pairKey(a, b);
+        const r = confusions[k];
+        if (!r) continue;
+        if (r.miss <= 1) delete confusions[k];
+        else confusions[k] = { ...r, miss: r.miss - 1 };
+      }
+  return markDone(
+    {
+      ...data,
+      confusions,
+      pairs: { ...data.pairs, [groupId]: now },
+    },
+    "pairs",
+    now,
+  );
 }
 
 /** 써 보기에서 글자 하나를 다 썼다. `solo`는 빈 칸에 혼자 틀림 없이 썼는지 */
@@ -89,16 +199,38 @@ export function introduce(
   return touch({ ...data, cards }, now);
 }
 
-/** 문제에 답했다. 없는 카드면 새로 만들고 답을 적는다. */
+/**
+ * 문제에 답했다. 없는 카드면 새로 만들고 답을 적는다.
+ * 틀렸을 때 고른 글자(`picked`)를 주면 두 글자가 헷갈린 기록도 남긴다(같은 글자 종류끼리만).
+ */
 export function answer(
   data: KanaData,
   id: CardId,
   correct: boolean,
   now: number,
+  picked?: CardId,
 ): KanaData {
   const card = data.cards[id] ?? newCard(now);
+  let confusions = data.confusions;
+  if (
+    !correct &&
+    picked &&
+    picked !== id &&
+    picked.split(":")[0] === id.split(":")[0]
+  ) {
+    const k = pairKey(id, picked);
+    const prev = confusions[k];
+    confusions = {
+      ...confusions,
+      [k]: { miss: (prev?.miss ?? 0) + 1, last: now },
+    };
+  }
   return touch(
-    { ...data, cards: { ...data.cards, [id]: review(card, correct, now) } },
+    {
+      ...data,
+      confusions,
+      cards: { ...data.cards, [id]: review(card, correct, now) },
+    },
     now,
   );
 }
@@ -191,8 +323,69 @@ function readWrites(v: unknown): Partial<Record<CardId, WriteRecord>> {
   return out;
 }
 
+// 아래 넷은 2026-12 기억 유지(주간 점검·헷갈리는 짝·오늘 할 것 흐름)와 함께 생겼다.
+// 그 전에 저장한 상태에는 없으므로 없으면 빈 값으로 읽는다.
+
+function readChecks(v: unknown): CheckRecord[] {
+  if (v === undefined) return [];
+  if (!Array.isArray(v)) throw new KanaShapeError("checks");
+  return v.map((r, i) => {
+    if (
+      !isRecord(r) ||
+      !isNumber(r.at) ||
+      typeof r.week !== "string" ||
+      !isNumber(r.total) ||
+      !isNumber(r.correct) ||
+      !isNumber(r.ms) ||
+      !isStringArray(r.missed)
+    )
+      throw new KanaShapeError(`checks.${i}`);
+    return {
+      at: r.at,
+      week: r.week,
+      total: r.total,
+      correct: r.correct,
+      ms: r.ms,
+      missed: r.missed.filter((id) => cardIdSet.has(id)) as CardId[],
+    };
+  });
+}
+
+function readConfusions(v: unknown): Record<string, ConfusionRecord> {
+  if (v === undefined) return {};
+  if (!isRecord(v)) throw new KanaShapeError("confusions");
+  const out: Record<string, ConfusionRecord> = {};
+  for (const [k, r] of Object.entries(v)) {
+    if (!isRecord(r) || !isNumber(r.miss) || !isNumber(r.last))
+      throw new KanaShapeError(`confusions.${k}`);
+    const ids = k.split("|");
+    if (ids.length === 2 && ids.every((id) => cardIdSet.has(id)))
+      out[k] = { miss: r.miss, last: r.last };
+  }
+  return out;
+}
+
+function readToday(v: unknown): TodayDone {
+  if (v === undefined) return { day: "", done: [] };
+  if (!isRecord(v) || typeof v.day !== "string" || !isStringArray(v.done))
+    throw new KanaShapeError("today");
+  return { day: v.day, done: v.done };
+}
+
 export function serializeKanaData(data: KanaData): string {
-  const { version, updatedAt, cards, lessons, bests, days, writes } = data;
+  const {
+    version,
+    updatedAt,
+    cards,
+    lessons,
+    bests,
+    days,
+    writes,
+    checks,
+    confusions,
+    pairs,
+    today,
+  } = data;
   return JSON.stringify({
     version,
     updatedAt,
@@ -201,6 +394,10 @@ export function serializeKanaData(data: KanaData): string {
     bests,
     days,
     writes,
+    checks,
+    confusions,
+    pairs,
+    today,
   });
 }
 
@@ -224,5 +421,9 @@ export function parseKanaData(json: string): KanaData {
     bests: readNumbers(raw.bests, "bests"),
     days: raw.days,
     writes: readWrites(raw.writes),
+    checks: readChecks(raw.checks),
+    confusions: readConfusions(raw.confusions),
+    pairs: raw.pairs === undefined ? {} : readNumbers(raw.pairs, "pairs"),
+    today: readToday(raw.today),
   };
 }
