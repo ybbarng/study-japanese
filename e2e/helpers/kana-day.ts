@@ -80,6 +80,11 @@ export async function runLessonDay(
     const pad = page.getByLabel(/쓰기 칸$/);
     if (await pad.isVisible()) {
       seen.add("write");
+      // 칸이 먼저 보이고 획 데이터는 따로 받아 붙는다(폰에서 비어 있는 본보기를 읽은 일이 있다)
+      await page
+        .locator("svg[data-stroke-guide] path[data-stroke]")
+        .first()
+        .waitFor({ state: "attached", timeout: 20_000 });
       await traceGuide(page, pad);
       await page.getByRole("button", { name: "다 썼어요" }).click();
       await page.getByRole("button", { name: "다음 글자" }).click();

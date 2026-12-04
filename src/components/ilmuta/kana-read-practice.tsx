@@ -104,7 +104,12 @@ export function KanaReadPractice({ words }: { words: readonly ContextWord[] }) {
               picked ? "visible" : "invisible",
             )}
           >
-            <span lang="ja">{q.word.ja}</span> · {q.word.ko}
+            {q.word.ja !== q.kana && (
+              <>
+                <span lang="ja">{q.word.ja}</span> ·{" "}
+              </>
+            )}
+            {q.word.ko}
           </p>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             {q.choices.map((c, k) => (
