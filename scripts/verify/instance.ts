@@ -123,6 +123,8 @@ export async function start(logFile: string): Promise<Instance> {
         // .env.local보다 프로세스 환경이 먼저다. 운영 암호를 쓰지 않는다
         SITE_PASSWORD: password,
         SESSION_SECRET: randomBytes(32).toString("hex"),
+        // 날짜에 따라 달라지는 화면(기대 일정)을 ?now=로 넣어 본다. 이 로컬 인스턴스에서만 켠다
+        ALLOW_NOW_PARAM: "1",
       },
     },
   );

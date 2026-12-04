@@ -1,7 +1,7 @@
 /**
  * 앱 확인: 로컬에 실제 교재로 앱을 띄워 사람처럼 조작하고 그림·로그 증거를 남긴다.
  *
- *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,appendix] [--book ilmuta,ilmunta] [--lesson 1]
+ *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,appendix,schedule] [--book ilmuta,ilmunta] [--lesson 1]
  *                   [--views phone,desktop] [--no-build] [--min-picture-rate 0.5]
  *
  * 왜: "끝났다"고 했다가 학습자 화면에서 틀린 일이 되풀이됐다(운영 오디오 404, 그림이 낱말 30%에만).
@@ -20,6 +20,7 @@ import { appendixFlow, lectureAsideFlow } from "./flows/appendix";
 import { kanaOfflineFlow } from "./flows/kana-offline";
 import { kanaWriteFlow } from "./flows/kana-write";
 import { lectureFlow, picturesFlow } from "./flows/lecture";
+import { scheduleFlow } from "./flows/schedule";
 import {
   assertLocal,
   build,
@@ -34,7 +35,7 @@ const { values } = parseArgs({
   options: {
     flows: {
       type: "string",
-      default: "lecture,pictures,kana-write,kana-offline,appendix",
+      default: "lecture,pictures,kana-write,kana-offline,appendix,schedule",
     },
     lesson: { type: "string", default: "1" },
     book: { type: "string", default: "ilmuta,ilmunta" },
@@ -200,6 +201,22 @@ async function main() {
       await step("kana-write", () => kanaWriteFlow({ page: p2, ev, view }));
       await anon.close();
     }
+    if (flows.has("schedule"))
+      await step("schedule", () =>
+        scheduleFlow({
+          page,
+          browser: browser as Browser,
+          contextOptions: {
+            ...vp,
+            baseURL: base,
+            locale: "ko-KR",
+            timezoneId: "Asia/Seoul",
+          },
+          ev,
+          view,
+          password: inst?.password ?? "",
+        }),
+      );
     if (flows.has("kana-offline"))
       // 가나 받아 두기도 방문자로, 칸마다 새로(받은 것이 없는 칸에서 시작)
       await step("kana-offline", () =>
