@@ -97,12 +97,15 @@ test("헷갈리는 짝: 실제로 헷갈린 さ·ち 짝을 먼저 나란히 보
   await expect(page.locator("[data-pair-card='hira:sa']")).toBeVisible();
   await page.getByRole("button", { name: "골라 보기" }).click();
   // 보기는 묶음 글자 셋뿐
-  await expect(page.locator("main button.h-24")).toHaveCount(3);
+  // (소리 문제의 큰 소리 단추도 h-24라 이름표가 있는 단추는 뺀다)
+  await expect(page.locator("main button.h-24:not([aria-label])")).toHaveCount(
+    3,
+  );
   for (let i = 0; i < 40; i++) {
     if (await page.getByRole("button", { name: "골라 보기" }).isVisible())
       await page.getByRole("button", { name: "골라 보기" }).click();
     if (await page.getByText("짝 연습 끝!").isVisible()) break;
-    if (await page.locator("main button.h-24:not([disabled])").count()) {
+    if (await page.locator("main button.h-24:not([aria-label])").count()) {
       await answerQuiz(page);
       await page.clock.runFor(700);
     }
