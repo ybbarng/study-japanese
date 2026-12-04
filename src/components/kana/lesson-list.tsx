@@ -1,17 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { PaceMark } from "@/components/schedule/pace-mark";
 import { isBridgeOpen, withBridges } from "@/lib/bridge/bridges";
 import { LESSON_BY_ID, LESSONS } from "@/lib/kana/lessons";
+import { kanaPlannedMs, kanaUnitPace } from "@/lib/kana/schedule";
 import { cn } from "./ui";
 
 /** 가나 레슨 목록. 첫 읽기(다리 레슨)는 열리는 레슨 바로 뒤에 끼운다 */
 export function LessonList({
   completed,
+  lessonDoneAt,
+  nowMs,
   nextId,
 }: {
   /** 끝낸 레슨·다리 id */
   completed: ReadonlySet<string>;
+  /** 레슨 id → 끝낸 시각(기대 일정 판정) */
+  lessonDoneAt: Readonly<Record<string, number>>;
+  nowMs: number;
   /** 오늘 권하는 레슨·다리 id */
   nextId: string | null;
 }) {
@@ -68,6 +75,8 @@ export function LessonList({
           }
           const l = entry.lesson;
           const done = completed.has(l.id);
+          const plannedMs = kanaPlannedMs(l.id);
+          const pace = kanaUnitPace(l.id, lessonDoneAt, nowMs);
           return (
             <li key={l.id}>
               <Link
@@ -96,6 +105,9 @@ export function LessonList({
                     {l.glyphs}
                   </span>
                 </span>
+                {pace && plannedMs !== null ? (
+                  <PaceMark plannedMs={plannedMs} pace={pace} />
+                ) : null}
                 <span className="text-xs text-ink-faint">
                   {l.script === "hira" ? "ひ" : "カ"}
                 </span>

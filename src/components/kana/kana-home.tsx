@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { PaceSummaryCard } from "@/components/schedule/pace-summary";
 import { LESSONS } from "@/lib/kana/lessons";
 import { todayPlan } from "@/lib/kana/plan";
+import { kanaPace } from "@/lib/kana/schedule";
 import { streak } from "@/lib/kana/state";
 import { useKanaStore } from "@/lib/kana/store";
 import { BackupPanel } from "./backup-panel";
@@ -19,6 +21,8 @@ export function KanaHome() {
   const days = streak(data, now);
   const completed = new Set(Object.keys(data.lessons));
   const doneCount = LESSONS.filter((l) => completed.has(l.id)).length;
+  // 기대 일정: 1주차 히라가나·2주차 가타카나 레슨. 진도는 이 브라우저의 가나 기록(방문자도 자기 것)
+  const pace = kanaPace(data.lessons, now);
 
   const today =
     plan.kind === "bridge"
@@ -80,6 +84,13 @@ export function KanaHome() {
         </p>
       </div>
 
+      <PaceSummaryCard
+        label="레슨 기대 일정"
+        standing={pace.summary.standing}
+        headline={pace.headline}
+        lines={pace.lines}
+      />
+
       {/* PC: 오늘 할 것(크게)과 놀이 입구를 나란히 */}
       <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-4">
         <Link
@@ -128,6 +139,8 @@ export function KanaHome() {
 
       <LessonList
         completed={completed}
+        lessonDoneAt={data.lessons}
+        nowMs={now}
         nextId={
           plan.kind === "bridge" ? plan.bridge.id : (plan.lesson?.id ?? null)
         }
