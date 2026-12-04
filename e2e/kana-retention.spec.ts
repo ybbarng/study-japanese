@@ -77,7 +77,7 @@ test("과정을 끝낸 뒤 가나 홈은 주간 점검부터 이끌고, 점검�
     1,
   );
   await page
-    .getByRole("link", { name: /오늘 할 것 이어서 · 오늘 복습/ })
+    .getByRole("link", { name: /오늘 할 것 이어서 →\s*오늘 복습/ })
     .click();
   await expect(page).toHaveURL("/kana/review");
 });

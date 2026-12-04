@@ -19,7 +19,11 @@ export function FlowNext({ finished }: { finished: FlowStepId }) {
       {next ? (
         <Link href={next.href} className="block">
           <PrimaryButton tabIndex={-1}>
-            오늘 할 것 이어서 · {next.title}
+            {/* 단계 이름이 길어도 폰에서 가장자리에 붙지 않게 두 줄로 */}
+            <span className="block">오늘 할 것 이어서 →</span>
+            <span className="block px-2 text-sm font-normal opacity-85">
+              {next.title}
+            </span>
           </PrimaryButton>
         </Link>
       ) : (
