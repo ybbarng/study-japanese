@@ -9,6 +9,8 @@ import {
 } from "@/lib/today/pace";
 import { shortDate, standingText } from "@/lib/today/pace-text";
 import { PLANS } from "@/lib/today/schedule";
+import type { ListenIndex } from "./progress";
+import { lectureItem } from "./tracks";
 
 // 일무따 기대 일정: 강마다 기대 날짜, 강 하나의 상태, 지도·첫 화면 요약 글.
 // 강을 끝냈다고 보는 기준은 강의를 끝까지 들은 것(lectureDone)이고, 끝낸 날은 처음 끝까지 들은 시각이다.
@@ -32,6 +34,23 @@ export function ilmutaUnitPace(
 export interface IlmutaPaceRow {
   no: number;
   lectureDoneAt: number | null;
+}
+
+/**
+ * 계획의 모든 강(0~60강)의 끝낸 시각을 들은 기록에서 읽는다. 교재 줄이 아니라 계획 번호로 세어,
+ * 요약이 교재 파일에 든 강 수와 상관없이 60강 목표로 판정되게 한다
+ */
+export function ilmutaDoneAt(listens: ListenIndex): IlmutaPaceRow[] {
+  return [...PLANNED.keys()]
+    .sort((a, b) => a - b)
+    .map((no) => {
+      const c = listens[lectureItem(no)];
+      return {
+        no,
+        lectureDoneAt:
+          (c?.completedPlays ?? 0) > 0 ? (c?.firstCompletedAt ?? null) : null,
+      };
+    });
 }
 
 export interface IlmutaPaceView {

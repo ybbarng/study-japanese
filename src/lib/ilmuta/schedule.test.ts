@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { ilmutaPace, ilmutaPlannedMs, ilmutaUnitPace } from "./schedule";
+import {
+  ilmutaDoneAt,
+  ilmutaPace,
+  ilmutaPlannedMs,
+  ilmutaUnitPace,
+} from "./schedule";
 
 const kst = (iso: string) => Date.parse(`${iso}+09:00`);
 
@@ -28,6 +33,20 @@ describe("일무따 기대 일정", () => {
       kind: "late",
       days: 19,
     });
+  });
+});
+
+describe("ilmutaDoneAt: 들은 기록에서 계획의 강마다 끝낸 시각", () => {
+  it("0~60강 61줄을 내고, 강의를 끝까지 들은 강만 처음 끝까지 들은 시각을 단다", () => {
+    const out = ilmutaDoneAt({
+      L05: { plays: 2, completedPlays: 1, firstCompletedAt: 5000 },
+      L06: { plays: 1, completedPlays: 0, firstCompletedAt: null },
+      "05-1": { plays: 1, completedPlays: 1, firstCompletedAt: 7000 },
+    });
+    expect(out).toHaveLength(61);
+    expect(out.filter((r) => r.lectureDoneAt !== null)).toEqual([
+      { no: 5, lectureDoneAt: 5000 },
+    ]);
   });
 });
 

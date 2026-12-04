@@ -57,21 +57,15 @@ export const PLANS: Record<Book, StudyPlan> = {
   },
 };
 
-/** 가나 레슨 계획: 1주차(1/1~1/7) 히라가나 레슨, 2주차(1/8~1/14) 가타카나 레슨을 고르게 */
-export interface KanaPlanWeek {
-  script: "hira" | "kata";
-  month: number;
-  firstDay: number;
-  days: number;
-}
-
-export const KANA_PLAN: { year: number; weeks: readonly KanaPlanWeek[] } = {
+/**
+ * 가나 레슨 계획: 레슨 목록(src/lib/kana/lessons.ts) 차례대로 첫날부터 하루 하나.
+ * 레슨 수는 목록에서 읽는다(30개면 1/1~1/30, 1/31은 여유)
+ */
+export const KANA_PLAN = {
   year: START.year,
-  weeks: [
-    { script: "hira", month: 1, firstDay: 1, days: 7 },
-    { script: "kata", month: 1, firstDay: 8, days: 7 },
-  ],
-};
+  month: 1,
+  firstDay: 1,
+} as const;
 
 /** 그달 목표. 계획에 없는 달이면 null */
 export function monthGoal(year: number, month: number): MonthGoal | null {

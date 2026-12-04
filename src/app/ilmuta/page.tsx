@@ -31,13 +31,7 @@ export default async function IlmutaMapPage({ searchParams }: Props) {
   if (!data) return <NoTextbook />;
   const current = data.pick.kind === "done" ? null : data.pick.no;
   const lectures = lectureTally(data.rows.map((r) => r.progress));
-  const pace = ilmutaPace(
-    data.rows.map((r) => ({
-      no: r.no,
-      lectureDoneAt: r.progress.lectureDoneAt,
-    })),
-    nowMs,
-  );
+  const pace = ilmutaPace(data.doneAt, nowMs);
   const today = kstDate(nowMs);
   const thisMonth =
     today.year === PLANS.ilmuta.year &&

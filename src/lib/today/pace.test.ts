@@ -93,39 +93,21 @@ describe("일문따도 같은 함수로 날짜를 낸다", () => {
 });
 
 describe("가나 레슨 기대 날짜", () => {
-  const lessons = [
-    ...["h1", "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9"].map((id) => ({
-      id,
-      script: "hira",
-    })),
-    ...["k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9"].map((id) => ({
-      id,
-      script: "kata",
-    })),
-  ];
-  const kana = spreadDays(kanaSegments(KANA_PLAN, lessons));
+  const fake = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `l${i + 1}` }));
 
-  it("히라가나 9개는 1/1~1/7, 가타카나 9개는 1/8~1/14에 고르게", () => {
-    expect(lessons.map((l) => md(kana.get(l.id) ?? 0))).toEqual([
-      "1/1",
-      "1/2",
-      "1/3",
-      "1/3",
-      "1/4",
-      "1/5",
-      "1/6",
-      "1/6",
-      "1/7",
-      "1/8",
-      "1/9",
-      "1/10",
-      "1/10",
-      "1/11",
-      "1/12",
-      "1/13",
-      "1/13",
-      "1/14",
-    ]);
+  it("레슨 목록 차례대로 1월 1일부터 하루 하나(30개면 1/30까지)", () => {
+    const kana = spreadDays(kanaSegments(KANA_PLAN, fake(30)));
+    expect(
+      ["l1", "l2", "l3", "l29", "l30"].map((id) => md(kana.get(id) ?? 0)),
+    ).toEqual(["1/1", "1/2", "1/3", "1/29", "1/30"]);
+  });
+
+  it("레슨이 하나면 1월 1일, 없으면 날짜도 없다", () => {
+    expect(
+      md(spreadDays(kanaSegments(KANA_PLAN, fake(1))).get("l1") ?? 0),
+    ).toBe("1/1");
+    expect(spreadDays(kanaSegments(KANA_PLAN, [])).size).toBe(0);
   });
 });
 

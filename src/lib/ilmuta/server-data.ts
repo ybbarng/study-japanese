@@ -24,6 +24,7 @@ import {
 } from "./progress";
 import { redactIlmutaLesson } from "./redact";
 import { buildGlossary, type Glossary } from "./ruby";
+import { type IlmutaPaceRow, ilmutaDoneAt } from "./schedule";
 import { lectureItem } from "./tracks";
 
 // 화면(서버 컴포넌트)이 쓰는 데이터 모으기. 교재·DB를 요청 때마다 읽는다(빌드 때 굳히지 않는다).
@@ -40,6 +41,8 @@ export interface MapData {
   rows: LessonRow[];
   pick: ContinuePick;
   pendingWriting: number[];
+  /** 계획의 강(0~60강)마다 강의를 처음 끝까지 들은 시각(기대 일정 판정) */
+  doneAt: IlmutaPaceRow[];
 }
 
 function buildRows(book: Ilmuta, listens: ListenIndex, writings: WritingDoc[]) {
@@ -66,16 +69,14 @@ export async function loadMapData(): Promise<MapData | null> {
   const book = loadIlmuta();
   if (!book) return null;
   const db = getDb();
-  const rows = buildRows(
-    book,
-    indexListens(summarizeListening(db, "ilmuta")),
-    listWritings(db, "ilmuta"),
-  );
+  const listens = indexListens(summarizeListening(db, "ilmuta"));
+  const rows = buildRows(book, listens, listWritings(db, "ilmuta"));
   const progress = rows.map((r) => r.progress);
   return {
     rows,
     pick: pickContinue(progress, Date.now()),
     pendingWriting: pendingWriting(progress),
+    doneAt: ilmutaDoneAt(listens),
   };
 }
 

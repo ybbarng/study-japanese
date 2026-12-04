@@ -56,16 +56,19 @@ export function monthSegments(plan: StudyPlan): PaceSegment<number>[] {
   });
 }
 
-/** 가나 계획을 구간으로: 주마다 그 글자(히라가나·가타카나) 레슨을 레슨 차례대로 고르게 */
+/** 가나 계획을 구간으로: 레슨 목록 차례대로 첫날부터 하루 하나(레슨 수만큼의 날에 고르게 = 하루 하나) */
 export function kanaSegments(
   plan: typeof KANA_PLAN,
-  lessons: readonly { id: string; script: string }[],
+  lessons: readonly { id: string }[],
 ): PaceSegment<string>[] {
-  return plan.weeks.map((w) => ({
-    firstDayMs: kstMidnight(plan.year, w.month, w.firstDay),
-    days: w.days,
-    units: lessons.filter((l) => l.script === w.script).map((l) => l.id),
-  }));
+  if (lessons.length === 0) return [];
+  return [
+    {
+      firstDayMs: kstMidnight(plan.year, plan.month, plan.firstDay),
+      days: lessons.length,
+      units: lessons.map((l) => l.id),
+    },
+  ];
 }
 
 export type UnitPace =

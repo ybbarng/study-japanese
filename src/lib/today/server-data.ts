@@ -67,10 +67,10 @@ async function loadIlmutaPart(nowMs: number): Promise<HomeData["ilmuta"]> {
   return {
     pick,
     lectureDone: progress.filter((p) => p.lectureDone).map((p) => p.no),
-    lectureDoneAt: progress.flatMap((p) =>
-      p.lectureDoneAt === null
+    lectureDoneAt: map.doneAt.flatMap((r) =>
+      r.lectureDoneAt === null
         ? []
-        : [[p.no, p.lectureDoneAt] as [number, number]],
+        : [[r.no, r.lectureDoneAt] as [number, number]],
     ),
     nextListen,
     pendingWriting: pendingWriting(progress),
