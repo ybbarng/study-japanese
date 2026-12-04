@@ -3,19 +3,47 @@ import { ContinueCard } from "@/components/ilmuta/continue-card";
 import { LessonRow } from "@/components/ilmuta/lesson-row";
 import { NoTextbook } from "@/components/ilmuta/no-textbook";
 import { QuizReviewLinks } from "@/components/quiz/review-links";
+import { MonthBars, PaceSummaryCard } from "@/components/schedule/pace-summary";
 import { PageFrame } from "@/components/shell/page-frame";
 import { BOOK_NAME, lessonLabel } from "@/lib/ilmuta/labels";
 import { lectureTally } from "@/lib/ilmuta/progress";
+import { ilmutaPace, ilmutaUnitPace } from "@/lib/ilmuta/schedule";
 import { loadMapData } from "@/lib/ilmuta/server-data";
+import { kstDate } from "@/lib/today/kst";
+import { nowParamAllowed, resolveNow } from "@/lib/today/now";
+import { PLANS } from "@/lib/today/schedule";
 
 export const metadata = { title: "일무따 — にほんご" };
 
-// 60강 지도: 이어서 할 강을 크게, 그 아래 강마다 들은 정도와 쓰기.
-export default async function IlmutaMapPage() {
+interface Props {
+  searchParams: Promise<{ now?: string | string[] }>;
+}
+
+// 60강 지도: 이어서 할 강을 크게, 그 아래 강마다 들은 정도와 쓰기, 기대 날짜와 빠름·지연.
+// 개발 서버·E2E에서는 `?now=`로 날짜를 넣어 일정 판정을 미리 본다(첫 화면과 같은 방식).
+export default async function IlmutaMapPage({ searchParams }: Props) {
+  const nowMs = resolveNow(
+    (await searchParams).now,
+    Date.now(),
+    nowParamAllowed(process.env),
+  );
   const data = await loadMapData();
   if (!data) return <NoTextbook />;
   const current = data.pick.kind === "done" ? null : data.pick.no;
   const lectures = lectureTally(data.rows.map((r) => r.progress));
+  const pace = ilmutaPace(
+    data.rows.map((r) => ({
+      no: r.no,
+      lectureDoneAt: r.progress.lectureDoneAt,
+    })),
+    nowMs,
+  );
+  const today = kstDate(nowMs);
+  const thisMonth =
+    today.year === PLANS.ilmuta.year &&
+    PLANS.ilmuta.months.some((m) => m.month === today.month)
+      ? today.month
+      : null;
 
   return (
     <PageFrame className="px-4 pb-8 lg:px-10">
@@ -41,6 +69,15 @@ export default async function IlmutaMapPage() {
       <div className="mt-5">
         <ContinueCard pick={data.pick} rows={data.rows} />
       </div>
+
+      <PaceSummaryCard
+        className="mt-3"
+        label="기대 일정"
+        standing={pace.summary.standing}
+        headline={pace.headline}
+        lines={pace.lines}
+        side={<MonthBars months={pace.months} unit="강" current={thisMonth} />}
+      />
 
       <QuizReviewLinks />
 
@@ -81,7 +118,11 @@ export default async function IlmutaMapPage() {
       <ol className="mt-6 space-y-1 lg:grid lg:grid-cols-2 lg:gap-2 lg:space-y-0 2xl:grid-cols-3">
         {data.rows.map((row) => (
           <li key={row.no}>
-            <LessonRow row={row} current={row.no === current} />
+            <LessonRow
+              row={row}
+              current={row.no === current}
+              pace={ilmutaUnitPace(row.no, row.progress.lectureDoneAt, nowMs)}
+            />
           </li>
         ))}
       </ol>

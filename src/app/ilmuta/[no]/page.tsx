@@ -6,10 +6,14 @@ import { lessonLabel } from "@/lib/ilmuta/labels";
 import { loadLessonData } from "@/lib/ilmuta/server-data";
 import { lessonSteps, parseStep } from "@/lib/ilmuta/steps";
 import { sourceById } from "@/lib/sources/registry";
+import { nowParamAllowed, resolveNow } from "@/lib/today/now";
 
 interface Props {
   params: Promise<{ no: string }>;
-  searchParams: Promise<{ step?: string | string[] }>;
+  searchParams: Promise<{
+    step?: string | string[];
+    now?: string | string[];
+  }>;
 }
 
 function parseNo(value: string): number | null {
@@ -31,7 +35,10 @@ export default async function IlmutaLessonPage({
   if (loaded.kind === "missing") return <NoTextbook />;
   if (loaded.kind === "notFound") notFound();
   const steps = lessonSteps(loaded.data.lesson);
-  const initialStep = parseStep((await searchParams).step, steps);
+  const query = await searchParams;
+  const initialStep = parseStep(query.step, steps);
+  // 기대 일정 판정의 오늘(개발 서버·E2E는 ?now=로 넣어 본다)
+  const nowMs = resolveNow(query.now, Date.now(), nowParamAllowed(process.env));
   const source = sourceById("gilbut-ilmuta");
   return (
     <LessonFlow
@@ -39,6 +46,7 @@ export default async function IlmutaLessonPage({
       data={loaded.data}
       steps={steps}
       initialStep={initialStep}
+      nowMs={nowMs}
       footer={
         source ? (
           <div className="mx-auto mt-8 max-w-md px-5 pb-6 lg:mt-0 lg:max-w-[96rem] lg:px-10">

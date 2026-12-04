@@ -12,13 +12,16 @@ import {
 import { OfflineButton } from "@/components/offline/offline-button";
 import { SectionQuiz } from "@/components/quiz/section-quiz";
 import { QuizSync } from "@/components/quiz/use-quiz-ready";
+import { PaceMark } from "@/components/schedule/pace-mark";
 import { StickyPanel } from "@/components/shell/page-frame";
 import { WordTapProvider } from "@/components/word-tap/word-tap-provider";
 import { followStep } from "@/lib/ilmuta/follow-step";
 import { lessonLabel, registerLabel } from "@/lib/ilmuta/labels";
+import { ilmutaPlannedMs, ilmutaUnitPace } from "@/lib/ilmuta/schedule";
 import { currentSection } from "@/lib/ilmuta/sections";
 import type { LessonData } from "@/lib/ilmuta/server-data";
 import { STEP_LABEL, type StepId } from "@/lib/ilmuta/steps";
+import { lectureItem } from "@/lib/ilmuta/tracks";
 import { ilmutaPack } from "@/lib/offline/pack";
 import { isQuizStep } from "@/lib/quiz/build";
 import { LessonAside, LessonPlayerTop } from "./lesson-aside";
@@ -61,11 +64,14 @@ export function LessonFlow({
   data,
   steps,
   initialStep,
+  nowMs,
   footer,
 }: {
   data: LessonData;
   steps: StepId[];
   initialStep: StepId;
+  /** 기대 일정 판정의 오늘(서버가 정해 넘긴다) */
+  nowMs: number;
   /** 강 내용 아래 붙는 것(출처 표시) */
   footer?: ReactNode;
 }) {
@@ -73,6 +79,16 @@ export function LessonFlow({
   const [current, setCurrent] = useState<StepId>(initialStep);
   const listens = useListenIndex(data.listens);
   const register = registerLabel(lesson.register);
+  // 기대 날짜와 상태. 강의를 끝까지 들으면 들은 기록을 다시 받아 바로 "빠름·제날"로 바뀐다
+  const plannedMs = ilmutaPlannedMs(lesson.no);
+  const lecture = listens[lectureItem(lesson.no)];
+  const pace = ilmutaUnitPace(
+    lesson.no,
+    (lecture?.completedPlays ?? 0) > 0
+      ? (lecture?.firstCompletedAt ?? null)
+      : null,
+    nowMs,
+  );
 
   // 지금 읽는 구역: 굴릴 때마다 구역 머리 위치로 정한다
   useEffect(() => {
@@ -159,7 +175,7 @@ export function LessonFlow({
           <Link href="/ilmuta" className="text-sm text-ink-faint lg:hidden">
             ← 60강 지도
           </Link>
-          <p className="mt-3 flex items-center gap-2 text-sm text-ink-soft lg:mt-0">
+          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft lg:mt-0">
             <Link href="/ilmuta" className="hidden text-ink-faint lg:inline">
               60강 지도 /
             </Link>
@@ -168,6 +184,14 @@ export function LessonFlow({
               <span className="rounded-full border border-line px-1.5 text-xs text-ink-faint">
                 {register}
               </span>
+            ) : null}
+            {pace && plannedMs !== null ? (
+              <PaceMark
+                plannedMs={plannedMs}
+                pace={pace}
+                layout="inline"
+                className="ml-1"
+              />
             ) : null}
           </p>
           <div className="2xl:flex 2xl:items-end 2xl:justify-between 2xl:gap-6">

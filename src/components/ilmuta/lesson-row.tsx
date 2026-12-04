@@ -1,13 +1,25 @@
 import Link from "next/link";
+import { PaceMark } from "@/components/schedule/pace-mark";
 import { cn } from "@/lib/cn";
 import { lessonLabel, registerLabel } from "@/lib/ilmuta/labels";
+import { ilmutaPlannedMs } from "@/lib/ilmuta/schedule";
 import type { LessonRow as Row } from "@/lib/ilmuta/server-data";
+import type { UnitPace } from "@/lib/today/pace";
 import { ProgressPips } from "./progress-pips";
 
-/** 지도의 한 줄: 번호·일본어 제목·뜻·말투, 들은 정도와 쓰기 */
-export function LessonRow({ row, current }: { row: Row; current: boolean }) {
+/** 지도의 한 줄: 번호·일본어 제목·뜻·말투, 들은 정도와 쓰기, 오른쪽에 기대 날짜와 빠름·지연 */
+export function LessonRow({
+  row,
+  current,
+  pace,
+}: {
+  row: Row;
+  current: boolean;
+  pace?: UnitPace | null;
+}) {
   const p = row.progress;
   const register = registerLabel(row.register);
+  const plannedMs = ilmutaPlannedMs(row.no);
   return (
     <Link
       href={`/ilmuta/${row.no}`}
@@ -55,6 +67,9 @@ export function LessonRow({ row, current }: { row: Row; current: boolean }) {
           ) : null}
         </span>
       </span>
+      {pace && plannedMs !== null ? (
+        <PaceMark plannedMs={plannedMs} pace={pace} />
+      ) : null}
     </Link>
   );
 }
