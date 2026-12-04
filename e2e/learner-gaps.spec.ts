@@ -24,7 +24,7 @@ test("1월 1일 전 첫 화면의 '첫날 할 것' 카드를 누르면 그 강·
     .getByRole("region", { name: "첫날 할 것" })
     .getByRole("link", { name: /가나 첫 레슨/ })
     .click();
-  await expect(page).toHaveURL(/\/kana\/lesson\/h1$/);
+  await expect(page).toHaveURL(/\/kana\/lesson\/d01$/);
 });
 
 test("첫 화면 도구와 일무따 지도에서 낱말 사전으로 갈 수 있다(폰에도 보인다)", async ({
