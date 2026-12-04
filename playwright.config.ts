@@ -38,6 +38,12 @@ const DESKTOP = {
  */
 const SHARED_STATE = /source-toggle\.spec\.ts$/;
 
+/**
+ * 기대 일정 시험은 날짜를 정해 둔 들은 기록(가짜 교재에 없는 5강)을 서버에 넣고 "기록 없음"부터 본다.
+ * 다른 시험이 기록을 남기기 전에, 다른 시험보다 먼저 돈다
+ */
+const RUNS_FIRST = /schedule\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results/e2e",
@@ -65,16 +71,21 @@ export default defineConfig({
     },
   },
   projects: [
+    // 빈 서버 DB에서 먼저 도는 시험
+    { name: "android-chrome-first", testMatch: RUNS_FIRST, use: PHONE },
+    { name: "desktop-chrome-first", testMatch: RUNS_FIRST, use: DESKTOP },
     {
       // 평일엔 안드로이드 Chrome으로 걸으며 쓴다
       name: "android-chrome",
-      testIgnore: SHARED_STATE,
+      testIgnore: [SHARED_STATE, RUNS_FIRST],
+      dependencies: ["android-chrome-first"],
       use: PHONE,
     },
     {
       // 주말엔 맥·윈도우 PC에 앉아 쓴다(docs/standing-rules.md "PC도 폰과 같은 급으로")
       name: "desktop-chrome",
-      testIgnore: SHARED_STATE,
+      testIgnore: [SHARED_STATE, RUNS_FIRST],
+      dependencies: ["desktop-chrome-first"],
       use: DESKTOP,
     },
     // 서버 전체 설정을 바꾸는 시험: 같은 서버의 다른 시험이 다 끝난 뒤에 돈다
