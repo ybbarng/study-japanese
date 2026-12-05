@@ -75,7 +75,7 @@ export async function kanaRetentionFlow(opts: {
     });
   });
 
-  // 2. 하루 레슨(실제 교재): 새 글자 → 섞어 복습 → 게임 → 방금 들은 강의 낱말 읽기
+  // 2. 하루 레슨(실제 교재): 새 글자 → 섞어 복습 → 게임 → 입력 → 방금 들은 강의 낱말 읽기
   const lesson = LESSONS[DAY_TO_RUN - 1];
   await inPage(
     "하루 레슨을 끝까지 돌고 강의 낱말을 읽음",
@@ -87,18 +87,58 @@ export async function kanaRetentionFlow(opts: {
         .getByText(`소리 먼저 · 일무따 ${lesson.lecture}강`)
         .waitFor({ timeout: 20_000 });
       const intro = await ev.shot(page, `${tag}-2a-lesson-intro`);
-      const run = await runLessonDay(page, `${DAY_TO_RUN}일째 끝!`);
+      const typeShots: string[] = [];
+      const run = await runLessonDay(page, `${DAY_TO_RUN}일째 끝!`, {
+        onTypeScreen: async (screen) => {
+          // 등장 움직임·단추 전환이 끝난 뒤 찍는다(도중에 찍으면 흐리거나 빈 화면으로 남는다)
+          await page.evaluate(() =>
+            Promise.all(
+              document
+                .getAnimations()
+                .filter(
+                  (a) =>
+                    a.effect?.getTiming().iterations !==
+                    Number.POSITIVE_INFINITY,
+                )
+                .map((a) => a.finished.catch(() => undefined)),
+            ),
+          );
+          typeShots.push(
+            await ev.shot(
+              page,
+              `${tag}-2${screen === "rules" ? "c-type-rules" : "d-type-word"}`,
+            ),
+          );
+        },
+      });
       const pct = Number(run.lectureText?.match(/\((\d+)%\)/)?.[1] ?? -1);
       ev.check({
         flow,
         view,
         name: "하루 레슨을 끝까지 돌고 강의 낱말을 읽음",
         ok:
-          run.seen.join(",") === "game,mix,words,write" &&
+          run.seen.join(",") === "game,mix,type,words,write" &&
           pct > 0 &&
           run.firstWordFrom === `일무따 ${lesson.lecture}강`,
         detail: `${DAY_TO_RUN}일째(${lesson.title}), 지난 단계 ${run.seen.join("·")}, 일무따 ${lesson.lecture}강 낱말 ${pct}% 읽힘, 첫 낱말 출처 ${run.firstWordFrom ?? "없음"} (소개 그림 ${intro})`,
         shot: await ev.shot(page, `${tag}-2b-lesson-done`),
+      });
+      // 입력 단계: わ행 날은 ん=nn·を=wo를 가르치고, 낱말 셋을 로마자로 쳐서 맞힌다.
+      // 2주라 새 규칙을 쓰지 않는 낱말은 철자를 숨기고, 새 규칙 낱말(を·ん)은 보인다
+      const hintsOk = run.typed.every(
+        (t) => t.keysBefore === (t.hint === "always"),
+      );
+      ev.check({
+        flow,
+        view,
+        name: "입력 단계가 그날 입력 규칙을 가르치고 낱말을 쳐서 맞힘",
+        ok:
+          run.typeRules.join(",") === "n,wo" &&
+          run.typed.length === 3 &&
+          run.typed.filter((t) => t.hint === "always").length >= 2 &&
+          hintsOk,
+        detail: `새 입력 규칙 ${run.typeRules.join("·") || "없음"}, 친 낱말 ${run.typed.length}개, 힌트 ${run.typed.map((t) => `${t.hint}${t.keysBefore ? "(보임)" : "(숨김)"}`).join(" ")} (그림 ${typeShots.join(", ")})`,
+        shot: typeShots[0],
       });
     },
   );
