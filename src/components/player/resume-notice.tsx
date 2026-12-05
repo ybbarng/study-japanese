@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { recordActivity } from "@/lib/activity/record";
 import { usePlayerControls } from "@/lib/player/controls";
 import { useResume } from "@/lib/player/resume-store";
 import { currentTrack, usePlayer } from "@/lib/player/store";
@@ -38,6 +39,15 @@ export function ResumeNotice() {
     if (shownFor.current === key) return;
     shownFor.current = key;
     setShown({ load: loadToken, seek: seekToken, sec: resumed });
+    // 활동 기록: 멈췄던 자리에서 이어 틀었다(관리자만)
+    const t = currentTrack(usePlayer.getState());
+    if (t)
+      recordActivity({
+        kind: "resume",
+        area: t.book,
+        item: t.item,
+        data: { sec: Math.round(resumed) },
+      });
   }, [resumed, loadToken, paused]);
 
   useEffect(() => {

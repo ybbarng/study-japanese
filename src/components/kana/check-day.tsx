@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
+import { useLessonActivity } from "@/components/activity/use-lesson-activity";
 import { KeyHelp } from "@/components/keyboard/key-help";
 import { BRIDGES } from "@/lib/bridge/bridges";
 import { type CardId, cardChar } from "@/lib/kana/data";
@@ -50,6 +51,7 @@ export function CheckDay({
   const [progress, setProgress] = useState(0);
   const [result, setResult] = useState<CheckResult | null>(null);
   const [wordsRead, setWordsRead] = useState(0);
+  useLessonActivity(lesson.id, step);
   const onProgress = useCallback((f: number) => setProgress(f), []);
 
   // 점검 문제: 그날까지 배운 글자 가운데 이 기기에서 익힌 카드(없으면 새 카드로)

@@ -48,6 +48,20 @@ const MIGRATIONS = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  // 활동 기록(src/lib/store/activity.ts): 문제 답·화면에 머문 시간·레슨 단계 한 줄씩.
+  // ok는 1·0·NULL, data는 짧은 JSON(교재 글은 넣지 않는다)
+  `CREATE TABLE IF NOT EXISTS activity_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_id TEXT NOT NULL UNIQUE,
+    at INTEGER NOT NULL,
+    kind TEXT NOT NULL,
+    area TEXT NOT NULL,
+    item TEXT NOT NULL,
+    ms INTEGER,
+    ok INTEGER,
+    data TEXT
+  )`,
+  "CREATE INDEX IF NOT EXISTS activity_events_at ON activity_events(at)",
 ];
 
 export function openDb(file: string): DatabaseSync {

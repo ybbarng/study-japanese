@@ -25,6 +25,12 @@ describe("관리자 전용 라우트는 proxy 없이도 방문자를 401로 거�
     expect(res.status).toBe(401);
   });
 
+  it("POST /api/activity", async () => {
+    const { POST } = await import("./activity/route");
+    const res = await POST(json("POST", { events: [] }));
+    expect(res.status).toBe(401);
+  });
+
   it("PUT /api/settings", async () => {
     const { PUT } = await import("./settings/route");
     const res = await PUT(json("PUT", { closedSources: [] }));

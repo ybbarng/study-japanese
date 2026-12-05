@@ -26,7 +26,7 @@ pnpm verify:app --flows lecture --book ilmunta --lesson 5
 pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 ```
 
-- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기), `kana-retention`(25일 과정 하루 레슨·오늘 할 것·주간 점검·헷갈리는 짝·받아쓰기·강 화면 가나 읽기), `kana-drill`(빠르게 쓰기: 배운 글자 범위, 자판 60초 판, 손 쓰기 한 문제, 실제 가나 소리, 레슨 끝 범위), `appendix`(특별 부록 화면과 45·51·52강 강의 속 길, 판정 이름 `appendix`·`lecture-aside`), `schedule`(기대 일정과 빠름·지연, 날짜는 `?now=`·clock으로), `buzz`(버즈챌린지 두 분기 화면, 날짜는 `?now=`로), `listen-history`(강 화면·지도·과 화면의 재생 기록), `resume`(이어 듣기: 다른 기기에서 멈춘 자리부터, 처음부터, 끝까지 들으면 지움, 방문자). 쉼표로 여럿.
+- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기), `kana-retention`(25일 과정 하루 레슨·오늘 할 것·주간 점검·헷갈리는 짝·받아쓰기·강 화면 가나 읽기), `kana-drill`(빠르게 쓰기: 배운 글자 범위, 자판 60초 판, 손 쓰기 한 문제, 실제 가나 소리, 레슨 끝 범위), `appendix`(특별 부록 화면과 45·51·52강 강의 속 길, 판정 이름 `appendix`·`lecture-aside`), `schedule`(기대 일정과 빠름·지연, 날짜는 `?now=`·clock으로), `buzz`(버즈챌린지 두 분기 화면, 날짜는 `?now=`로), `listen-history`(강 화면·지도·과 화면의 재생 기록), `resume`(이어 듣기: 다른 기기에서 멈춘 자리부터, 처음부터, 끝까지 들으면 지움, 방문자), `stats`(활동 기록이 쌓이는지와 통계 화면, 버즈·재생 기록 흐름 뒤에 돈다). 쉼표로 여럿.
 - `--book`: 강의 흐름을 돌릴 책. `ilmuta`(일무따 강), `ilmunta`(일문따 과), 기본은 둘 다(`ilmuta,ilmunta`). 판정 이름은 일무따 `lecture`, 일문따 `lecture-ilmunta`. `pictures`는 일무따만 본다.
 - `--lesson`: 일무따 강·일문따 과 번호(기본 1, 두 책에 같이 쓴다). 고친 기능이 특정 강·과에 걸리면 그 번호로 돌린다.
 - 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
@@ -64,5 +64,6 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 - [maps/schedule.md](maps/schedule.md) 기대 일정: 시작 전 안내, 미리 끝낸 강의 빠름·앞섬, 1월 20일 지연·늦음과 요약(일무따 지도·강 화면·첫 화면), 가나 홈 레슨 날짜·상태
 - [maps/resume.md](maps/resume.md) 이어 듣기: 멈춘 자리가 서버에 올라가 다른 기기 카드에 `m:ss부터 이어 듣기`, 그 자리 3초 앞부터 시작·"처음부터"로 0초, 끝 무렵까지 들으면 지움, 방문자는 자기 브라우저 안에서만
 - [maps/listen-history.md](maps/listen-history.md) 재생 기록: 이어 들은 회차를 한 번으로, 반복 재생은 n번, 잠깐 재생은 따로. 강 화면 칸·지도 "n번"·방문자·일문따 트랙과 과 단위 칸
+- [maps/stats.md](maps/stats.md) 통계 화면과 활동 기록: 강 화면 구역 시간이 서버에 쌓임, 요약·달력·시간대·강의 순위·가나·확인 문제 카드, 방문자도 같은 숫자
 
 새 기능을 지도에 더할 때: `maps/<기능>.md`를 같은 네 칸으로 쓰고, `flows/<기능>.ts`에 조작을 두고 `run.ts`의 `--flows`에 이름을 더한다. 판정 계산은 `judge.ts`의 순수 함수로 떼어 시험한다.

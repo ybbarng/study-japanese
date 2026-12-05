@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { playWord } from "@/components/kana/audio";
 import { useChoiceKeys } from "@/components/keyboard/key-input";
+import { recordAnswer } from "@/lib/activity/record";
 import { cn } from "@/lib/cn";
 import {
   type ContextReadQuestion,
@@ -33,6 +34,8 @@ export function KanaReadPractice({ words }: { words: readonly ContextWord[] }) {
     setPicked(c);
     const ok = c === q.answer;
     if (ok) setCorrect((n) => n + 1);
+    // 낱말 글은 보내지 않는다(맞고 틀림·걸린 시간만)
+    recordAnswer("ilmuta", "kana-read", ok);
     void playWord(q.kana);
   };
   const next = () => {

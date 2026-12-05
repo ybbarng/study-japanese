@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useMemo, useState } from "react";
+import { useLessonActivity } from "@/components/activity/use-lesson-activity";
 import { KeyHelp } from "@/components/keyboard/key-help";
 import {
   type CardId,
@@ -156,6 +157,7 @@ function NewDay({
   const [typeResult, setTypeResult] = useState<TypeResult | null>(null);
   const [wordsRead, setWordsRead] = useState(0);
   const [writeIndex, setWriteIndex] = useState(0);
+  useLessonActivity(lesson.id, step);
 
   const quiz = useMemo(
     () =>
