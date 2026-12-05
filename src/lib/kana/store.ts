@@ -8,6 +8,7 @@ import {
   type StateStorage,
 } from "zustand/middleware";
 import type { CardId } from "./data";
+import { applyDrillResult, type DrillResult } from "./drill";
 import { migrateLessons } from "./lesson-migrate";
 import * as S from "./state";
 
@@ -40,6 +41,8 @@ interface KanaActions {
   ) => boolean;
   /** 써 보기에서 글자 하나를 다 썼다 */
   recordWrite: (id: CardId, solo: boolean, now?: number) => void;
+  /** 빠르게 쓰기에서 글자 하나를 썼다(drill.ts `applyDrillResult`) */
+  recordDrill: (mode: S.DrillMode, result: DrillResult, now?: number) => void;
   replace: (data: S.KanaData) => void;
   reset: () => void;
 }
@@ -83,6 +86,7 @@ const pickData = (s: KanaStore): S.KanaData => ({
   confusions: s.confusions,
   pairs: s.pairs,
   today: s.today,
+  drills: s.drills,
 });
 
 export const useKanaStore = create<KanaStore>()(
@@ -114,6 +118,8 @@ export const useKanaStore = create<KanaStore>()(
       },
       recordWrite: (id, solo, now = Date.now()) =>
         set(S.recordWrite(pickData(get()), id, solo, now)),
+      recordDrill: (mode, result, now = Date.now()) =>
+        set(applyDrillResult(pickData(get()), mode, result, now)),
       replace: (data) => set(data),
       reset: () => set(S.emptyKanaData(Date.now())),
     }),

@@ -32,6 +32,30 @@ export interface KanaData {
   pairs: Record<string, number>;
   /** 오늘 끝낸 "오늘 할 것" 단계 */
   today: TodayDone;
+  /** 빠르게 쓰기(소리 듣고 쓰기 드릴) 글자별 기록. 쓰는 방식마다 따로(손 쓰기와 자판은 걸리는 시간이 다르다, drill.ts) */
+  drills: Record<DrillMode, Partial<Record<CardId, DrillStat>>>;
+}
+
+/** 빠르게 쓰기 방식: 손으로 그리기 / 자판(로마자) 입력 */
+export type DrillMode = "hand" | "keys";
+export const DRILL_MODES: readonly DrillMode[] = ["hand", "keys"];
+
+/**
+ * 빠르게 쓰기에서 글자 하나를 쓴 기록. 느리거나 자주 틀린 글자를 더 자주 내는 데 쓴다.
+ * `miss`·`pace`는 지수 이동 평균이라 최근 판이 무겁다(옛 실수가 언제까지나 끌지 않게).
+ */
+export interface DrillStat {
+  /** 낸 횟수 */
+  n: number;
+  /** 틀린 정도의 이동 평균(0~1) */
+  miss: number;
+  /**
+   * 맞힌 답의 걸린 시간 ÷ 기본 목표 시간의 이동 평균. 1보다 작으면 목표보다 빠르다. 아직 맞힌 적 없으면 0.
+   * 획 수·철자 길이가 다른 글자끼리 견주려고 시간 대신 몫을 둔다.
+   */
+  pace: number;
+  /** 마지막으로 낸 시각(ms) */
+  last: number;
 }
 
 /** 일주일에 한 번 배운 글자 전체에서 뽑아 보는 시간 잰 점검 */
@@ -96,6 +120,7 @@ export function emptyKanaData(now = 0): KanaData {
     confusions: {},
     pairs: {},
     today: { day: "", done: [] },
+    drills: { hand: {}, keys: {} },
   };
 }
 
@@ -181,7 +206,8 @@ export function dayKey(now: number): string {
   return `${d.getFullYear()}-${m}-${day}`;
 }
 
-function touch(data: KanaData, now: number): KanaData {
+/** 바뀐 시각과 공부한 날을 적는다(상태를 바꾸는 함수가 모두 마지막에 부른다) */
+export function touch(data: KanaData, now: number): KanaData {
   const today = dayKey(now);
   const days = data.days.includes(today)
     ? data.days
@@ -366,6 +392,36 @@ function readConfusions(v: unknown): Record<string, ConfusionRecord> {
   return out;
 }
 
+// 빠르게 쓰기 기록은 2026-12에 생겼다. 그 전에 저장한 상태에는 없다.
+function readDrills(v: unknown): KanaData["drills"] {
+  const out: KanaData["drills"] = { hand: {}, keys: {} };
+  if (v === undefined) return out;
+  if (!isRecord(v)) throw new KanaShapeError("drills");
+  for (const mode of DRILL_MODES) {
+    const byCard = v[mode];
+    if (byCard === undefined) continue;
+    if (!isRecord(byCard)) throw new KanaShapeError(`drills.${mode}`);
+    for (const [k, r] of Object.entries(byCard)) {
+      if (
+        !isRecord(r) ||
+        !isNumber(r.n) ||
+        !isNumber(r.miss) ||
+        !isNumber(r.pace) ||
+        !isNumber(r.last)
+      )
+        throw new KanaShapeError(`drills.${mode}.${k}`);
+      if (cardIdSet.has(k))
+        out[mode][k as CardId] = {
+          n: r.n,
+          miss: r.miss,
+          pace: r.pace,
+          last: r.last,
+        };
+    }
+  }
+  return out;
+}
+
 function readToday(v: unknown): TodayDone {
   if (v === undefined) return { day: "", done: [] };
   if (!isRecord(v) || typeof v.day !== "string" || !isStringArray(v.done))
@@ -386,6 +442,7 @@ export function serializeKanaData(data: KanaData): string {
     confusions,
     pairs,
     today,
+    drills,
   } = data;
   return JSON.stringify({
     version,
@@ -399,6 +456,7 @@ export function serializeKanaData(data: KanaData): string {
     confusions,
     pairs,
     today,
+    drills,
   });
 }
 
@@ -427,5 +485,6 @@ export function parseKanaData(json: string): KanaData {
     confusions: readConfusions(raw.confusions),
     pairs: raw.pairs === undefined ? {} : readNumbers(raw.pairs, "pairs"),
     today: readToday(raw.today),
+    drills: readDrills(raw.drills),
   };
 }
