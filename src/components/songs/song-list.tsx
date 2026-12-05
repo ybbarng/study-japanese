@@ -21,8 +21,8 @@ export function SongList({
     return (
       <p className="rounded-2xl border border-dashed border-line p-6 text-sm text-ink-faint">
         {isAdmin
-          ? "아직 넣은 노래가 없습니다. 오른쪽 위 “노래 넣기”로 첫 곡을 넣으세요."
-          : "아직 공개한 노래가 없습니다."}
+          ? "아직 넣은 노래가 없어요. 오른쪽 위 “노래 넣기”로 첫 곡을 넣으세요."
+          : "아직 공개한 노래가 없어요."}
       </p>
     );
 

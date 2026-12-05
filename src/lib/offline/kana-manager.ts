@@ -112,7 +112,7 @@ export async function saveKana(): Promise<void> {
             message:
               err instanceof DownloadError
                 ? err.message
-                : "받다가 문제가 생겼습니다",
+                : "받다가 문제가 생겼어요",
           },
     );
   } finally {

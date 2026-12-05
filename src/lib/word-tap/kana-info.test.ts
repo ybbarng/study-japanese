@@ -40,7 +40,7 @@ describe("charInfos", () => {
 
   it("つ·ず·づ·ふ·ん은 한글로 정확히 못 적는 소리로 표시한다", () => {
     for (const ch of ["つ", "ず", "づ", "ふ", "ん"])
-      expect(charInfos(ch)[0].inexact, ch).toMatch(/정확히 못 적음/);
+      expect(charInfos(ch)[0].inexact, ch).toMatch(/정확히 못 적어요/);
   });
 
   it("한글로 거의 그대로 적히는 소리에는 표시가 없다", () => {
@@ -52,7 +52,7 @@ describe("charInfos", () => {
     const [, sokuon] = charInfos("きって");
     expect(sokuon.marks).toEqual(["sokuon"]);
     expect(sokuon.ko).toBe("(한 박자 멈춤)");
-    expect(sokuon.inexact).toMatch(/정확히|못 적음/);
+    expect(sokuon.inexact).toMatch(/정확히|못 적어요/);
     const chouon = charInfos("テー")[1];
     expect(chouon.marks).toEqual(["chouon"]);
     expect(chouon.script).toBe("kata");
@@ -78,8 +78,8 @@ describe("charInfos", () => {
 
 describe("particleNote", () => {
   it("조사 は·へ는 다르게 읽는다고 알린다", () => {
-    expect(particleNote("は", "助詞")).toBe("조사로 쓰일 때는 '와'로 읽는다.");
-    expect(particleNote("へ", "助詞")).toBe("조사로 쓰일 때는 '에'로 읽는다.");
+    expect(particleNote("は", "助詞")).toBe("조사로 쓰일 때는 '와'로 읽어요.");
+    expect(particleNote("へ", "助詞")).toBe("조사로 쓰일 때는 '에'로 읽어요.");
   });
 
   it("조사가 아니면 알리지 않는다", () => {

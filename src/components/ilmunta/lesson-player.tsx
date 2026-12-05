@@ -309,8 +309,8 @@ export function LessonPlayer({
               />
             ) : (
               <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-ink-faint">
-                이 과 강의 자막은 아직 없습니다. 자막이 생기면 여기에 강의 말
-                전체가 흐르고, 줄을 눌러 그 말부터 다시 들을 수 있습니다.
+                이 과 강의 자막은 아직 없어요. 자막이 생기면 여기에 강의 말
+                전체가 흐르고, 줄을 눌러 그 말부터 다시 들을 수 있어요.
               </p>
             )}
           </StickyPanel>

@@ -26,7 +26,7 @@ export function LectureCard({
     <StatCard
       id={`lectures-${book}`}
       title={title}
-      sub="강 화면 재생 기록과 같은 규칙으로 센다(멈췄다 이어 들은 것은 한 번, 잠깐 재생은 빼고)"
+      sub="강 화면 재생 기록과 같은 규칙으로 세어요(멈췄다 이어 들은 것은 한 번, 잠깐 재생은 빼고)"
     >
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-xl bg-bg-sunken/60 p-2">

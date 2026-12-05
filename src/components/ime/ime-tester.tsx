@@ -6,13 +6,13 @@ import { typedKind } from "@/lib/ime/japanese";
 
 const VERDICT = {
   empty: { text: "입력기를 일본어로 바꾸고 nihongo를 쳐 보세요", ok: false },
-  japanese: { text: "입력기 준비됨 — 일본어가 들어옵니다", ok: true },
+  japanese: { text: "입력기 준비됨 — 일본어가 들어와요", ok: true },
   latin: {
-    text: "로마자 그대로 들어옵니다. 입력기를 일본어로 바꿨는지 확인해 보세요",
+    text: "로마자 그대로 들어와요. 입력기를 일본어로 바꿨는지 확인해 보세요",
     ok: false,
   },
   other: {
-    text: "한국어로 들어옵니다. 일본어 입력기로 바꿔 보세요",
+    text: "한국어로 들어와요. 일본어 입력기로 바꿔 보세요",
     ok: false,
   },
 } as const;
@@ -26,7 +26,7 @@ export function ImeTester() {
       <h2 className="text-lg font-medium">시험해 보기</h2>
       <p className="mt-1 text-sm text-ink-soft">
         <span className="font-mono">nihongo</span>를 치면 にほんご로 바뀌고,
-        스페이스를 누르면 日本語 같은 한자 후보가 나옵니다. Enter로 확정합니다.
+        스페이스를 누르면 日本語 같은 한자 후보가 나와요. Enter로 확정해요.
       </p>
       <input
         lang="ja"

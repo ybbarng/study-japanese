@@ -40,7 +40,7 @@ export default async function StatsPage() {
       <h1 className="mt-2 text-xl font-bold lg:mt-0 lg:text-2xl">통계</h1>
       <p className="mt-1 text-sm text-ink-soft">
         듣기·화면에서 공부한 시간과 문제 기록을 모았어요. 화면을 켜 둔 시간은
-        보이는 동안만 세고, 강의를 틀어 둔 채 본 시간은 듣기로 한 번만 셉니다.
+        보이는 동안만 세고, 강의를 틀어 둔 채 본 시간은 듣기로 한 번만 세어요.
       </p>
 
       <section
@@ -115,11 +115,14 @@ export default async function StatsPage() {
           id="weeks"
           title="주별 공부 시간"
           sub="최근 12주, 갈래별로 쌓음"
+          fill={!hasTime}
         >
           {hasTime ? (
             <WeekStackChart weeks={time.weeks} />
           ) : (
-            <EmptyNote>공부한 시간이 생기면 주마다 막대가 쌓여요.</EmptyNote>
+            <EmptyNote fill>
+              아직 기록이 없어요. 공부한 시간이 생기면 주마다 막대가 쌓여요.
+            </EmptyNote>
           )}
           {hasTime ? (
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-ink-soft">

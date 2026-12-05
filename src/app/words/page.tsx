@@ -27,11 +27,11 @@ export default async function WordsPage({ searchParams }: Props) {
         </h1>
         <p className="mt-1 text-sm text-ink-soft lg:text-base">
           일무따 단어·예문과 일문따 드릴에 나온 낱말. 누르면 읽는 법·뜻·처음
-          배운 강·나오는 예문을 봅니다.
+          배운 강·나오는 예문을 봐요.
         </p>
         {limited ? (
           <p className="mt-2 text-sm text-warn">
-            교재 자료를 닫아 두어 드릴 낱말만 보입니다.
+            교재 자료를 닫아 두어 드릴 낱말만 보여요.
           </p>
         ) : null}
       </header>

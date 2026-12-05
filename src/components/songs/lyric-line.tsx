@@ -92,7 +92,7 @@ export function LyricLine({
           aria-label={`${index + 1}번째 줄부터 듣기`}
           title={
             line.start === undefined
-              ? "박자 맞추기에서 이 줄의 시작을 정하면 눌러 들을 수 있습니다"
+              ? "박자 맞추기에서 이 줄의 시작을 정하면 눌러 들을 수 있어요"
               : "이 줄부터 듣기"
           }
           className="mt-2 shrink-0 rounded-lg px-1 py-1 text-left font-mono text-xs whitespace-nowrap text-ink-faint hover:bg-bg-raised disabled:opacity-40"

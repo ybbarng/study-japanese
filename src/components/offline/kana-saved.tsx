@@ -50,7 +50,7 @@ export function KanaSaved() {
     status = `일부만 · ${seen.present}/${seen.total}`;
     canSave = true;
   } else {
-    status = "받지 않음 · 가나 화면을 열면 저절로 받습니다";
+    status = "받지 않음 · 가나 화면을 열면 저절로 받아요";
     canSave = true;
   }
 

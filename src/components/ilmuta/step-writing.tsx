@@ -96,7 +96,7 @@ export function StepWriting({ data }: StepProps) {
       </div>
       <p className="hidden text-sm text-ink-soft lg:block">
         오른쪽 문형을 보며 실제 키보드로 써 보세요. 일본어 입력기로 쳐도 되고,
-        세션이 읽고 고쳐 줍니다.
+        세션이 읽고 고쳐 줘요.
       </p>
 
       <ol className="space-y-4">
@@ -153,11 +153,11 @@ export function StepWriting({ data }: StepProps) {
 
       {!isAdmin ? (
         <p className="rounded-2xl border border-line p-4 text-center text-sm text-ink-soft">
-          쓴 문장은 이 브라우저에만 남습니다. 서버에 저장하고 고쳐 받기는{" "}
+          쓴 문장은 이 브라우저에만 남아요. 서버에 저장하고 고쳐 받기는{" "}
           <a href="/login" className="text-accent underline">
             로그인
           </a>
-          한 사람만 할 수 있습니다.
+          한 사람만 할 수 있어요.
         </p>
       ) : null}
       <button
@@ -182,7 +182,7 @@ export function StepWriting({ data }: StepProps) {
       </button>
       {save === "dirty" || save === "offline" ? (
         <p className="text-center text-xs text-ink-faint">
-          저장하기 전 글은 이 기기에 남아 있습니다.
+          저장하기 전 글은 이 기기에 남아 있어요.
         </p>
       ) : null}
       {isAdmin ? (

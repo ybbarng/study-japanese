@@ -6,9 +6,9 @@ import { getConnection } from "@/lib/offline/browser";
 import { useOffline } from "@/lib/offline/store";
 
 const STATUS_TEXT = {
-  go: "지금 와이파이라 이어서 할 강을 받습니다",
-  notWifi: "지금은 모바일 데이터라 받지 않습니다. 와이파이에 붙으면 받습니다",
-  unknown: "이 브라우저는 와이파이인지 알려 주지 않아 자동으로 받지 않습니다",
+  go: "지금 와이파이라 이어서 할 강을 받아요",
+  notWifi: "지금은 모바일 데이터라 받지 않아요. 와이파이에 붙으면 받아요",
+  unknown: "이 브라우저는 와이파이인지 알려 주지 않아 자동으로 받지 않아요",
   off: "",
 } as const;
 
@@ -38,7 +38,7 @@ export function AutoSetting() {
         <span className="min-w-0 flex-1">
           <span className="block">와이파이일 때 다음 할 강 미리 받기</span>
           <span className="text-sm text-ink-soft">
-            일무따·일문따에서 이어서 할 강을 {AUTO_COUNT}개씩 받아 둡니다
+            일무따·일문따에서 이어서 할 강을 {AUTO_COUNT}개씩 받아 둬요
           </span>
         </span>
         <input

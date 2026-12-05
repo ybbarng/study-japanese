@@ -19,8 +19,8 @@ export function SourceCredit({ source, closed, className }: Props) {
     >
       {closed ? (
         <p className="mb-2 text-sm text-warn">
-          이 자료는 지금 공개하지 않습니다. 원래 자료는 아래 출판사에서 받을 수
-          있습니다.
+          이 자료는 지금 공개하지 않아요. 원래 자료는 아래 출판사에서 받을 수
+          있어요.
         </p>
       ) : null}
       <p>

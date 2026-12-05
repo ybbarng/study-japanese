@@ -17,12 +17,12 @@ export default function ImePage() {
         </Link>
         <h1 className="mt-3 text-2xl font-bold lg:mt-0">일본어 입력기 켜기</h1>
         <p className="mt-2 text-ink-soft">
-          처음엔 <b className="text-ink">로마자 입력</b>을 권합니다.{" "}
+          처음엔 <b className="text-ink">로마자 입력</b>을 권해요.{" "}
           <span className="font-mono">ka</span>를 치면 か로 바뀌는 것을 보는
-          것만으로도 가나 연습이 됩니다.
+          것만으로도 가나 연습이 돼요.
         </p>
         <p className="mt-2 text-sm text-ink-faint">
-          메뉴 이름은 OS 판마다 조금 다를 수 있습니다. 비슷한 이름을 찾아
+          메뉴 이름은 OS 판마다 조금 다를 수 있어요. 비슷한 이름을 찾아
           따라가세요.
         </p>
       </header>

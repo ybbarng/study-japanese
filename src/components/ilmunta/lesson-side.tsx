@@ -22,7 +22,7 @@ export function BookCue({ lesson }: { lesson: IlmuntaLesson }) {
           을 펴세요
         </p>
       ) : (
-        <p className="text-ink-soft">책 쪽수를 아직 모릅니다</p>
+        <p className="text-ink-soft">책 쪽수를 아직 몰라요</p>
       )}
       <p className="mt-1 text-sm text-ink-soft">
         {lesson.scheduleDays?.length
@@ -58,7 +58,7 @@ export function LessonDrillLink({ no }: { no: number }) {
       {target.kind === "review" ? (
         <span className="text-sm text-ink-soft">
           이 과는 활용을 새로 배우지 않으니, 지금까지 나온 활용을 섞어 풀어
-          봅니다.
+          봐요.
         </span>
       ) : null}
       <span className="flex flex-wrap gap-1.5">
@@ -73,7 +73,7 @@ export function LessonDrillLink({ no }: { no: number }) {
         ))}
       </span>
       <span className="text-sm text-ink-soft">
-        읽고 끝내지 말고 바로 꺼내 써 보기. 틀리면 규칙을 짚어 준다.
+        읽고 끝내지 말고 바로 꺼내 써 보기. 틀리면 규칙을 짚어 줘요.
       </span>
     </Link>
   );

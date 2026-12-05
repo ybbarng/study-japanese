@@ -68,7 +68,7 @@ test("방문자는 공개한 노래의 가사·읽는 법을 보고 줄을 익�
   // 폰에서는 가사 위, PC에서는 곁칸에 같은 안내가 있다. 지금 화면에 보이는 쪽을 본다
   await expect(
     visitor
-      .getByText(/노래 재생은 로그인한 사람만 할 수 있습니다\. 가사·읽는 법/)
+      .getByText(/노래 재생은 로그인한 사람만 할 수 있어요\. 가사·읽는 법/)
       .filter({ visible: true }),
   ).toBeVisible();
   await expect(visitor.getByRole("button", { name: "노래 틀기" })).toHaveCount(
@@ -158,7 +158,7 @@ test("분석 파일이 없으면 줄 글만 보이고, 관리자에게는 세션
 
   const visitor = await visitorPage(browser, baseURL);
   await visitor.goto("/songs/e2e-plain");
-  await expect(visitor.getByText(/아직 분석 전입니다/)).toBeVisible();
+  await expect(visitor.getByText(/아직 분석 전이에요/)).toBeVisible();
   await expect(visitor.getByText(/이 노래 분석해 줘/)).toHaveCount(0);
   const lyrics = visitor.getByRole("list", { name: "가사" });
   await expect(lyrics.getByText(FAKE_LYRICS[0])).toBeVisible();
@@ -177,7 +177,7 @@ test("가사가 바뀌어 분석과 맞지 않는 줄은 글만 보이고, 관�
   ]);
   await page.goto("/songs/e2e-stale");
   await expect(
-    page.getByText("가사가 바뀌어 1줄은 다시 분석해야 합니다", {
+    page.getByText("가사가 바뀌어 1줄은 다시 분석해야 해요", {
       exact: false,
     }),
   ).toBeVisible();
@@ -240,7 +240,7 @@ test("관리자는 노래를 넣고, 박자를 맞춘 뒤, 줄을 누르면 그 
   // 해석은 가사와 줄 수를 맞춰야 저장된다
   const ko = page.getByLabel(/한국어 해석/);
   await ko.fill(FAKE_KO.slice(0, 3).join("\n"));
-  await expect(page.getByText("해석이 3줄, 가사가 4줄입니다")).toBeVisible();
+  await expect(page.getByText("해석이 3줄, 가사가 4줄이에요")).toBeVisible();
   await page.getByRole("button", { name: "저장" }).click();
   await expect(
     page.getByRole("alert").filter({ hasText: "줄 수를 맞추세요" }),
@@ -281,7 +281,7 @@ test("관리자는 노래를 넣고, 박자를 맞춘 뒤, 줄을 누르면 그 
   // PC에서 Space는 박자로만 쓰이고 재생을 멈추지 않는다
   expect(await audioIsPlaying(page)).toBe(true);
   await page.getByRole("button", { name: "저장" }).click();
-  await expect(page.getByRole("status")).toHaveText("저장했습니다.");
+  await expect(page.getByRole("status")).toHaveText("저장했어요.");
 
   const saved = await (await page.request.get("/api/songs/e2e-flow")).json();
   const starts = saved.item.lines.map((l: { start?: number }) => l.start);

@@ -23,7 +23,7 @@ export function WordDetail({ word, learnedNo }: Props) {
     return (
       <p className="text-sm leading-relaxed text-ink-faint">
         가사의 낱말을 누르면 여기에 이 노래에서의 뜻과 읽는 법·기본형·품사가
-        나오고, 사전에서 바로 찾아볼 수 있습니다.
+        나오고, 사전에서 바로 찾아볼 수 있어요.
       </p>
     );
   const reading = wordReading(word);

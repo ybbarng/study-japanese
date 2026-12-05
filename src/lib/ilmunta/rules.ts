@@ -13,7 +13,7 @@ import {
 export function ruleFor(v: Verb, form: VerbFormId): string {
   const base = baseRule(v, form);
   if (isGodanException(v))
-    return `${v.dict}는 2그룹처럼 생겼지만 1그룹이다. ${base}`;
+    return `${v.dict}는 2그룹처럼 생겼지만 1그룹이에요. ${base}`;
   return base;
 }
 
@@ -50,7 +50,7 @@ function baseRule(v: Verb, form: VerbFormId): string {
   switch (form) {
     case "dict":
       if (g === "godan") return "ます를 떼고 い단 글자를 う단으로(飲み → 飲む)";
-      if (g === "ichidan") return "2그룹은 ます를 떼고 る를 붙인다";
+      if (g === "ichidan") return "2그룹은 ます를 떼고 る를 붙여요";
       return g === "suru" ? "します → する" : "きます → くる";
     case "nai":
     case "nakatta": {
@@ -65,7 +65,7 @@ function baseRule(v: Verb, form: VerbFormId): string {
       if (g === "ichidan") return `2그룹 → る를 빼고 ${tail}`;
       return g === "suru"
         ? `する → し${tail}`
-        : `くる → こ${tail}(こ로 바뀐다)`;
+        : `くる → こ${tail}(こ로 바뀌어요)`;
     }
     case "masu":
     case "masen":
@@ -81,7 +81,7 @@ function baseRule(v: Verb, form: VerbFormId): string {
       if (g === "ichidan") return `2그룹 → る를 빼고 ${tail}`;
       return g === "suru"
         ? `する → し${tail}`
-        : `くる → き${tail}(き로 바뀐다)`;
+        : `くる → き${tail}(き로 바뀌어요)`;
     }
     case "te":
     case "ta":
@@ -114,8 +114,8 @@ function baseRule(v: Verb, form: VerbFormId): string {
     case "causativePassive":
       if (g === "godan")
         return end === "す"
-          ? "1그룹 → 사역형(せる)의 る를 빼고 られる. す로 끝나면 줄인 꼴이 없다"
-          : "1그룹 → 사역형(せる)의 る를 빼고 られる. 줄여서 あ단 + される도 쓴다";
+          ? "1그룹 → 사역형(せる)의 る를 빼고 られる. す로 끝나면 줄인 꼴이 없어요"
+          : "1그룹 → 사역형(せる)의 る를 빼고 られる. 줄여서 あ단 + される도 써요";
       if (g === "ichidan") return "2그룹 → る를 빼고 させられる";
       return g === "suru" ? "する → させられる" : "くる → こさせられる";
     case "volitional":

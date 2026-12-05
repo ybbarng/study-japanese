@@ -108,11 +108,11 @@ export function ExamRunner({ range }: { range: MonthRange }) {
             <li>
               다루는 과: {lessons.join(", ")}과
               <span className="block text-ink-faint">
-                활용으로 문제를 만들 수 있는 과만 낸다. 나머지 과(조사·부사·쓰임
-                등)는 책의 연습 문제로 점검한다.
+                활용으로 문제를 만들 수 있는 과만 내요. 나머지 과(조사·부사·쓰임
+                등)는 책의 연습 문제로 점검해요.
               </span>
             </li>
-            <li>답은 끝난 뒤에 한꺼번에 보여 준다</li>
+            <li>답은 끝난 뒤에 한꺼번에 보여 줘요</li>
           </ul>
           {best !== null ? (
             <p className="text-sm text-ink-soft">
@@ -178,9 +178,9 @@ export function ExamRunner({ range }: { range: MonthRange }) {
             <SidePanel title="규칙">
               <ul className="flex flex-col gap-1.5 text-sm text-ink-soft">
                 <li>{PASS_SCORE}점 넘으면 목표 달성</li>
-                <li>쓰기와 고르기가 번갈아 나온다</li>
-                <li>답은 끝난 뒤에 한꺼번에 보여 준다</li>
-                <li>모르면 넘겨도 된다(틀린 것으로 센다)</li>
+                <li>쓰기와 고르기가 번갈아 나와요</li>
+                <li>답은 끝난 뒤에 한꺼번에 보여 줘요</li>
+                <li>모르면 넘겨도 돼요(틀린 것으로 쳐요)</li>
               </ul>
             </SidePanel>
             <KeyHelp
@@ -275,7 +275,7 @@ export function ExamRunner({ range }: { range: MonthRange }) {
                 : `${PASS_SCORE}점까지 ${Math.ceil((PASS_SCORE / 100) * s.total) - s.correct}문제 더`}
             </p>
             <p className="mt-1 text-xs text-ink-faint">
-              결과는 서버 기록(ilmunta-tests)에 남습니다.
+              결과는 서버 기록(ilmunta-tests)에 남아요.
             </p>
           </div>
           {wrong.length > 0 ? (
@@ -358,7 +358,7 @@ export function ExamRunner({ range }: { range: MonthRange }) {
             title={`다시 풀기 · 남은 문제 ${phase.questions.length - phase.at}개`}
           >
             <p className="text-sm text-ink-soft">
-              틀린 문제만 다시 풉니다. 바로바로 정답을 보여 주고, 점수에는 넣지
+              틀린 문제만 다시 풀어요. 바로바로 정답을 보여 주고, 점수에는 넣지
               않아요.
             </p>
           </SidePanel>

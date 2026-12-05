@@ -32,14 +32,14 @@ export const MARK_LABEL: Record<CharMark, string> = {
 
 /** 표시마다 한 줄 풀이(처음 보는 사람이 읽는다) */
 export const MARK_EXPLAIN: Record<CharMark, string> = {
-  dakuten: "오른쪽 위 점 두 개(゛)는 목을 울리는 흐린 소리로 바꾼다.",
-  handakuten: "오른쪽 위 동그라미(゜)는 は행을 ㅍ 소리로 바꾼다.",
-  yoon: "작은 ゃ·ゅ·ょ가 앞 글자와 합쳐 한 박자로 읽힌다.",
-  extended: "외래어 소리를 적으려고 작은 글자를 붙인 조합이다.",
-  sokuon: "작은 っ는 소리가 없고, 다음 소리 앞에서 한 박자 멈춘다.",
-  chouon: "ー는 앞 모음을 한 박자 더 늘인다.",
-  hatsuon: "ん은 혼자서 한 박자를 가진다.",
-  small: "작은 글자는 앞 글자와 합쳐 읽는다.",
+  dakuten: "오른쪽 위 점 두 개(゛)는 목을 울리는 흐린 소리로 바꿔요.",
+  handakuten: "오른쪽 위 동그라미(゜)는 は행을 ㅍ 소리로 바꿔요.",
+  yoon: "작은 ゃ·ゅ·ょ가 앞 글자와 합쳐 한 박자로 읽혀요.",
+  extended: "외래어 소리를 적으려고 작은 글자를 붙인 조합이에요.",
+  sokuon: "작은 っ는 소리가 없고, 다음 소리 앞에서 한 박자 멈춰요.",
+  chouon: "ー는 앞 모음을 한 박자 더 늘여요.",
+  hatsuon: "ん은 혼자서 한 박자를 가져요.",
+  small: "작은 글자는 앞 글자와 합쳐 읽어요.",
 };
 
 const SCRIPT_LABEL: Record<CharScript, string> = {
@@ -54,20 +54,20 @@ export function scriptLabel(script: CharScript): string {
 }
 
 const Z_SOUND =
-  "목을 울리는 z 소리라 한글 ㅈ과 다르다. 한글로는 정확히 못 적음.";
+  "목을 울리는 z 소리라 한글 ㅈ과 달라요. 한글로는 정확히 못 적어요.";
 const F_SOUND =
-  "f 소리는 한글에 없다. 윗니를 아랫입술에 대지 않고 두 입술 사이로 바람을 낸다. 한글로는 정확히 못 적음.";
+  "f 소리는 한글에 없어요. 윗니를 아랫입술에 대지 않고 두 입술 사이로 바람을 내요. 한글로는 정확히 못 적어요.";
 
 /** 한글로 정확히 적을 수 없는 소리와 그 까닭(소리 id → 까닭) */
 const INEXACT: Record<string, string> = {
-  tsu: "혀끝을 윗잇몸에 댔다 떼며 내는 ts 소리. '쓰'와 '츠' 사이라 한글로는 정확히 못 적음.",
+  tsu: "혀끝을 윗잇몸에 댔다 떼며 내는 ts 소리. '쓰'와 '츠' 사이라 한글로는 정확히 못 적어요.",
   zu: `'즈'로 적지만 ${Z_SOUND}`,
   du: `ず와 같은 소리. ${Z_SOUND}`,
   za: Z_SOUND,
   ze: Z_SOUND,
   zo: Z_SOUND,
-  fu: "두 입술 사이로 바람을 내는 소리. 'ㅎ'도 'f'도 아니라 '후'로는 정확히 못 적음.",
-  n: "뒤에 오는 소리에 따라 ㄴ·ㅁ·ㅇ처럼 바뀌고, 받침과 달리 혼자 한 박자를 가진다. 한글로는 정확히 못 적음.",
+  fu: "두 입술 사이로 바람을 내는 소리. 'ㅎ'도 'f'도 아니라 '후'로는 정확히 못 적어요.",
+  n: "뒤에 오는 소리에 따라 ㄴ·ㅁ·ㅇ처럼 바뀌고, 받침과 달리 혼자 한 박자를 가져요. 한글로는 정확히 못 적어요.",
   fa: F_SOUND,
   fi: F_SOUND,
   fe: F_SOUND,
@@ -76,8 +76,8 @@ const INEXACT: Record<string, string> = {
 
 const MARK_INEXACT: Partial<Record<CharMark, string>> = {
   sokuon:
-    "다음 자음을 미리 막고 한 박자 쉰다. 받침처럼 적지만 그 한 박자 길이는 한글로 못 적음.",
-  chouon: "앞 모음을 한 박자 늘인다. 한글로는 길이를 못 적음.",
+    "다음 자음을 미리 막고 한 박자 쉬어요. 받침처럼 적지만 그 한 박자 길이는 한글로 못 적어요.",
+  chouon: "앞 모음을 한 박자 늘여요. 한글로는 길이를 못 적어요.",
 };
 
 const KIND_MARK: Partial<Record<SoundKind, CharMark>> = {
@@ -173,5 +173,5 @@ export function particleNote(surface: string, pos?: string): string | null {
   if (pos !== "助詞") return null;
   const ko = PARTICLE_READING[surface];
   if (!ko) return null;
-  return `조사로 쓰일 때는 '${ko}'로 읽는다.`;
+  return `조사로 쓰일 때는 '${ko}'로 읽어요.`;
 }

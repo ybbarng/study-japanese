@@ -43,8 +43,8 @@ export function ShortcutHelp() {
           ))}
         </dl>
         <p className="mt-5 text-xs text-ink-faint">
-          글을 쓰는 칸에 있을 때는 단축키가 먹지 않습니다. 가나 4지선다와 드릴
-          고르기는 1~4 키로 고릅니다.
+          글을 쓰는 칸에 있을 때는 단축키가 먹지 않아요. 가나 4지선다와 드릴
+          고르기는 1~4 키로 골라요.
         </p>
         <button
           type="button"

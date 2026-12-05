@@ -58,7 +58,7 @@ export function LectureContext({
   item,
   size = "card",
   heading,
-  idle = "강의를 틀면 여기에 지금 하는 말이 자막으로 따라 나옵니다.",
+  idle = "강의를 틀면 여기에 지금 하는 말이 자막으로 따라 나와요.",
   compact = false,
   lines = false,
   className,

@@ -20,7 +20,7 @@ export default function OfflinePage() {
         <h1 className="mt-3 text-2xl font-bold lg:mt-0">받아 둔 강</h1>
         <p className="mt-1 text-sm text-ink-soft lg:max-w-3xl lg:text-base">
           받아 둔 강은 지하철·터널에서 통신이 끊겨도 화면이 열리고 소리가
-          나옵니다. 들은 기록은 기기에 모았다가 연결되면 보냅니다.
+          나와요. 들은 기록은 기기에 모았다가 연결되면 보내요.
         </p>
       </header>
       <AutoPrefetch />

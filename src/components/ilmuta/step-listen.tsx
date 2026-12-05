@@ -35,7 +35,7 @@ export function StepListen({ data, listens }: StepProps) {
         />
       ))}
       <p className="px-1 pt-2 text-sm text-ink-faint">
-        하나를 틀면 아래 것까지 이어서 나옵니다.
+        하나를 틀면 아래 것까지 이어서 나와요.
       </p>
     </div>
   );

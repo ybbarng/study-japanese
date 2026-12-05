@@ -41,7 +41,7 @@ export function CharBreakdown({
                   if (c.audio && c.soundId) void playSound(c.soundId);
                 }}
                 aria-pressed={at === i}
-                aria-label={`${c.text} ${c.ko ?? scriptLabel(c.script)}${c.inexact ? ", 한글로는 정확히 못 적음" : ""}`}
+                aria-label={`${c.text} ${c.ko ?? scriptLabel(c.script)}${c.inexact ? ", 한글로는 정확히 못 적어요" : ""}`}
                 className={cn(
                   "relative flex min-w-14 flex-col items-center rounded-xl border px-2 py-1.5",
                   at === i
@@ -75,8 +75,8 @@ export function CharBreakdown({
         <CharDetail info={picked} />
       ) : (
         <p className="text-xs text-ink-faint">
-          글자를 누르면 그 글자 소리와 풀이가 나옵니다. ! 표시는 한글로 정확히
-          못 적는 소리입니다.
+          글자를 누르면 그 글자 소리와 풀이가 나와요. ! 표시는 한글로 정확히 못
+          적는 소리예요.
         </p>
       )}
     </div>
@@ -113,9 +113,9 @@ function CharDetail({ info }: { info: CharInfo }) {
       ) : null}
       {info.inexact ? (
         <p role="note" className="rounded-xl bg-warn/15 p-2 leading-relaxed">
-          <strong>한글로는 정확히 못 적음.</strong>{" "}
-          {info.inexact.replace(/\s*한글로는 정확히 못 적음\.?$/, "")} 소리를 꼭
-          귀로 듣고 따라 하세요.
+          <strong>한글로는 정확히 못 적어요.</strong>{" "}
+          {info.inexact.replace(/\s*한글로는 정확히 못 적어요\.?$/, "")} 소리를
+          꼭 귀로 듣고 따라 하세요.
         </p>
       ) : null}
       {info.marks.map((m) => (

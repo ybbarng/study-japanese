@@ -44,7 +44,7 @@ export function StepLecture({ data, listens }: StepProps) {
         title="이 강 강의"
         note={
           lesson.examples.length > 0
-            ? `끝나면 이 강 예문 ${lesson.examples.length}개가 이어집니다`
+            ? `끝나면 이 강 예문 ${lesson.examples.length}개가 이어져요`
             : undefined
         }
         durationSec={lesson.lecture.durationSec}

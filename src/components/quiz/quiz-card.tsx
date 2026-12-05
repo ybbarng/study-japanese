@@ -80,7 +80,7 @@ export function QuizCard({
   onRestart,
   clip,
   renderJa,
-  missedNote = "틀린 문제는 기록해 두었다가 나중에 다시 냅니다.",
+  missedNote = "틀린 문제는 기록해 두었다가 나중에 다시 내요.",
 }: {
   title: string;
   questions: Question[];

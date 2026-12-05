@@ -35,20 +35,20 @@ export function StorageSummary() {
         </p>
       ) : (
         <p className="mt-1 text-ink-soft">
-          이 브라우저는 사용량을 알려 주지 않습니다
+          이 브라우저는 사용량을 알려 주지 않아요
         </p>
       )}
 
       {persisted === true ? (
         <p className="mt-2 text-sm text-good">
-          공간이 모자라도 브라우저가 받아 둔 강을 지우지 않게 해 두었습니다
+          공간이 모자라도 브라우저가 받아 둔 강을 지우지 않게 해 두었어요
         </p>
       ) : persisted === false ? (
         <div className="mt-3 flex items-center gap-3">
           <p className="min-w-0 flex-1 text-sm text-ink-soft">
             {asked
-              ? "브라우저가 아직 허락하지 않았습니다. 홈 화면에 앱으로 설치하면 대개 허락됩니다"
-              : "폰 공간이 모자라면 브라우저가 받아 둔 강을 지울 수 있습니다"}
+              ? "브라우저가 아직 허락하지 않았어요. 홈 화면에 앱으로 설치하면 대개 허락돼요"
+              : "폰 공간이 모자라면 브라우저가 받아 둔 강을 지울 수 있어요"}
           </p>
           <button
             type="button"

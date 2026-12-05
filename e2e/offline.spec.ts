@@ -250,12 +250,10 @@ test("통신이 끊긴 채 받아 두지 않은 강을 열면 첫 화면 대신 
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "일무따 3강은 받아 두지 않았습니다",
+      name: "일무따 3강은 받아 두지 않았어요",
     }),
   ).toBeVisible();
-  await expect(
-    page.getByText("통신이 끊긴 지금은 열 수 없습니다"),
-  ).toBeVisible();
+  await expect(page.getByText("통신이 끊긴 지금은 열 수 없어요")).toBeVisible();
 
   await page.getByRole("link", { name: "받아 둔 강 목록" }).click();
   const row = page.getByRole("listitem").filter({ hasText: "テスト2だ。" });
@@ -284,7 +282,7 @@ test("받아 둔 강 화면에 받은 강과 크기가 보이고, 지우면 강 
   await expect(row).toContainText("일무따");
   await expect(row).toContainText(/\d+(\.\d)?MB/);
   await row.getByRole("button", { name: /지우기/ }).click();
-  await expect(page.getByText("아직 받아 둔 강이 없습니다")).toBeVisible();
+  await expect(page.getByText("아직 받아 둔 강이 없어요")).toBeVisible();
 
   await page.goto("/ilmuta/3");
   await expect(

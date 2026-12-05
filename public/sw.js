@@ -199,22 +199,22 @@ function offlinePage(pathname) {
   const kana =
     /^\/kana(\/|$)/.test(pathname) && !pathname.startsWith("/kana/read");
   const title = lesson
-    ? `${what} 받아 두지 않았습니다`
+    ? `${what} 받아 두지 않았어요`
     : kana
-      ? "가나 화면은 받아 두지 않았습니다"
+      ? "가나 화면은 받아 두지 않았어요"
       : "받아 두지 않은 화면";
   const body = lesson
-    ? `이 강은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다. 통신이 되는 곳에서 이 강 화면의 "받기"를 누르면 다음부터는 끊겨도 열립니다.`
+    ? `이 강은 받아 두지 않아 통신이 끊긴 지금은 열 수 없어요. 통신이 되는 곳에서 이 강 화면의 "받기"를 누르면 다음부터는 끊겨도 열려요.`
     : kana
-      ? `가나 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다. 통신이 되는 곳에서 가나 화면을 한 번 열면 저절로 받아 두고, 받아 둔 강 목록의 "받기"로도 받을 수 있습니다.`
-      : "이 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없습니다.";
+      ? `가나 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없어요. 통신이 되는 곳에서 가나 화면을 한 번 열면 저절로 받아 두고, 받아 둔 강 목록의 "받기"로도 받을 수 있어요.`
+      : "이 화면은 받아 두지 않아 통신이 끊긴 지금은 열 수 없어요.";
   const link =
     "display:block;margin-top:1rem;padding:.9rem 1rem;border-radius:.75rem;text-decoration:none;text-align:center";
   return new Response(
     `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>오프라인</title></head>
 <body style="margin:0;background:#0e1220;color:#ece8df;font-family:system-ui,sans-serif;line-height:1.6">
 <main data-offline-fallback style="max-width:32rem;margin:0 auto;padding:3rem 1rem">
-<p style="color:#a9a6b8;font-size:.875rem;margin:0">통신이 끊겼습니다</p>
+<p style="color:#a9a6b8;font-size:.875rem;margin:0">통신이 끊겼어요</p>
 <h1 style="font-size:1.375rem;margin:.25rem 0 1rem">${title}</h1>
 <p style="color:#cfcbd8">${body}</p>
 <a style="${link};background:#e8553e;color:#0e1220;font-weight:600" href="/offline">받아 둔 강 목록</a>

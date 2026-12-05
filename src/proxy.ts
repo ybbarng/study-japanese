@@ -14,7 +14,7 @@ export async function proxy(request: NextRequest) {
     return new NextResponse("잘못된 주소", { status: 400 });
   // 다른 출처(같은 상위 도메인의 다른 사이트 포함)에서 보낸 쓰기 요청은 로그인 여부와 상관없이 거절한다
   if (isCrossOriginWrite(requestOrigin(request.method, request.headers)))
-    return new NextResponse("다른 사이트에서 보낸 요청은 받지 않습니다", {
+    return new NextResponse("다른 사이트에서 보낸 요청은 받지 않아요", {
       status: 403,
     });
   if (!requiresAdmin(request.method, pathname)) return NextResponse.next();
@@ -30,7 +30,7 @@ export async function proxy(request: NextRequest) {
   if (ok) return NextResponse.next();
 
   if (pathname.startsWith("/api/"))
-    return new NextResponse("기록 저장은 로그인한 사람만 할 수 있습니다", {
+    return new NextResponse("기록 저장은 로그인한 사람만 할 수 있어요", {
       status: 401,
     });
 

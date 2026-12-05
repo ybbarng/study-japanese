@@ -87,7 +87,7 @@ export function ShadowGapToggle({ className }: { className?: string }) {
       type="button"
       onClick={() => set(!on)}
       aria-pressed={on}
-      title="예문이 끝나면 같은 길이만큼 쉬어 따라 말할 틈을 준다"
+      title="예문이 끝나면 같은 길이만큼 쉬어 따라 말할 틈을 줘요"
       className={cn(toggleClass(on), className)}
     >
       따라 말하기 간격 {on ? "켬" : "끔"}

@@ -28,9 +28,9 @@ test.describe("입력기 안내", () => {
     const box = page.getByLabel("입력기 시험 칸");
     const status = page.getByRole("status");
     await box.fill("nihongo");
-    await expect(status).toContainText("로마자 그대로 들어옵니다");
+    await expect(status).toContainText("로마자 그대로 들어와요");
     await box.fill("にほんご");
-    await expect(status).toHaveText("입력기 준비됨 — 일본어가 들어옵니다");
+    await expect(status).toHaveText("입력기 준비됨 — 일본어가 들어와요");
   });
 
   test("첫 화면의 링크로 이 화면에 온다", async ({ page }) => {

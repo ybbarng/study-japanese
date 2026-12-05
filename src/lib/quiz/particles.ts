@@ -155,7 +155,7 @@ export function particleQuestion(
     (p) => p !== it.answer && !it.alsoFits.includes(p),
   );
   const why = it.koDiffers
-    ? `한국어로는 다른 조사를 쓰지만 일본어는 「${it.answer}」를 쓴다. ${ROLE[it.answer]}`
+    ? `한국어로는 다른 조사를 쓰지만 일본어는 「${it.answer}」를 써요. ${ROLE[it.answer]}`
     : `「${it.answer}」 ${ROLE[it.answer]}`;
   return {
     type: "choice",

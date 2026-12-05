@@ -70,7 +70,7 @@ export function SongControls({
         </div>
       ) : (
         <p className="rounded-xl border border-dashed border-line p-3 text-sm text-ink-soft">
-          노래 재생은 로그인한 사람만 할 수 있습니다. 가사·읽는 법·낱말은 누구나
+          노래 재생은 로그인한 사람만 할 수 있어요. 가사·읽는 법·낱말은 누구나
           볼 수 있어요.{" "}
           <Link
             href={`/login?next=${encodeURIComponent(`/songs/${slug}`)}`}
@@ -105,7 +105,7 @@ export function SongControls({
       {isAdmin && !timed ? (
         <p className="text-xs text-ink-faint">
           박자 맞추기로 줄마다 시작을 정하면, 지금 줄 따라가기·줄 누르기·반복을
-          쓸 수 있습니다.
+          쓸 수 있어요.
         </p>
       ) : null}
     </section>
@@ -170,7 +170,7 @@ function LoopPicker({
       </div>
       {loop.kind === "line" ? (
         <p className="text-xs text-ink-faint">
-          {loop.index + 1}번째 줄을 되풀이합니다.
+          {loop.index + 1}번째 줄을 되풀이해요.
         </p>
       ) : null}
       {loop.kind === "range" ? (

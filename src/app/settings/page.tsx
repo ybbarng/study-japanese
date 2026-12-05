@@ -22,8 +22,8 @@ export default function SettingsPage() {
       <section>
         <h2 className="text-lg font-medium">자료 공개</h2>
         <p className="mt-1 text-sm text-ink-soft">
-          사이트는 누구나 쓸 수 있습니다. 남의 자료는 출처마다 공개를 끌 수
-          있고, 끄면 로그인한 사람만 보고 듣습니다. 권리자가 원하면 여기서 바로
+          사이트는 누구나 쓸 수 있어요. 남의 자료는 출처마다 공개를 끌 수 있고,
+          끄면 로그인한 사람만 보고 들어요. 권리자가 원하면 여기서 바로
           닫으세요.
         </p>
         <SourceSwitches

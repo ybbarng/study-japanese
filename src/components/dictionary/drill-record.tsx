@@ -32,7 +32,7 @@ export function DrillRecord({ drill }: { drill: DrillKind }) {
   return (
     <p className="rounded-xl bg-bg-raised px-4 py-3 text-sm">
       내 활용 드릴({record.label}): {record.reps}번 풀었고 {record.lapses}번
-      틀렸습니다.{" "}
+      틀렸어요.{" "}
       <Link
         href="/ilmunta/drill"
         className="text-accent underline underline-offset-4"

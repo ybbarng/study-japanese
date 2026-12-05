@@ -257,7 +257,7 @@ export function InlinePlayer({
               active={!!ab}
               disabled={!track || !!gap}
               onClick={() => handles?.markAb()}
-              title="구간 반복: 시작(A)과 끝(B)을 차례로 찍고, 한 번 더 누르면 풀린다"
+              title="구간 반복: 시작(A)과 끝(B)을 차례로 찍고, 한 번 더 누르면 풀려요"
             >
               {!ab
                 ? "A–B"

@@ -37,7 +37,7 @@ test("예문 낱말을 누르면 뜻·읽는 법·글자 하나씩이 뜨고, �
   // → 다음 낱말(조사 は): 조사로 읽는 법 알림
   await page.keyboard.press("ArrowRight");
   await expect(
-    dialog.getByText("조사로 쓰일 때는 '와'로 읽는다."),
+    dialog.getByText("조사로 쓰일 때는 '와'로 읽어요."),
   ).toBeVisible();
 
   await page.keyboard.press("Escape");

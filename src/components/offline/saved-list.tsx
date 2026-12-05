@@ -19,7 +19,7 @@ export function SavedList() {
   if (list.length === 0)
     return (
       <p className="rounded-2xl bg-bg-raised px-4 py-6 text-center text-ink-soft">
-        아직 받아 둔 강이 없습니다. 강 화면의 "이 강 받아 두기"를 눌러 보세요.
+        아직 받아 둔 강이 없어요. 강 화면의 "이 강 받아 두기"를 눌러 보세요.
       </p>
     );
 
