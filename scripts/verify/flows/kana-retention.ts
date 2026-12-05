@@ -176,7 +176,8 @@ export async function kanaRetentionFlow(opts: {
         view,
         name: "과정 뒤 오늘 할 것이 주간 점검부터 이끌고 그래프가 생김",
         ok:
-          steps.join(",") === "check,review,pairs,dictation,words,lecture" &&
+          steps.join(",") ===
+            "check,review,pairs,dictation,drill,words,lecture" &&
           box === 0 &&
           chart === 1,
         detail: `오늘 할 것 ${steps.join("→")}, 일부러 틀린 글자 상자 ${box}, 보이는 주별 그래프 ${chart}개 (홈 그림 ${homeShot})`,
@@ -296,6 +297,7 @@ export async function kanaRetentionFlow(opts: {
       "/kana/check",
       "/kana/pairs",
       "/kana/dictation",
+      "/kana/drill",
       "/kana/game/words",
       `/kana/lesson/${LESSONS[0].id}`,
       `/kana/lesson/${LESSONS[LESSONS.length - 1].id}`,

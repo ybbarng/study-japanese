@@ -108,7 +108,8 @@ test("과정을 끝낸 뒤 가나 홈은 주간 점검부터 이끌고, 점검�
   await page.clock.install();
   await page.goto("/kana");
   const flow = page.getByRole("list", { name: "오늘 할 것" });
-  await expect(flow.locator("[data-flow-step]")).toHaveCount(6);
+  // 주간 점검·복습·짝·받아쓰기·빠르게 쓰기·낱말 놀이·강의 낱말 읽기
+  await expect(flow.locator("[data-flow-step]")).toHaveCount(7);
   await expect(page.locator("[data-today-step]")).toHaveAttribute(
     "data-today-step",
     "check",
