@@ -1,7 +1,7 @@
 /**
  * 앱 확인: 로컬에 실제 교재로 앱을 띄워 사람처럼 조작하고 그림·로그 증거를 남긴다.
  *
- *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule,buzz,listen-history] [--book ilmuta,ilmunta] [--lesson 1]
+ *   pnpm verify:app [--flows lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule,buzz,listen-history,resume] [--book ilmuta,ilmunta] [--lesson 1]
  *                   [--views phone,desktop] [--no-build] [--min-picture-rate 0.5]
  *
  * 왜: "끝났다"고 했다가 학습자 화면에서 틀린 일이 되풀이됐다(운영 오디오 404, 그림이 낱말 30%에만).
@@ -28,6 +28,7 @@ import { kanaRetentionFlow } from "./flows/kana-retention";
 import { kanaWriteFlow } from "./flows/kana-write";
 import { lectureFlow, picturesFlow } from "./flows/lecture";
 import { listenHistoryFlow } from "./flows/listen-history";
+import { resumeFlow } from "./flows/resume";
 import { scheduleFlow } from "./flows/schedule";
 import {
   assertLocal,
@@ -44,7 +45,7 @@ const { values } = parseArgs({
     flows: {
       type: "string",
       default:
-        "lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule,buzz,listen-history",
+        "lecture,pictures,kana-write,kana-offline,kana-retention,appendix,schedule,buzz,listen-history,resume",
     },
     lesson: { type: "string", default: "1" },
     book: { type: "string", default: "ilmuta,ilmunta" },
@@ -235,6 +236,23 @@ async function main() {
     if (flows.has("listen-history"))
       await step("listen-history", () =>
         listenHistoryFlow({
+          page,
+          browser: browser as Browser,
+          contextOptions: {
+            ...vp,
+            baseURL: base,
+            locale: "ko-KR",
+            timezoneId: "Asia/Seoul",
+          },
+          ev,
+          view,
+          password: inst?.password ?? "",
+        }),
+      );
+    if (flows.has("resume"))
+      // 이어 듣기: 다른 기기는 같은 로그인의 새 칸, 방문자는 쿠키 없는 새 칸
+      await step("resume", () =>
+        resumeFlow({
           page,
           browser: browser as Browser,
           contextOptions: {
