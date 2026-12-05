@@ -1,7 +1,8 @@
 # 인계
 
 ## 지금 상태 (2026-12-05)
-- 12-05 밤 배포(마지막 Image 47521086107, 운영 점검 1101건 실패 0, 방문자 폰·PC 확인 문제 0): 가나 설명 장 해요체·소리 먼저 안내 고침, 첫 화면을 진도로 다음 할 것부터(설치 안내는 폰 브라우저에서만·닫기 기억, `src/lib/shell/install-hint.ts`), 가나 레슨 "입력" 단계(로마자, `src/lib/kana/typing.ts`), 이어 듣기(기기 사이, 상태 문서 `player-resume`, `src/lib/player/resume*.ts`, 첫 화면 카드), 빠르게 쓰기 드릴(`/kana/drill`, `src/lib/kana/drill.ts`), 활동 기록(`activity_events` 표·`POST /api/activity`, `pnpm progress:pull`이 받음)과 통계 `/stats`(`src/lib/stats/`). e2e 포트는 `E2E_PORT_BASE`로 옮길 수 있다(작업 트리끼리 부딪힘 방지). 사이트 화면 글 해요체 통일은 서브에이전트가 하는 중.
+- 12-05 밤 배포(마지막 Image 47521086107, 운영 점검 1101건 실패 0, 방문자 폰·PC 확인 문제 0): 가나 설명 장 해요체·소리 먼저 안내 고침, 첫 화면을 진도로 다음 할 것부터(설치 안내는 폰 브라우저에서만·닫기 기억, `src/lib/shell/install-hint.ts`), 가나 레슨 "입력" 단계(로마자, `src/lib/kana/typing.ts`), 이어 듣기(기기 사이, 상태 문서 `player-resume`, `src/lib/player/resume*.ts`, 첫 화면 카드), 빠르게 쓰기 드릴(`/kana/drill`, `src/lib/kana/drill.ts`), 활동 기록(`activity_events` 표·`POST /api/activity`, `pnpm progress:pull`이 받음)과 통계 `/stats`(`src/lib/stats/`). e2e 포트는 `E2E_PORT_BASE`로 옮길 수 있다(작업 트리끼리 부딪힘 방지). 이어서 사이트 화면 글을 해요체로 통일하고 통계 빈 칸 안내를 고쳐 배포했다(12-05 22시 17분, 운영 점검 실패 0, 운영 화면 합니다체 0 — 일무따 지도의 교재 강 제목 번역만 남김).
+- 다음 이어갈 지점(12-05 밤, 돌고 있는 일·작업 트리 없음): 사용자가 가나 25일 과정을 12월에 시작했다. 며칠 뒤 `pnpm progress:pull`로 활동 기록(activity_events)을 받아 하루 짐·틀린 글자·드릴 목표 시간(`src/lib/kana/drill.ts` baseTargetMs, 첫 어림값)·입력 힌트 줄이는 속도를 보고 조정한다. 책상 기다림(DB 백업 방식 등)은 사용자 답이 오면 잇는다.
 - 마지막 배포 531c059(12-05 20시 30분, 운영 점검 1101건 실패 0, 뒤이어 규칙 문서 커밋 cce2637). 운영에서 방문자로 폰·PC 확인 15개 판정 통과·문제 0(스크립트 scratchpad `postdeploy/release-1205.ts`, git 밖). 12-04~05에 들어간 것:
   - 기대 일정(0530ab3, 12-04 배포): 일무따·일문따·가나를 날마다 고르게 나눈 날짜와 빠름·지연, `src/lib/today/schedule.ts` `PLANS`.
   - 가나 25일 과정(`src/lib/kana/lessons.ts` d01~d25, 일무따 강의와 하루씩 나란히)과 잊지 않게 보강(주간 점검·헷갈리는 짝·소리 듣고 쓰기·낱말 놀이·강 화면 가나 읽기·오늘 할 것 흐름).
