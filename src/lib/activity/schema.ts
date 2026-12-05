@@ -30,6 +30,8 @@ export const ACTIVITY_KINDS = [
   "writing",
   /** 노래 공부(아는 낱말 표시) */
   "song",
+  /** 멈췄던 자리에서 이어 틀었다(item = 들은 기록 열쇠, data.sec = 이어 튼 자리) */
+  "resume",
 ] as const;
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number];
 
