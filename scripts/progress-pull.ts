@@ -49,6 +49,8 @@ if (!res.ok) {
 const data = (await res.json()) as {
   states: { key: string }[];
   listenEvents: { book: string; listenedSec: number; completed: boolean }[];
+  /** 활동 기록(문제 답·화면에 머문 시간 등). 옛 서버는 보내지 않는다 */
+  activityEvents?: { area: string; kind: string; ms: number | null }[];
   songs?: { lines: { start?: number }[] }[];
 };
 
@@ -83,5 +85,20 @@ console.log(
 for (const [book, b] of byBook) {
   console.log(
     `  ${book}: 재생 ${b.plays}번, 끝까지 ${b.completed}번, ${b.hours.toFixed(1)}시간`,
+  );
+}
+
+const activity = data.activityEvents ?? [];
+const byArea = new Map<string, { lines: number; screenMin: number }>();
+for (const e of activity) {
+  const a = byArea.get(e.area) ?? { lines: 0, screenMin: 0 };
+  a.lines += 1;
+  if (e.kind === "screen" && e.ms) a.screenMin += e.ms / 60_000;
+  byArea.set(e.area, a);
+}
+console.log(`활동 기록 ${activity.length}줄`);
+for (const [area, a] of byArea) {
+  console.log(
+    `  ${area}: ${a.lines}줄, 화면에 머문 시간 ${Math.round(a.screenMin)}분`,
   );
 }

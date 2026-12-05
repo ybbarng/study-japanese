@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { rejectUnlessAdmin } from "@/lib/auth/server";
+import { listActivityEvents } from "@/lib/store/activity";
 import { getDb } from "@/lib/store/db";
 import { listAllListenEvents } from "@/lib/store/listen";
 import { listSongs } from "@/lib/store/songs";
@@ -15,6 +16,7 @@ export async function GET() {
     exportedAt: Date.now(),
     states: listStates(db),
     listenEvents: listAllListenEvents(db),
+    activityEvents: listActivityEvents(db),
     writings: listWritings(db),
     songs: listSongs(db),
   });
