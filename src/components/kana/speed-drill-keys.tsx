@@ -135,7 +135,7 @@ export function KeysItem({
           소리를 듣고 <b>{script === "hira" ? "히라가나" : "가타카나"}</b>로
           쳐요
         </p>
-        <DrillSound id={id} play={replay} show={phase === "fix"} />
+        <DrillSound id={id} play={replay} />
         {phase === "answer" && <GoalBar goal={goal} run={id} />}
         <div className="flex min-h-[8rem] items-center justify-center">
           {phase === "right" && (

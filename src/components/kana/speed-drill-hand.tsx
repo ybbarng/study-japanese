@@ -153,7 +153,7 @@ export function HandItem({
           소리를 듣고 <b>{script === "hira" ? "히라가나" : "가타카나"}</b>로
           써요
         </p>
-        <DrillSound id={id} play={replay} show={phase === "fix"} />
+        <DrillSound id={id} play={replay} />
         {phase === "answer" && guide.layout && <GoalBar goal={goal} run={id} />}
         <div className="flex min-h-[6rem] items-center justify-center lg:min-h-[8rem]">
           {phase === "right" && (
@@ -165,7 +165,7 @@ export function HandItem({
               text={
                 phase === "fixed"
                   ? "좋아요, 이 글자는 다음에 더 자주 나와요"
-                  : `${sound.ko} — 흐린 본보기를 따라 한 번 더 써요`
+                  : `${sound.ko} · ${sound.romaji} — 흐린 본보기를 따라 한 번 더 써요`
               }
             />
           )}

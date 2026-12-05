@@ -31,17 +31,14 @@ export async function playCard(id: CardId): Promise<boolean> {
   return r !== "missing";
 }
 
-/** 소리 듣기 단추와, 소리를 못 냈을 때의 한글 소리 */
+/** 소리 듣기 단추와, 소리를 못 냈을 때의 한글 소리(정답 소리 글은 `Correction`이 보인다) */
 export function DrillSound({
   id,
   play,
-  show,
 }: {
   id: CardId;
   /** 바뀔 때마다 소리를 낸다(문제 시작·다시 듣기) */
   play: number;
-  /** 정답을 보일 때는 소리를 글로도 */
-  show?: boolean;
 }) {
   const [silent, setSilent] = useState(false);
   const [again, setAgain] = useState(0);
@@ -70,12 +67,7 @@ export function DrillSound({
         {silent ? "🔇" : "🔊"}
       </button>
       <p className="min-h-[2rem] text-2xl font-bold" data-drill-heard>
-        {silent || show ? sound.ko : ""}
-        {show && (
-          <span className="pl-2 font-mono text-base text-ink-soft">
-            {sound.romaji}
-          </span>
-        )}
+        {silent ? sound.ko : ""}
       </p>
     </div>
   );
@@ -136,7 +128,8 @@ export function SpeedFlash({
 export function Correction({ id, text }: { id: CardId; text: string }) {
   return (
     <div
-      className={cn("flex flex-col items-center gap-1", s.enter)}
+      // 흐려졌다 나타나는 효과는 쓰지 않는다: 틀린 즉시 정답이 또렷이 보여야 한다(2026-12-05 앱 확인 그림이 반쯤 흐렸다)
+      className={cn("flex flex-col items-center gap-1", s.pop)}
       data-drill-correction
     >
       <p className="text-sm text-accent">정답은</p>
