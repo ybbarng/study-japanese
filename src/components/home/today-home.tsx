@@ -1,6 +1,7 @@
 "use client";
 
 import { KanaSync } from "@/components/kana/kana-sync";
+import { ResumeHomeCard } from "@/components/player/resume-home-card";
 import { SplitColumns } from "@/components/shell/page-frame";
 import { LESSONS } from "@/lib/kana/lessons";
 import { todayPlan } from "@/lib/kana/plan";
@@ -118,6 +119,8 @@ export function TodayHome({ data }: { data: HomeData }) {
                 ))
               )}
             </section>
+
+            <ResumeHomeCard />
 
             <RestList
               items={today.rest.map((a) => ({
