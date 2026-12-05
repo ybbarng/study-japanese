@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { EMPTY_RESUME } from "./resume";
+import { useResume } from "./resume-store";
 import { usePlayer } from "./store";
 
 describe("seekTo", () => {
@@ -62,6 +64,64 @@ describe("playQueue의 처음 자리", () => {
   it("처음 자리 없이 올리면 앞서 남긴 자리를 지워 처음부터 튼다", () => {
     usePlayer.getState().playQueue([track], 0, 9);
     usePlayer.getState().playQueue([track]);
+    expect(usePlayer.getState().startAt).toBeNull();
+  });
+});
+
+describe("이어 듣기", () => {
+  const lecture = {
+    book: "ilmuta",
+    item: "L03",
+    kind: "lecture",
+    title: "3강 강의",
+    src: "/media/ilmuta/L03.mp3",
+  } as const;
+  const example = {
+    book: "ilmuta",
+    item: "03-1",
+    kind: "example",
+    title: "3강 예문",
+    src: "/media/ilmuta/03-1.mp3",
+  } as const;
+
+  beforeEach(() => {
+    usePlayer.setState({ loadToken: 0, startAt: null, queue: [], index: 0 });
+    useResume.setState({ doc: EMPTY_RESUME });
+    useResume.getState().record(lecture, 192, 600);
+  });
+
+  it("자리를 정하지 않고 강의를 열면 멈췄던 자리 3초 앞에서 시작한다", () => {
+    usePlayer.getState().playQueue([lecture, example]);
+    expect(usePlayer.getState().startAt).toEqual({
+      sec: 189,
+      token: 1,
+      resumed: true,
+    });
+  });
+
+  it("자막 줄처럼 자리를 정해 열면 그 자리를 따른다", () => {
+    usePlayer.getState().playQueue([lecture], 0, 42);
+    expect(usePlayer.getState().startAt).toEqual({ sec: 42, token: 1 });
+  });
+
+  it("0초를 정해 열면 남은 자리가 있어도 처음부터 튼다", () => {
+    usePlayer.getState().playQueue([lecture], 0, 0);
+    expect(usePlayer.getState().startAt).toBeNull();
+  });
+
+  it("다음 트랙으로 넘어갈 때도 그 트랙에 남은 자리에서 시작한다", () => {
+    usePlayer.getState().playQueue([example, lecture]);
+    usePlayer.getState().jump(1);
+    expect(usePlayer.getState().startAt).toEqual({
+      sec: 189,
+      token: 2,
+      resumed: true,
+    });
+  });
+
+  it("같은 트랙을 처음부터 다시 틀면(이전 단추·한 곡 반복) 이어 틀지 않는다", () => {
+    usePlayer.getState().playQueue([example]);
+    usePlayer.getState().restart();
     expect(usePlayer.getState().startAt).toBeNull();
   });
 });

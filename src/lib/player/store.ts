@@ -5,6 +5,7 @@ import { persist } from "zustand/middleware";
 import type { AbLoop } from "./ab-loop";
 import type { CueLoop } from "./cue-loop";
 import type { RepeatMode, Track } from "./queue";
+import { resumeStartFor } from "./resume-store";
 
 // 사이트 전체에 재생기는 하나다(GlobalPlayer). 화면은 이 상태만 바꾸고, <audio>는 GlobalPlayer가 쥔다.
 
@@ -25,7 +26,7 @@ interface PlayerState {
    * 트랙을 올릴 때 처음 자리(초). token이 지금 loadToken과 같을 때만 GlobalPlayer가 따른다.
    * 올린 뒤 seekTo로 옮기면 같은 트랙을 다시 올릴 때 옮긴 자리가 새로 불러오기에 지워졌다
    */
-  startAt: { sec: number; token: number } | null;
+  startAt: { sec: number; token: number; resumed?: boolean } | null;
   /** 한 문장 반복 중인 자막 구간(저장하지 않는다) */
   cueLoop: CueLoop | null;
   /** A–B 구간 반복(저장하지 않는다). 한 문장 반복과 함께 걸리지 않는다 */
@@ -78,6 +79,7 @@ export const usePlayer = create<PlayerState>()(
           wantPlaying: true,
         })),
 
+      // 자리를 정하지 않고 트랙을 열면(재생 카드·다음 트랙) 멈췄던 자리에서 이어 튼다(이어 듣기)
       playQueue: (tracks, start = 0, fromSec) =>
         set((s) => ({
           queue: tracks,
@@ -85,12 +87,19 @@ export const usePlayer = create<PlayerState>()(
           wantPlaying: true,
           loadToken: s.loadToken + 1,
           startAt:
-            fromSec !== undefined && fromSec > 0
-              ? { sec: fromSec, token: s.loadToken + 1 }
-              : null,
+            fromSec !== undefined
+              ? fromSec > 0
+                ? { sec: fromSec, token: s.loadToken + 1 }
+                : null
+              : resumeAt(tracks[start], s.loadToken + 1),
         })),
       jump: (index) =>
-        set((s) => ({ index, wantPlaying: true, loadToken: s.loadToken + 1 })),
+        set((s) => ({
+          index,
+          wantPlaying: true,
+          loadToken: s.loadToken + 1,
+          startAt: resumeAt(s.queue[index], s.loadToken + 1),
+        })),
       restart: () =>
         set((s) => ({ wantPlaying: true, loadToken: s.loadToken + 1 })),
       setPlaying: (wantPlaying) => set({ wantPlaying }),
@@ -114,6 +123,14 @@ export const usePlayer = create<PlayerState>()(
     },
   ),
 );
+
+function resumeAt(
+  track: Track | undefined,
+  token: number,
+): PlayerState["startAt"] {
+  const sec = resumeStartFor(track);
+  return sec === null ? null : { sec, token, resumed: true };
+}
 
 export function currentTrack(
   s: Pick<PlayerState, "queue" | "index">,
