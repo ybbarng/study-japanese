@@ -3,9 +3,11 @@ import { PLANS } from "@/lib/today/schedule";
 import { ILMUNTA_WORDS_ONLY_LESSON } from "./fixtures/textbook";
 import { login } from "./helpers/auth";
 
-// 버즈챌린지 화면. 날짜는 ?now=로 넣는다. 다른 시험이 0~3강·일문따 1·2과를 들어 1월·4월 수는 그때그때 달라지므로,
-// 수는 아무도 듣지 않는 2월 범위로 보고, 1월·4월은 기록을 넣은 칸 하나와 교재에 없는 칸의 상태만 본다.
+// 버즈챌린지 화면. 달 목표는 누적 마감("2/28까지 1~38강")이다. 날짜는 ?now=로 넣는다.
+// 다른 시험이 0~3강·일문따 1·2과를 들어 1월·4월 누적 수는 그때그때 달라지므로, 수는 아무도 듣지 않는
+// 2월 범위(19~38강)로 보고, 1월·4월은 칸 상태와 마감 상태만 본다.
 // 일무따 5강은 기대 일정 시험(먼저 돈다)이 12월 20일에 끝낸 기록을 넣어 둔다.
+// 1분기를 다 끝내 /buzz가 2분기로 가는 시험은 buzz-early.spec.ts(다른 시험이 다 끝난 뒤)에 있다.
 
 const kst = (iso: string) => Date.parse(`${iso}+09:00`);
 const nowQ = (iso: string) => `now=${encodeURIComponent(`${iso}+09:00`)}`;
@@ -32,8 +34,10 @@ async function listen(
   expect(res.status()).toBe(200);
 }
 
+const squares = (page: Page) => page.locator('[aria-label$="마다 진행"]');
 const square = (page: Page, no: number) =>
-  page.locator(`[aria-label$="마다 진행"] [data-unit="${no}"]`);
+  squares(page).locator(`[data-unit="${no}"]`);
+const monthLine = (page: Page) => page.locator("[data-month-line]");
 
 test("/buzz는 날짜에 맞는 분기로 보내고, 탭으로 두 분기를 오간다", async ({
   page,
@@ -53,55 +57,48 @@ test("/buzz는 날짜에 맞는 분기로 보내고, 탭으로 두 분기를 오
   );
 });
 
-test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·아직인 강은 옅게, 달 고르기는 주소에 남고 목록에 끝낸 때와 들은 횟수", async ({
+test("1분기 2월 10일: 1월에 미리 끝낸 2월 범위 강이 목표에 들고, 마감 전이라 실패 표시가 없다", async ({
   page,
 }) => {
   await login(page);
-  await listen(page, "ilmuta", ["L20"], "2027-02-02T10:00");
-  // 다음 날 40초 듣다 멈춘 회차: 목록의 들은 횟수는 끝까지 들은 횟수라 늘지 않는다(강 화면 재생 기록 칸과 같은 숫자)
-  const partial = await page.request.post("/api/listen", {
-    data: {
-      events: [
-        {
-          clientId: `e2e-buzz-partial-L20-${test.info().project.name}`,
-          book: "ilmuta",
-          item: "L20",
-          kind: "lecture",
-          startedAt: kst("2027-02-03T10:00"),
-          listenedSec: 40,
-          completed: false,
-        },
-      ],
-    },
-  });
-  expect(partial.status()).toBe(200);
+  await listen(page, "ilmuta", ["L20"], "2027-01-20T10:00");
+  await listen(page, "ilmuta", ["L21"], "2027-02-02T10:00");
 
   await page.goto(`/buzz/2027-q1?m=2&${nowQ("2027-02-10T09:00")}`);
   const picker = page.getByRole("navigation", { name: "달 고르기" });
-  await expect(picker.getByRole("link", { name: /2월/ })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  const feb = picker.getByRole("link", { name: /2월/ });
+  await expect(feb).toHaveAttribute("aria-current", "page");
+  await expect(feb).toContainText("~38강");
+
   await expect(square(page, 20)).toHaveAttribute("data-state", "done");
-  // 19강(2/1 기대)은 안 끝내 지연. 들을 차례 테두리는 분기에서 가장 이른 안 끝낸 강이라
-  // 다른 시험이 1월 강을 듣는지에 따라 달라지므로 여기서 보지 않는다(단위 시험이 본다)
-  await expect(square(page, 19)).toHaveAttribute("data-state", "late");
+  await expect(square(page, 21)).toHaveAttribute("data-state", "done");
+  // 19강(2/1 기대)은 기대 날짜가 지났지만 2월 마감 전이라 실패가 아니다
+  await expect(square(page, 19)).toHaveAttribute("data-state", "behind");
   await expect(square(page, 38)).toHaveAttribute("data-state", "upcoming");
-  await expect(page.locator("[data-month-done]")).toHaveText("1/20");
-  await expect(page.locator("[data-month-line]")).toContainText("늦음");
+  await expect(squares(page).locator('[data-state="missed"]')).toHaveCount(0);
+
+  await expect(monthLine(page)).toContainText("2/28까지 38강 중");
+  await expect(monthLine(page)).toContainText("마감까지 19일");
+  await expect(monthLine(page).locator("[data-goal-status]")).toHaveAttribute(
+    "data-goal-status",
+    "open",
+  );
+  await expect(monthLine(page)).toContainText("2월 범위 19~38강 2/20");
+  await expect(monthLine(page)).not.toContainText("미달");
 
   // 새로 고쳐도 고른 달이 그대로
   await page.reload();
-  await expect(page.locator("[data-month-done]")).toHaveText("1/20");
+  await expect(monthLine(page)).toContainText("2/28까지 38강 중");
 
   const table = page.getByRole("region", { name: "2월 강 목록" });
   const row = table.locator('[data-row="20"]');
-  await expect(row).toContainText("2/2 (화) 10:00");
+  await expect(row).toContainText("1/20 (수) 10:00");
   await expect(row).toContainText("1회");
-  await expect(table.locator('[data-row="19"]')).toContainText("지연 9일");
+  await expect(table.locator('[data-row="19"]')).toContainText("기대 9일 지남");
+  await expect(table).not.toContainText("마감 지남");
 
-  // 1월로 바꾸면 주소가 m=1, 12월에 끝낸 5강은 녹색
-  await picker.getByRole("link", { name: /1월/ }).click();
+  // 앞 달(1월) 범위에 안 끝낸 강이 있다고 알리고, 누르면 1월로
+  await monthLine(page).locator("[data-carry]").click();
   await expect(page).toHaveURL(/m=1/);
   await expect(square(page, 5)).toHaveAttribute("data-state", "done");
 
@@ -110,28 +107,60 @@ test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·아직인 강은
   await expect(page).toHaveURL(/\/ilmuta\/1$/);
 });
 
-test("2분기 4월: 트랙을 다 들은 과는 녹색, 교재에 없어 못 들은 과는 지연, 진행 그림과 분기 요약이 보인다", async ({
+test("1월 마감이 지난 2월 10일: 1월 목표는 미달, 안 끝낸 1월 칸은 마감 지남", async ({
+  page,
+}) => {
+  await page.goto(`/buzz/2027-q1?m=1&${nowQ("2027-02-10T09:00")}`);
+  // 18강은 아무 시험도 듣지 않는다
+  await expect(square(page, 18)).toHaveAttribute("data-state", "missed");
+  await expect(monthLine(page).locator("[data-goal-status]")).toHaveAttribute(
+    "data-goal-status",
+    "missed",
+  );
+  await expect(monthLine(page)).toContainText("1/31까지 18강 중");
+  await expect(monthLine(page)).toContainText("미달(");
+  const jan = page
+    .getByRole("navigation", { name: "달 고르기" })
+    .getByRole("link", { name: /1월/ });
+  await expect(jan).toHaveAttribute("data-goal-status", "missed");
+  await expect(
+    page
+      .getByRole("region", { name: "1월 강 목록" })
+      .locator('[data-row="18"]'),
+  ).toContainText("마감 지남 10일");
+});
+
+test("2분기: 3월에 미리 끝낸 과가 4월 목표에 들고 진행 그림 '미리' 구간에 쌓이며, 교재에 없는 과는 4월 10일에 속도보다 늦음", async ({
   page,
 }) => {
   await login(page);
   const n = String(ILMUNTA_WORDS_ONLY_LESSON).padStart(2, "0");
-  await listen(page, "ilmunta", [`L${n}-01`, `L${n}-02`], "2027-04-05T20:00");
+  await listen(page, "ilmunta", [`L${n}-01`, `L${n}-02`], "2027-03-20T20:00");
+
+  // 2분기 전(3월 25일)에도 미리 끝낸 과가 보인다
+  await page.goto(`/buzz/2027-q2?${nowQ("2027-03-25T09:00")}`);
+  await expect(square(page, ILMUNTA_WORDS_ONLY_LESSON)).toHaveAttribute(
+    "data-state",
+    "done",
+  );
+  const chart = page.getByRole("figure", { name: "분기 진행 그림" });
+  await expect(chart).toContainText("미리");
 
   await page.goto(`/buzz/2027-q2?${nowQ("2027-04-10T09:00")}`);
   await expect(square(page, ILMUNTA_WORDS_ONLY_LESSON)).toHaveAttribute(
     "data-state",
     "done",
   );
-  // 3과는 4월 초 기대(4월 10일엔 지났다), 가짜 교재에 없어 끝낼 수 없다. 4월 끝 과는 아직
+  // 3과는 4월 초 기대(4월 10일엔 지났다), 가짜 교재에 없어 끝낼 수 없다. 마감 전이라 실패는 아니다
   const months = PLANS.ilmunta.months;
-  await expect(square(page, 3)).toHaveAttribute("data-state", "late");
+  await expect(square(page, 3)).toHaveAttribute("data-state", "behind");
   await expect(square(page, months[0].to)).toHaveAttribute(
     "data-state",
     "upcoming",
   );
+  await expect(monthLine(page)).toContainText(`4/30까지 ${months[0].to}과 중`);
 
-  // 달 목표점은 달마다 끝 과 번호(1과부터 세므로 누적 목표와 같다)
-  const chart = page.getByRole("figure", { name: "분기 진행 그림" });
+  // 달 목표점은 달마다 누적 끝 과 번호
   await expect(chart.locator("[data-goal]")).toHaveText(
     months.map((m) => String(m.to)),
   );
@@ -139,12 +168,12 @@ test("2분기 4월: 트랙을 다 들은 과는 녹색, 교재에 없어 못 들
   const summary = page.getByRole("region", { name: "분기 전체 요약" });
   await expect(summary.locator("[data-month-summary]")).toHaveCount(3);
   await expect(summary.locator('[data-month-summary="5"]')).toContainText(
-    "5월 1일 시작",
+    "5/31까지",
   );
 });
 
 // 폰(412×839)이 핵심이고, PC(1440×900)도 왼쪽 위 칸이 한 화면에 들어오는지 같이 본다
-test("위 칸(분기 탭·달 고르기·사각형·끝낸 수)이 스크롤 없이 첫 화면에 다 들어온다(강·과가 가장 많은 3월·4월)", async ({
+test("위 칸(분기 탭·달 고르기·사각형·마감 목표 두 줄)이 스크롤 없이 첫 화면에 다 들어온다(강·과가 가장 많은 3월·4월)", async ({
   page,
 }) => {
   for (const q of ["2027-q1?m=3", "2027-q2?m=4"]) {

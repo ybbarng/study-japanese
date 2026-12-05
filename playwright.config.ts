@@ -50,6 +50,12 @@ const RUNS_FIRST = /schedule\.spec\.ts$/;
  */
 const RUNS_LAST = /listen-history\.spec\.ts$/;
 
+/**
+ * 일무따 1~60강을 모두 들은 기록을 넣는 시험(버즈챌린지 일찍 시작). 강 화면의 들은 표시·바로 틀 강·재생 기록이
+ * 모두 바뀌므로 맨 나중 시험(재생 기록)보다도 뒤에 돈다
+ */
+const RUNS_AFTER_ALL = /buzz-early\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results/e2e",
@@ -83,14 +89,14 @@ export default defineConfig({
     {
       // 평일엔 안드로이드 Chrome으로 걸으며 쓴다
       name: "android-chrome",
-      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST],
+      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST, RUNS_AFTER_ALL],
       dependencies: ["android-chrome-first"],
       use: PHONE,
     },
     {
       // 주말엔 맥·윈도우 PC에 앉아 쓴다(docs/standing-rules.md "PC도 폰과 같은 급으로")
       name: "desktop-chrome",
-      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST],
+      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST, RUNS_AFTER_ALL],
       dependencies: ["desktop-chrome-first"],
       use: DESKTOP,
     },
@@ -117,6 +123,18 @@ export default defineConfig({
       name: "desktop-chrome-last",
       testMatch: RUNS_LAST,
       dependencies: ["desktop-chrome-sources"],
+      use: DESKTOP,
+    },
+    {
+      name: "android-chrome-after-all",
+      testMatch: RUNS_AFTER_ALL,
+      dependencies: ["android-chrome-last"],
+      use: PHONE,
+    },
+    {
+      name: "desktop-chrome-after-all",
+      testMatch: RUNS_AFTER_ALL,
+      dependencies: ["desktop-chrome-last"],
       use: DESKTOP,
     },
   ],
