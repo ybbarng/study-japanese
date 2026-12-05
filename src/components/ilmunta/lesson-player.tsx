@@ -3,12 +3,15 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { LectureContext } from "@/components/context/lecture-context";
 import { TranscriptList } from "@/components/context/transcript-list";
+import { ListenHistoryCard } from "@/components/listening/listen-history-card";
+import { useListenHistories } from "@/components/listening/use-listen-histories";
 import { InlinePlayer } from "@/components/player/inline-player";
 import { StickyPanel } from "@/components/shell/page-frame";
 import { WordTapProvider } from "@/components/word-tap/word-tap-provider";
 import { cn } from "@/lib/cn";
 import type { Transcript } from "@/lib/context/cues";
 import { lessonTracks } from "@/lib/ilmunta/tracks";
+import { combineHistories, type ListenHistory } from "@/lib/listening/history";
 import { currentTrack, usePlayer } from "@/lib/player/store";
 import type { IlmuntaLesson } from "@/lib/textbook/schema";
 import { emptyWordTap } from "@/lib/word-tap/types";
@@ -29,12 +32,15 @@ export function LessonPlayer({
   lesson,
   transcripts,
   heard,
+  histories: initialHistories,
   before,
   after,
 }: {
   lesson: IlmuntaLesson;
   transcripts: Record<string, Transcript | null>;
   heard: string[];
+  /** 강의 열쇠 → 재생 기록(서버 렌더 값, 재생이 바뀌면 다시 받는다) */
+  histories: Record<string, ListenHistory>;
   /** 트랙 목록 위(책 쪽수 안내 등) */
   before?: ReactNode;
   /** 트랙 목록 아래(드릴·PDF·앞뒤 과) */
@@ -52,6 +58,24 @@ export function LessonPlayer({
     return t?.book === "ilmunta" ? t.item : null;
   });
   const playQueue = usePlayer((s) => s.playQueue);
+  const lectureIds = useMemo(
+    () => tracks.filter((t) => t.kind === "lecture").map((t) => t.item),
+    [tracks],
+  );
+  const histories = useListenHistories("ilmunta", lectureIds, initialHistories);
+  // 과 단위 재생 기록: 강의들을 한 칸에 모으고 회차마다 "강의 2/5"처럼 붙인다
+  const lessonHistory = useMemo(
+    () =>
+      combineHistories(
+        lectureIds.flatMap((id, i) => {
+          const history = histories[id];
+          return history
+            ? [{ label: `강의 ${i + 1}/${lectureIds.length}`, history }]
+            : [];
+        }),
+      ),
+    [histories, lectureIds],
+  );
   const heardSet = new Set(heard);
   const durations = [
     ...lesson.lectures.map((l) => l.durationSec),
@@ -221,7 +245,17 @@ export function LessonPlayer({
                           {transcripts[t.item] ? " · 자막" : ""}
                         </span>
                       </span>
-                      {heardSet.has(t.item) ? (
+                      {t.kind === "lecture" &&
+                      (histories[t.item]?.full ?? 0) > 0 ? (
+                        <span
+                          className="shrink-0 text-sm text-good"
+                          data-lecture-listens={histories[t.item]?.full}
+                        >
+                          <span aria-hidden>✓ </span>
+                          {histories[t.item]?.full}번
+                          <span className="sr-only"> 끝까지 들음</span>
+                        </span>
+                      ) : heardSet.has(t.item) ? (
                         <span className="text-sm text-good">
                           <span aria-hidden>✓</span>
                           <span className="sr-only">끝까지 들음</span>
@@ -232,6 +266,7 @@ export function LessonPlayer({
                 );
               })}
             </ol>
+            <ListenHistoryCard history={lessonHistory} what="이 과 강의" />
           </section>
           {after}
         </div>

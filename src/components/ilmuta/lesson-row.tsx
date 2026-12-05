@@ -55,6 +55,15 @@ export function LessonRow({
         </span>
         <span className="mt-1.5 flex items-center gap-3 text-xs text-ink-faint">
           <ProgressPips pips={p.pips} />
+          {p.lectureListens > 0 ? (
+            <span
+              data-lecture-listens={p.lectureListens}
+              className="rounded-full bg-accent-soft px-1.5 text-accent"
+            >
+              <span className="sr-only">강의 끝까지 </span>
+              {p.lectureListens}번<span className="sr-only"> 들음</span>
+            </span>
+          ) : null}
           {p.examplesTotal > 0 ? (
             <span>
               예문 {p.examplesHeard}/{p.examplesTotal}
