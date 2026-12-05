@@ -30,8 +30,9 @@ export function Tools() {
       <h2 className="pb-2 text-sm text-ink-faint">도구</h2>
       {/* 폰 띠(max-w-md)와 PC 곁칸 모두 좁아서 네 칸이면 이름이 세 줄로 꺾인다. 언제나 두 칸 */}
       <ul className="grid grid-cols-2 gap-2">
-        {TOOLS.map((t) => (
-          <li key={t.href}>
+        {TOOLS.map((t, i) => (
+          // 첫 칸(버즈챌린지)은 두 칸 너비로: 자주 여는 곳이고, 나머지 여섯 칸이 빈자리 없이 맞는다
+          <li key={t.href} className={i === 0 ? "col-span-2" : undefined}>
             <Link
               href={t.href}
               className="block h-full rounded-2xl bg-bg-raised p-3 active:bg-bg-sunken"
