@@ -100,7 +100,7 @@ export function todayFlow(data: KanaData, now: number): FlowStep[] {
         sub:
           l.kind === "check"
             ? "새 글자 없이 시간 재는 점검 → 틀린 글자 되돌리기 → 낱말 읽기"
-            : `일무따 ${l.lecture}강 듣고 → 새 글자 → 섞어 복습 → 게임 → 강의 낱말 읽기`,
+            : `일무따 ${l.lecture}강 듣고 → 새 글자 → 섞어 복습 → 게임 → 입력 → 강의 낱말 읽기`,
         minutes: 12,
         done: false,
       });

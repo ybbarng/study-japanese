@@ -49,7 +49,9 @@ import {
   ComparePanel,
   LessonProgressPanel,
 } from "./lesson-side";
+import { LessonTypeStep } from "./lesson-type-step";
 import { type QuizResult, QuizRunner } from "./quiz-runner";
+import type { TypeResult } from "./type-step";
 import { cn, Glyph, Screen, SecondaryButton } from "./ui";
 import { WordRound, type WordRoundResult } from "./word-round";
 import { WordsStep } from "./words-step";
@@ -57,7 +59,12 @@ import { WritePad } from "./write-pad";
 
 /**
  * 하루 레슨의 차례: ① 새 글자 소개·알아보기·쓰기 ② 지금까지 배운 글자 섞어 복습
- * ③ 게임 한 판(배운 글자로 된 낱말) ④ 방금 들은 강의 낱말 중 배운 글자로 읽히는 것 읽기
+ * ③ 게임 한 판(배운 글자로 된 낱말) ④ 입력(그날 낱말 3개를 로마자로 쳐서 가나로)
+ * ⑤ 방금 들은 강의 낱말 중 배운 글자로 읽히는 것 읽기
+ *
+ * 입력을 게임 뒤에 둔 까닭: 손으로 쓰기 바로 뒤에 또 만들어 내는 단계를 붙이면 지치고,
+ * 섞어 복습·게임으로 한 번 사이를 둔 뒤 다시 꺼내 쓰는 편이 기억에 낫다. 게임에서 본 낱말 꼴을
+ * 바로 쳐 보고, 하루의 끝(강의 낱말 읽기)은 그대로 둔다. 낱말 3개라 하루가 1~2분 늘어난다.
  */
 const STEPS = [
   { key: "intro", label: "소개" },
@@ -65,6 +72,7 @@ const STEPS = [
   { key: "write", label: "쓰기" },
   { key: "mix", label: "섞어 복습" },
   { key: "game", label: "게임" },
+  { key: "type", label: "입력" },
   { key: "words", label: "낱말 읽기" },
 ] as const;
 type StepKey = (typeof STEPS)[number]["key"] | "done";
@@ -83,6 +91,8 @@ function keyHelpFor(step: StepKey): { key: string; label: string }[] {
       { key: "Enter", label: "틀린 뒤 다음 문제" },
     ];
   if (step === "game") return [{ key: "1~4", label: "보기 고르기" }];
+  if (step === "type")
+    return [{ key: "Enter", label: "확인 · 입력기는 확정한 뒤 한 번 더" }];
   return [{ key: "Tab", label: "단추 사이 옮기기 · Enter로 누르기" }];
 }
 
@@ -143,6 +153,7 @@ function NewDay({
   const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
   const [mixResult, setMixResult] = useState<QuizResult | null>(null);
   const [gameResult, setGameResult] = useState<WordRoundResult | null>(null);
+  const [typeResult, setTypeResult] = useState<TypeResult | null>(null);
   const [wordsRead, setWordsRead] = useState(0);
   const [writeIndex, setWriteIndex] = useState(0);
 
@@ -202,7 +213,7 @@ function NewDay({
   const goto = (k: StepKey) => {
     // 문제가 없는 단계(첫날의 섞어 복습 등)는 건너뛴다
     if (k === "mix" && mix.length === 0) return goto("game");
-    if (k === "game" && game.length === 0) return goto("words");
+    if (k === "game" && game.length === 0) return goto("type");
     setSub(0);
     setStep(k);
   };
@@ -391,10 +402,22 @@ function NewDay({
             onAnswer={(id, ok, picked) => answer(id, ok, picked)}
             onDone={(r) => {
               setGameResult(r);
-              goto("words");
+              goto("type");
             }}
           />
         </>
+      )}
+
+      {step === "type" && (
+        <LessonTypeStep
+          lesson={lesson}
+          day={lessonIndex + 1}
+          onProgress={onProgress}
+          onDone={(r) => {
+            setTypeResult(r);
+            goto("words");
+          }}
+        />
       )}
 
       {step === "words" && (
@@ -436,6 +459,11 @@ function NewDay({
             {gameResult && (
               <li>
                 낱말 놀이 {gameResult.correct} / {gameResult.total}
+              </li>
+            )}
+            {typeResult && (
+              <li>
+                입력 {typeResult.correct} / {typeResult.total}
               </li>
             )}
             <li>

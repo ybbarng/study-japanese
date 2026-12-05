@@ -9,6 +9,7 @@ export type LessonStep =
   | "write"
   | "mix"
   | "game"
+  | "type"
   | "words"
   | "type"
   | "done";
