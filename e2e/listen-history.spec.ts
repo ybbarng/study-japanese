@@ -120,8 +120,11 @@ test("일문따 과 화면: 강의 트랙에 끝까지 들은 횟수, 과 단위
   expect(h.full).toBeGreaterThanOrEqual(1);
 
   await page.goto("/ilmunta/5");
+  // 버즈챌린지 시험도 5과 강의를 들어 두므로 기록을 넣은 둘째 강의 트랙만 본다
   await expect(
-    page.locator('[aria-label="강의와 예문"] [data-lecture-listens]'),
+    page
+      .getByRole("button", { name: /강의 2\/2/ })
+      .locator("[data-lecture-listens]"),
   ).toHaveText(`✓ ${h.full}번 끝까지 들음`);
   const card = page.getByRole("region", { name: "재생 기록" });
   await expect(card).toContainText("11/5 (목) 08:00");
