@@ -44,6 +44,20 @@ describe("recordPosition", () => {
     expect(resumePoint(doc, other)?.sec).toBe(75);
   });
 
+  it("트랙 제목·주소를 함께 남겨 첫 화면이 바로 틀 수 있게 한다", () => {
+    const doc = recordPosition(
+      EMPTY_RESUME,
+      { ...lecture, src: "/media/ilmuta/L03.mp3", title: "3강 강의" },
+      192,
+      600,
+      T,
+    );
+    expect(resumePoint(doc, lecture)).toMatchObject({
+      src: "/media/ilmuta/L03.mp3",
+      title: "3강 강의",
+    });
+  });
+
   it("끝까지 들으면 남았던 자리가 지워진다", () => {
     const doc = recordPosition(stoppedAt(192), lecture, 590, 600, T + 1000);
     expect(resumePoint(doc, lecture)).toBeNull();
@@ -201,6 +215,14 @@ describe("parseResumeDoc", () => {
       },
     });
     expect(Object.keys(doc.entries)).toEqual(["ilmuta:lecture:L03"]);
+  });
+
+  it("사이트 밖 주소를 가진 기록은 버린다(첫 화면이 그대로 틀므로)", () => {
+    const entry = {
+      ...stoppedAt(100).entries["ilmuta:lecture:L03"],
+      src: "https://example.com/x.mp3",
+    };
+    expect(parseResumeDoc({ entries: { a: entry } })).toEqual(EMPTY_RESUME);
   });
 
   it("문서가 아니면 빈 문서", () => {

@@ -17,12 +17,17 @@ export const MAX_ENTRIES = 60;
 /** 지운 표시는 이만큼 지나면 버린다(다른 기기가 그사이 맞췄을 만큼) */
 export const TOMBSTONE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type ResumeTrack = Pick<Track, "book" | "item" | "kind">;
+export type ResumeTrack = Pick<Track, "book" | "item" | "kind"> &
+  Partial<Pick<Track, "src" | "title" | "subtitle">>;
 
 export interface ResumeEntry {
   book: Track["book"];
   item: string;
   kind: Track["kind"];
+  /** 첫 화면 "이어 듣기"가 그 트랙을 바로 틀 수 있게 남긴다 */
+  src?: string;
+  title?: string;
+  subtitle?: string;
   /** 멈춘 자리(초) */
   sec: number;
   durationSec: number;
@@ -81,6 +86,9 @@ export function recordPosition(
     book: track.book,
     item: track.item,
     kind: track.kind,
+    ...(track.src ? { src: track.src } : {}),
+    ...(track.title ? { title: track.title } : {}),
+    ...(track.subtitle ? { subtitle: track.subtitle } : {}),
     sec: rounded,
     durationSec: Math.round(durationSec * 10) / 10,
     updatedAt: now,
@@ -230,6 +238,14 @@ const entrySchema = z.object({
   book: z.enum(["ilmuta", "ilmunta", "kana", "song"]),
   item: z.string().min(1).max(200),
   kind: z.enum(["lecture", "example", "extra"]),
+  // 첫 화면이 그대로 틀므로 사이트 안 주소만 받는다
+  src: z
+    .string()
+    .max(500)
+    .regex(/^\/media\//)
+    .optional(),
+  title: z.string().max(200).optional(),
+  subtitle: z.string().max(200).optional(),
   sec: z.number().finite().nonnegative(),
   durationSec: z.number().finite().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
