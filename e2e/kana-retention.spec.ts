@@ -16,7 +16,7 @@ import { traceGuide } from "./helpers/strokes";
 // 가나를 잊지 않게: 하루 레슨(섞어 복습·게임·강의 낱말 읽기), 점검, 헷갈리는 짝, 소리 듣고 쓰기,
 // 강 화면 가나 읽기, 옛 기록 옮기기. 가짜 교재 2강 단어는 かわ·そら·はな·うみ·ねこ(e2e/fixtures/textbook.ts).
 
-test("하루 레슨(5일째 な행)을 끝까지: 소리 먼저 안내 → 새 글자 → 섞어 복습 → 게임 → 방금 들은 강의 낱말 20% 읽기", async ({
+test("하루 레슨(5일째 な행)을 끝까지: 소리 먼저 안내 → 새 글자 → 섞어 복습 → 게임 → 입력 → 방금 들은 강의 낱말 20% 읽기", async ({
   page,
 }) => {
   test.slow();
@@ -25,7 +25,15 @@ test("하루 레슨(5일째 な행)을 끝까지: 소리 먼저 안내 → 새 �
   await page.goto("/kana/lesson/d05");
   await expect(page.getByText("소리 먼저 · 일무따 2강")).toBeVisible();
   const run = await runLessonDay(page, "5일째 끝!");
-  expect(run.seen).toEqual(["game", "mix", "words", "write"]);
+  expect(run.seen).toEqual(["game", "mix", "type", "words", "write"]);
+  // 1주는 낱말 세 개 모두 칠 철자가 처음부터 보인다. な행 날은 새 입력 규칙이 없다
+  expect(run.typeRules).toEqual([]);
+  expect(run.typed).toEqual([
+    { hint: "always", keysBefore: true },
+    { hint: "always", keysBefore: true },
+    { hint: "always", keysBefore: true },
+  ]);
+  await expect(page.getByText("입력 3 / 3")).toBeVisible();
   expect(run.lectureText).toBe(
     "방금 들은 일무따 2강 낱말 5개 중 1개(20%)를 오늘까지 배운 글자로 읽을 수 있어요.",
   );
@@ -41,6 +49,55 @@ test("하루 레슨(5일째 な행)을 끝까지: 소리 먼저 안내 → 새 �
   expect(Object.keys(st.cards)).toEqual(
     expect.arrayContaining(["hira:na", "hira:no"]),
   );
+});
+
+test("입력 단계 힌트 줄이기: 2주(8일째)는 틀린 뒤에야 칠 철자가 보이고, 3주(17일째)는 틀린 뒤 단추만 나온다", async ({
+  page,
+}) => {
+  test.slow();
+  await seed(page, stateThrough(7));
+  await page.clock.install();
+  await page.goto("/kana/lesson/d08");
+  const week2 = await runLessonDay(page, "8일째 끝!", { typeMissFirst: true });
+  expect(week2.typed).toEqual(
+    Array(3).fill({
+      hint: "after-miss",
+      keysBefore: false,
+      keysAfterMiss: true,
+      buttonAfterMiss: false,
+    }),
+  );
+  // 처음 친 답이 틀렸으니 맞힌 수에 넣지 않는다
+  await expect(page.getByText("입력 0 / 3")).toBeVisible();
+
+  await page.goto("/kana/lesson/d17");
+  const week3 = await runLessonDay(page, "17일째 끝!", {
+    typeMissFirst: true,
+  });
+  expect(week3.typed).toEqual(
+    Array(3).fill({
+      hint: "on-request",
+      keysBefore: false,
+      keysAfterMiss: false,
+      buttonAfterMiss: true,
+    }),
+  );
+});
+
+test("입력 단계 첫 화면은 그날 새 입력 규칙을 가르친다: わ행 날은 ん=nn과 を=wo, 새 규칙 낱말은 2주여도 철자가 보인다", async ({
+  page,
+}) => {
+  test.slow();
+  await seed(page, stateThrough(9));
+  await page.clock.install();
+  await page.goto("/kana/lesson/d10");
+  const run = await runLessonDay(page, "10일째 끝!");
+  expect(run.typeRules).toEqual(["n", "wo"]);
+  // を 낱말과 ん 낱말은 꼭 들어가고, 새 규칙을 쓰는 낱말은 한 단계 쉬운 "늘 보임"
+  expect(
+    run.typed.filter((t) => t.hint === "always").length,
+  ).toBeGreaterThanOrEqual(2);
+  for (const t of run.typed) expect(t.keysBefore).toBe(t.hint === "always");
 });
 
 test("과정을 끝낸 뒤 가나 홈은 주간 점검부터 이끌고, 점검에서 틀린 글자는 복습 맨 앞으로 돌아가며 주별 그래프가 생긴다", async ({
