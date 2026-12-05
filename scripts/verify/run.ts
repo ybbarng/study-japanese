@@ -14,10 +14,15 @@
  * 화면에 찍는 줄에는 교재 글을 넣지 않는다(시각·개수·안내 문구만). 칸 글은 events.jsonl에만.
  */
 import { parseArgs } from "node:util";
-import { type Browser, chromium, devices } from "@playwright/test";
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  devices,
+} from "@playwright/test";
 import { Evidence } from "./evidence";
 import { appendixFlow, lectureAsideFlow } from "./flows/appendix";
-import { buzzFlow } from "./flows/buzz";
+import { buzzEarlyFlow, buzzFlow } from "./flows/buzz";
 import { kanaOfflineFlow } from "./flows/kana-offline";
 import { kanaRetentionFlow } from "./flows/kana-retention";
 import { kanaWriteFlow } from "./flows/kana-write";
@@ -110,17 +115,9 @@ async function main() {
     ],
   });
   const base = inst.baseUrl;
-  for (const view of views) {
-    const vp = VIEWPORTS[view as keyof typeof VIEWPORTS];
-    if (!vp) throw new Error(`모르는 화면: ${view}`);
-    const ctx = await browser.newContext({
-      ...vp,
-      baseURL: base,
-      locale: "ko-KR",
-      timezoneId: "Asia/Seoul",
-    });
-    // 로컬 밖으로 나가는 요청은 막고 기록한다(운영 서버·바깥 서비스를 부르지 않는다)
-    await ctx.route("**/*", (route) => {
+  // 로컬 밖으로 나가는 요청은 막고 기록한다(운영 서버·바깥 서비스를 부르지 않는다)
+  const blockOutside = (ctx: BrowserContext) =>
+    ctx.route("**/*", (route) => {
       const u = new URL(route.request().url());
       if (
         u.protocol === "data:" ||
@@ -131,6 +128,16 @@ async function main() {
       ev.log("blocked", { url: u.origin + u.pathname });
       return route.abort();
     });
+  for (const view of views) {
+    const vp = VIEWPORTS[view as keyof typeof VIEWPORTS];
+    if (!vp) throw new Error(`모르는 화면: ${view}`);
+    const ctx = await browser.newContext({
+      ...vp,
+      baseURL: base,
+      locale: "ko-KR",
+      timezoneId: "Asia/Seoul",
+    });
+    await blockOutside(ctx);
     const page = await ctx.newPage();
     page.on("console", (m) => {
       if (m.type() === "error" || m.type() === "warning")
@@ -273,6 +280,40 @@ async function main() {
       );
     await ctx.close();
   }
+
+  // 버즈챌린지 일찍 시작: 1~60강을 모두 들은 기록을 넣어 강 화면·재생 기록 흐름을 흔들므로 모든 흐름 뒤에 화면마다
+  if (flows.has("buzz"))
+    for (const view of views) {
+      const vp = VIEWPORTS[view as keyof typeof VIEWPORTS];
+      const ctx = await browser.newContext({
+        ...vp,
+        baseURL: base,
+        locale: "ko-KR",
+        timezoneId: "Asia/Seoul",
+      });
+      await blockOutside(ctx);
+      const page = await ctx.newPage();
+      try {
+        await buzzEarlyFlow({
+          page,
+          ev,
+          view,
+          password: inst?.password ?? "",
+        });
+      } catch (e) {
+        ev.check({
+          flow: "buzz",
+          view,
+          name: "일찍 시작 조작이 끝까지 감",
+          ok: false,
+          detail: `중간에 멈춤: ${String(e).split("\n")[0].slice(0, 200)}`,
+          shot: await ev
+            .shot(page, `${view}-buzz-early-error`)
+            .catch(() => undefined),
+        });
+      }
+      await ctx.close();
+    }
 }
 
 async function run() {
