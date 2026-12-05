@@ -3,6 +3,7 @@ import {
   clearPosition,
   decideRecord,
   EMPTY_RESUME,
+  followTarget,
   MAX_ENTRIES,
   mergeResume,
   parseResumeDoc,
@@ -75,6 +76,36 @@ describe("recordPosition", () => {
     expect(
       resumePoint(doc, { book: "ilmuta", item: "L64", kind: "lecture" })?.sec,
     ).toBe(100);
+  });
+});
+
+describe("followTarget", () => {
+  const entryOf = (doc: ResumeDoc) => doc.entries["ilmuta:lecture:L03"];
+
+  it("PC에 100초에 멈춰 둔 강의를 폰이 300초까지 들었으면 297초로 옮긴다", () => {
+    expect(followTarget(entryOf(stoppedAt(300)), 100, 600)).toBe(297);
+  });
+
+  it("이 기기가 멈춘 그 자리면 옮기지 않는다", () => {
+    expect(followTarget(entryOf(stoppedAt(300)), 300, 600)).toBeNull();
+  });
+
+  it("이미 그 자리 3초 앞에 올라 있으면 옮기지 않는다", () => {
+    expect(followTarget(entryOf(stoppedAt(300)), 297, 600)).toBeNull();
+  });
+
+  it("중간에 멈춰 있는데 다른 기기가 끝까지 들어 지웠으면 처음으로", () => {
+    const cleared = clearPosition(stoppedAt(300), lecture, T + 1);
+    expect(followTarget(entryOf(cleared), 300, 600)).toBe(0);
+  });
+
+  it("끝 무렵에 멈춰 있어 이 기기가 지운 것이면 옮기지 않는다", () => {
+    const cleared = clearPosition(stoppedAt(300), lecture, T + 1);
+    expect(followTarget(entryOf(cleared), 580, 600)).toBeNull();
+  });
+
+  it("남은 기록이 없는 트랙(짧은 예문 등)은 옮기지 않는다", () => {
+    expect(followTarget(undefined, 12, 20)).toBeNull();
   });
 });
 

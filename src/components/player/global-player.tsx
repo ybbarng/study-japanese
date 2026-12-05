@@ -112,12 +112,17 @@ export function GlobalPlayer() {
     const a = audioRef.current;
     if (!a || !track) return;
     if (s.wantPlaying && a.paused) {
-      if (!a.src) setSrc(a, track.src);
+      // 다시 연 뒤 남아 있던 트랙을 처음 틀 때: 트랙 불러오기로 올려 멈췄던 자리부터 잇는다(이어 듣기)
+      if (!a.src) {
+        const st = usePlayer.getState();
+        st.jump(st.index);
+        return;
+      }
       a.play().catch(() => usePlayer.getState().setPlaying(false));
     } else if (!s.wantPlaying && !a.paused) {
       a.pause();
     }
-  }, [s.wantPlaying, track, setSrc]);
+  }, [s.wantPlaying, track]);
 
   useEffect(() => {
     if (audioRef.current && phase.kind === "track")

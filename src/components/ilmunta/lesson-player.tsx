@@ -244,7 +244,7 @@ export function LessonPlayer({
                         <span className="text-xs text-ink-faint">
                           {formatDuration(durations[i] ?? 0)}
                           {transcripts[t.item] ? " · 자막" : ""}
-                          {loaded === t.item ? null : (
+                          {isPlaying ? null : (
                             <ResumeHint
                               track={t}
                               className="ml-1 text-accent before:content-['·_']"

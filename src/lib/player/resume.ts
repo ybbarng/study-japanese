@@ -126,6 +126,26 @@ export function resumeStart(doc: ResumeDoc, track: ResumeTrack): number | null {
   return e ? startSecOf(e) : null;
 }
 
+/**
+ * 멈춰 있는 트랙을 서버에서 받은 기록에 맞춰 옮길 자리. 그대로 두면 null.
+ * PC에 트랙을 올려 둔 채 폰으로 더 듣고 돌아왔을 때 폰에서 멈춘 자리로 옮기려고 쓴다.
+ * here는 지금 위치(아직 불러오기 전이면 올릴 자리).
+ */
+export function followTarget(
+  entry: ResumeEntry | undefined,
+  here: number,
+  durationSec: number,
+): number | null {
+  if (!entry) return null;
+  if (entry.cleared) {
+    // 처음 10초 안·끝 무렵에 있으면 이 기기가 지운 것이다. 중간에 멈춰 있는데 지워졌으면 다른 기기가 끝까지 들었다
+    return decideRecord(here, durationSec) === "keep" ? 0 : null;
+  }
+  // 이 기기가 멈춘 그 자리이거나, 이미 그 자리 조금 앞에 올라 있다
+  if (Math.abs(entry.sec - here) <= REWIND_SEC + 0.5) return null;
+  return startSecOf(entry);
+}
+
 /** 남은 자리에서 이어 틀 때 실제로 시작하는 자리(조금 되감는다) */
 export function startSecOf(entry: ResumeEntry): number {
   return Math.max(0, entry.sec - REWIND_SEC);

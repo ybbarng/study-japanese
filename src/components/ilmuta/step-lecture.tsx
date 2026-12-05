@@ -52,7 +52,9 @@ export function StepLecture({ data, listens }: StepProps) {
         playing={now.item === item && now.playing}
         onPress={() => play(lessonQueue(lesson), 0)}
         resume={
-          resumePoint && now.item !== item ? resumeLabel(resumePoint) : null
+          resumePoint && !(now.item === item && now.playing)
+            ? resumeLabel(resumePoint)
+            : null
         }
       />
 
