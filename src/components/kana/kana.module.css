@@ -107,6 +107,23 @@
   animation: glow 2.4s ease-in-out infinite;
 }
 
+/* 빠르게 쓰기: 목표 시간이 줄어드는 막대(길이는 animation-duration으로) */
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.drain {
+  transform-origin: left;
+  animation-name: drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pop,
   .shake,

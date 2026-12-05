@@ -485,6 +485,15 @@ function NewDay({
             </p>
           )}
           <FlowNext finished="lesson" />
+          {/* 하루 짐을 지키려고 레슨 단계가 아닌 "더 해 보기"로 둔다(drill.ts) */}
+          <Link
+            href={`/kana/drill?lesson=${lesson.id}`}
+            className="block w-full"
+          >
+            <SecondaryButton tabIndex={-1}>
+              더 해 보기 · 오늘 글자 빠르게 쓰기
+            </SecondaryButton>
+          </Link>
           {nextLesson && (
             <Link
               href={`/kana/lesson/${nextLesson.id}`}

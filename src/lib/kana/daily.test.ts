@@ -40,15 +40,20 @@ describe("todayFlow", () => {
     expect(ids(emptyKanaData())).toEqual(["lesson"]);
   });
 
-  it("레슨을 다 끝낸 뒤에는 주간 점검·복습·짝·듣고 쓰기·낱말·강의 낱말 읽기를 차례로 이끈다", () => {
+  it("레슨을 다 끝낸 뒤에는 주간 점검·복습·짝·듣고 쓰기·빠르게 쓰기·낱말·강의 낱말 읽기를 차례로 이끈다", () => {
     expect(ids(afterLessons())).toEqual([
       "check",
       "review",
       "pairs",
       "dictation",
+      "drill",
       "words",
       "lecture",
     ]);
+    expect(todayFlow(afterLessons(), T0)[4]).toMatchObject({
+      id: "drill",
+      href: "/kana/drill?flow=1",
+    });
   });
 
   it("이번 주에 점검을 했으면 다른 날에는 점검을 빼고, 점검한 날에는 끝낸 것으로 보인다", () => {
@@ -83,7 +88,14 @@ describe("todayFlow", () => {
       weekKey(T0),
       T0,
     );
-    for (const s of ["review", "pairs", "dictation", "words", "lecture"])
+    for (const s of [
+      "review",
+      "pairs",
+      "dictation",
+      "drill",
+      "words",
+      "lecture",
+    ])
       d = markDone(d, s, T0);
     expect(nextFlowStep(todayFlow(d, T0))).toBeNull();
   });

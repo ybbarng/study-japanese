@@ -24,6 +24,7 @@ const GLYPH_OF: Record<string, string> = {
   bridge: "よむ",
   pairs: "さち",
   dictation: "書",
+  drill: "速書",
   words: "言葉",
   lecture: "講義",
 };
@@ -173,6 +174,11 @@ export function KanaHome() {
             href="/kana/dictation"
             mark={<Glyph className="text-2xl">聴</Glyph>}
             label="듣고 쓰기"
+          />
+          <GameLink
+            href="/kana/drill"
+            mark={<Glyph className="text-2xl">速書</Glyph>}
+            label="빠르게 쓰기"
           />
           <GameLink
             href="/kana/game/words"

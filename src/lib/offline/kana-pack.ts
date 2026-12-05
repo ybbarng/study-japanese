@@ -18,6 +18,7 @@ export const KANA_PAGES: readonly string[] = [
   "/kana/check",
   "/kana/pairs",
   "/kana/dictation",
+  "/kana/drill",
   ...LESSONS.map((l) => `/kana/lesson/${l.id}`),
 ];
 

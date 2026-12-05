@@ -1,3 +1,4 @@
+import { drillPool } from "./drill";
 import { LESSON_BY_ID, LESSONS, nextLesson } from "./lessons";
 import { dailyReviewQueue, pickDictation } from "./maintain";
 import { pairQueue } from "./pairs";
@@ -14,7 +15,8 @@ import { wordsOfLessons } from "./words";
  *   하나만. 점검일도 레슨이다. 며칠 거른 뒤 복습이 쌓였으면(8자 이상) 복습을 먼저.
  *   첫 읽기(다리)가 열리면 그날 레슨 뒤에 둔다.
  * - 과정을 끝낸 뒤(2~3월): 주간 점검(한 주에 한 번) → 복습 → 헷갈리는 짝 → 소리 듣고 쓰기
- *   → 낱말 놀이 → 강의 낱말 가나로 읽기. 하루 10분 남짓.
+ *   → 빠르게 쓰기 → 낱말 놀이 → 강의 낱말 가나로 읽기. 하루 10분 남짓.
+ *   과정 기간에는 빠르게 쓰기를 단계로 넣지 않고 레슨 끝 "더 해 보기"로만 둔다(하루 짐을 지키려고).
  * 각 단계는 끝나면 오늘 끝낸 것에 적히고(`markDone`, 레슨은 끝낸 시각), 끝 화면이 다음 단계로 데려간다.
  */
 
@@ -25,6 +27,7 @@ export type FlowStepId =
   | "bridge"
   | "pairs"
   | "dictation"
+  | "drill"
   | "words"
   | "lecture";
 
@@ -40,6 +43,8 @@ export interface FlowStep {
 
 /** 소리 듣고 쓰기를 열 만큼 소리 있는 글자를 배웠는지 */
 const DICTATION_MIN = 3;
+/** 빠르게 쓰기 단계를 둘 만큼 배운 글자 */
+const DRILL_FLOW_MIN = 5;
 
 function lessonTitle(id: string): string {
   const l = LESSON_BY_ID.get(id);
@@ -169,6 +174,16 @@ export function todayFlow(data: KanaData, now: number): FlowStep[] {
       sub: `본보기 없이 ${dictation.length}글자`,
       minutes: 3,
       done: done.has("dictation"),
+    });
+  // 빠르게 쓰기 한 판: 정확하게 꺼내는 단계들 뒤에 아는 글자를 빨리 꺼내는 유창성 연습(drill.ts)
+  if (drillPool({ kind: "auto" }, data, "keys").cards.length >= DRILL_FLOW_MIN)
+    steps.push({
+      id: "drill",
+      href: "/kana/drill?flow=1",
+      title: "빠르게 쓰기",
+      sub: "60초 동안 소리 듣고 빨리 쓰기 · 느린 글자가 더 자주",
+      minutes: 2,
+      done: done.has("drill"),
     });
   if (wordsOfLessons(completed).length >= 4)
     steps.push({

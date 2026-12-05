@@ -19,12 +19,13 @@ describe("가나 화면 받아 둘 파일", () => {
         "/kana/check",
         "/kana/pairs",
         "/kana/dictation",
+        "/kana/drill",
         "/kana/game/words",
         `/kana/lesson/${LESSONS[0].id}`,
         `/kana/lesson/${LESSONS[LESSONS.length - 1].id}`,
       ]),
     );
-    expect(KANA_PAGES).toHaveLength(9 + LESSONS.length);
+    expect(KANA_PAGES).toHaveLength(10 + LESSONS.length);
   });
 
   it("교재 문장을 서버에서 읽는 다리 읽기 화면은 담지 않는다", () => {
