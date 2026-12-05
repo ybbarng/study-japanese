@@ -1,23 +1,29 @@
 import Link from "next/link";
 import { doneAtLabel } from "@/lib/buzz/format";
+import { BUZZ_TONE_CLASS, unitBadge } from "@/lib/buzz/goal-text";
 import type { BuzzMonth } from "@/lib/buzz/quarter";
 import type { UnitRecord } from "@/lib/buzz/records";
 import { cn } from "@/lib/cn";
-import { paceBadge, shortDate, TONE_CLASS } from "@/lib/today/pace-text";
+import { shortDate } from "@/lib/today/pace-text";
 
-/** 고른 달의 강·과 목록: 번호·제목, 끝낸 때(한국 시각), 기대 날짜와 빠름·지연, 들은 횟수 */
+/**
+ * 고른 달의 강·과 목록: 번호·제목, 끝낸 때(한국 시각), 기대 날짜와 속도(빠름·기대 지남·마감 지남), 들은 횟수.
+ * 마감 전 기대 지남은 실패가 아니라 옅은 글자로만 보인다
+ */
 export function UnitTable({
   month,
   unit,
   records,
   titles,
   hrefOf,
+  nowMs,
 }: {
   month: BuzzMonth;
   unit: string;
   records: ReadonlyMap<number, UnitRecord>;
   titles: ReadonlyMap<number, string>;
   hrefOf: (no: number) => string;
+  nowMs: number;
 }) {
   return (
     <section
@@ -42,7 +48,7 @@ export function UnitTable({
         </thead>
         <tbody>
           {month.units.map((u) => {
-            const badge = paceBadge(u.pace);
+            const badge = unitBadge(u.pace, u.doneAt, u.deadlineMs, nowMs);
             const title = titles.get(u.no);
             return (
               <tr
@@ -80,7 +86,7 @@ export function UnitTable({
                   {badge ? (
                     <span
                       data-pace={u.pace.kind}
-                      className={cn("block", TONE_CLASS[badge.tone])}
+                      className={cn("block", BUZZ_TONE_CLASS[badge.tone])}
                     >
                       {badge.text}
                     </span>

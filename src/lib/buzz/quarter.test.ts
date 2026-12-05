@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { PLANS } from "@/lib/today/schedule";
 import {
   buzzQuarter,
+  entryQuarter,
   pickMonth,
   plannedDates,
   QUARTERS,
@@ -86,13 +87,17 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
     expect([q.done, q.total]).toEqual([3, 60]);
   });
 
-  it("12월에 미리 끝낸 강은 빠름이고 분기 판정은 그만큼 앞섬", () => {
+  it("12월에 미리 끝낸 강은 빠름이고 1월 목표에 들어 속도가 그만큼 여유", () => {
     const q = buzzQuarter(
       Q1,
       done([[5, "2026-12-20T10:00"]]),
       kst("2026-12-21T09:00"),
     );
-    expect(q.headline).toBe("일정보다 1강 앞섬");
+    const jan = q.months[0].goal;
+    expect([jan.done, jan.status.kind === "open" && jan.status.pace]).toEqual([
+      1,
+      { kind: "ahead", units: 1 },
+    ]);
     expect(q.months[0].units[4].pace).toEqual({ kind: "early", days: 19 });
   });
 
@@ -105,7 +110,29 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
     expect([q.done, q.months[0].units[0].doneAt]).toEqual([0, null]);
   });
 
-  it("1월 20일: 어제까지 몫 11강을 다 못 하면 그 달 판정이 늦음, 지난 강은 지연", () => {
+  it("지금보다 뒤에 끝낸 기록은 분기·달 목표·사각형·그림 어디서도 세지 않는다", () => {
+    // 3월 10일로 보는데 3월 20일에 끝낸 기록 셋과 1월 2일 기록 하나
+    const q = buzzQuarter(
+      Q1,
+      done([
+        [1, "2027-01-02T10:00"],
+        [2, "2027-03-20T10:00"],
+        [39, "2027-03-20T10:00"],
+        [40, "2027-03-20T10:00"],
+      ]),
+      kst("2027-03-10T09:00"),
+    );
+    expect([
+      q.done,
+      q.goal.done,
+      q.months.map((m) => m.goal.done),
+      q.months[2].done,
+      q.months[2].units[0].state,
+      q.chart.actual.at(-1)?.n,
+    ]).toEqual([1, 1, [1, 1, 1], 0, "behind", 1]);
+  });
+
+  it("1월 20일: 기대 일정보다 9강 뒤져도 마감 전이라 실패가 아니라 남은 날·하루 몫, 지난 강은 속도보다 늦음", () => {
     const q = buzzQuarter(
       Q1,
       done([
@@ -115,12 +142,18 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
       kst("2027-01-20T09:00"),
     );
     const jan = q.months[0];
-    expect(jan.headline).toBe("일정보다 9강 늦음");
-    expect(jan.units[2].pace).toEqual({ kind: "late", days: 15 });
+    // 남은 16강을 1/20~1/31 열이틀에: 1.33… → 1.4
+    expect(jan.goal.status).toEqual({
+      kind: "open",
+      remaining: 16,
+      daysLeft: 12,
+      pace: { kind: "behind", units: 9, perDay: 1.4 },
+    });
+    expect(jan.units[2].state).toBe("behind");
     expect(jan.units.filter((u) => u.next).map((u) => u.no)).toEqual([3]);
   });
 
-  it("아직 오지 않은 달은 그 달 첫날 시작, 다 끝낸 달은 모두 끝냄", () => {
+  it("1월 범위를 다 끝낸 1월 26일: 1월은 달성, 2·3월은 마감 전이고 3강 여유", () => {
     const all = done(
       Array.from(
         { length: 18 },
@@ -128,11 +161,75 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
       ),
     );
     const q = buzzQuarter(Q1, all, kst("2027-01-26T09:00"));
-    expect(q.months.map((m) => m.headline)).toEqual([
-      "모두 끝냄",
-      "2월 1일 시작",
-      "3월 1일 시작",
+    expect(q.months.map((m) => m.goal.status.kind)).toEqual([
+      "achieved",
+      "open",
+      "open",
     ]);
+    const feb = q.months[1].goal.status;
+    expect(feb.kind === "open" && feb.pace).toEqual({
+      kind: "ahead",
+      units: 3,
+    });
+  });
+
+  it("1월에 미리 끝낸 2월 범위 강도 2월 누적 목표(1~38강)에 든다", () => {
+    const q = buzzQuarter(
+      Q1,
+      done([
+        [1, "2027-01-02T10:00"],
+        [25, "2027-01-10T10:00"],
+      ]),
+      kst("2027-01-15T09:00"),
+    );
+    expect(
+      q.months.map((m) => [m.goal.to, m.goal.done, m.goal.total, m.done]),
+    ).toEqual([
+      [18, 1, 18, 1],
+      [38, 2, 38, 1],
+      [60, 2, 60, 0],
+    ]);
+  });
+
+  it("2월에 고르면 1월 범위에 안 끝낸 강 수와 그 달을 알린다", () => {
+    const q = buzzQuarter(
+      Q1,
+      done([[1, "2027-01-02T10:00"]]),
+      kst("2027-02-10T09:00"),
+    );
+    expect(q.months.map((m) => m.carry)).toEqual([
+      null,
+      { count: 17, month: 1 },
+      { count: 17 + 20, month: 1 },
+    ]);
+  });
+
+  it("마감 지난 1월 칸은 마감 지남, 1월 목표는 미달로 남는다", () => {
+    const q = buzzQuarter(
+      Q1,
+      done([[1, "2027-01-02T10:00"]]),
+      kst("2027-02-01T00:00"),
+    );
+    expect([
+      q.months[0].goal.status,
+      q.months[0].units[1].state,
+      q.months[1].units[0].state,
+    ]).toEqual([{ kind: "missed", remaining: 17 }, "missed", "upcoming"]);
+  });
+
+  it("가까운 마감: 1월 15일엔 1월, 1월 목표를 달성하면 2월, 분기 밖이면 이번 달이 없다", () => {
+    const jan15 = buzzQuarter(Q1, new Map(), kst("2027-01-15T09:00"));
+    expect([jan15.nextDeadline?.month, jan15.currentMonth]).toEqual([1, 1]);
+    const all = done(
+      Array.from(
+        { length: 18 },
+        (_, i) => [i + 1, "2027-01-10T10:00"] as [number, string],
+      ),
+    );
+    const done18 = buzzQuarter(Q1, all, kst("2027-01-15T09:00"));
+    expect(done18.nextDeadline?.month).toBe(2);
+    const dec = buzzQuarter(Q1, new Map(), kst("2026-12-20T09:00"));
+    expect([dec.nextDeadline?.month, dec.currentMonth]).toEqual([1, null]);
   });
 
   it("2분기는 일문따 계획(PLANS.ilmunta)의 달 범위로 같은 함수가 센다", () => {
@@ -150,8 +247,50 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
       [5, may.from, may.to, 1],
       [6, jun.from, jun.to, 0],
     ]);
-    // 4월 범위를 다 지난 5월 1일: 4월에서 끝낸 1과를 뺀 나머지가 늦음
-    expect(q.months[0].headline).toBe(`일정보다 ${apr.to - apr.from}과 늦음`);
+    // 4월 마감이 지난 5월 1일: 4월 목표는 1과만 끝내 미달. 4월에 미리 끝낸 5월 첫 과는 5월 목표에 든다
+    expect(q.months[0].goal.status).toEqual({
+      kind: "missed",
+      remaining: apr.to - apr.from,
+    });
+    expect(q.months[1].goal.done).toBe(2);
+  });
+
+  it("2분기 전(3월)에 미리 끝낸 일문따 과는 4월 목표에 들고 진행 그림의 '미리' 구간에 쌓인다", () => {
+    const q = buzzQuarter(
+      Q2,
+      done([[1, "2027-03-20T10:00"]]),
+      kst("2027-03-25T09:00"),
+    );
+    expect(q.months[0].goal.done).toBe(1);
+    expect(q.months[0].units[0].state).toBe("done");
+    expect(q.chart.fromMs).toBeLessThan(q.chart.startMs);
+    expect(q.chart.actual.slice(1, 3).map((p) => [md(p.t), p.n])).toEqual([
+      ["3/20", 0],
+      ["3/20", 1],
+    ]);
+  });
+});
+
+describe("entryQuarter", () => {
+  const allQ1 = (iso: string) =>
+    done(
+      Array.from({ length: 60 }, (_, i) => [i + 1, iso] as [number, string]),
+    );
+  it("1분기 60강을 다 끝냈으면 3월이라도 2분기로 보낸다", () => {
+    expect(
+      entryQuarter(kst("2027-03-15T09:00"), allQ1("2027-03-10T10:00")),
+    ).toBe("2027-q2");
+  });
+  it("하나라도 남았거나 지금 뒤에 끝낸 기록이면 1분기", () => {
+    const missing = allQ1("2027-03-10T10:00");
+    missing.delete(37);
+    expect(entryQuarter(kst("2027-03-15T09:00"), missing)).toBe("2027-q1");
+    expect(
+      entryQuarter(kst("2027-03-05T09:00"), allQ1("2027-03-10T10:00")),
+    ).toBe("2027-q1");
+  });
+  it("4월부터는 기록과 상관없이 2분기", () => {
+    expect(entryQuarter(kst("2027-04-01T00:00"), new Map())).toBe("2027-q2");
   });
 });
 

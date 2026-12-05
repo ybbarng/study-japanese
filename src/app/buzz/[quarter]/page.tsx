@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MonthLine } from "@/components/buzz/month-line";
+import { MonthPicker } from "@/components/buzz/month-picker";
 import { ProgressChart } from "@/components/buzz/progress-chart";
 import { QuarterSummary } from "@/components/buzz/quarter-summary";
 import { SquareLegend, UnitSquares } from "@/components/buzz/unit-squares";
 import { UnitTable } from "@/components/buzz/unit-table";
 import { PageFrame } from "@/components/shell/page-frame";
 import { buzzHref } from "@/lib/buzz/format";
+import { BUZZ_TONE_CLASS, goalLine, quarterTail } from "@/lib/buzz/goal-text";
 import {
   buzzQuarter,
   pickMonth,
@@ -16,7 +19,6 @@ import { doneTimes } from "@/lib/buzz/records";
 import { loadBuzzData } from "@/lib/buzz/server-data";
 import { cn } from "@/lib/cn";
 import { nowParamAllowed, resolveNow } from "@/lib/today/now";
-import { standingTone, TONE_CLASS } from "@/lib/today/pace-text";
 
 export const metadata = { title: "버즈챌린지 — にほんご" };
 
@@ -25,8 +27,9 @@ interface Props {
   searchParams: Promise<{ m?: string | string[]; now?: string | string[] }>;
 }
 
-// 버즈챌린지(회사의 분기 도전) 인증 화면. 위 칸(분기 탭·달 고르기·사각형·끝낸 수)은 폰 첫 화면에 다 들어오게 하고,
+// 버즈챌린지(회사의 분기 도전) 인증 화면. 위 칸(분기 탭·달 고르기·사각형·마감 목표)은 폰 첫 화면에 다 들어오게 하고,
 // 내리면 분기 진행 그림·고른 달의 목록·분기 전체 요약. PC는 위 칸을 왼쪽에 두고 상세를 오른쪽에 넓게.
+// 달 목표는 누적 마감("1/31까지 1~18강")이라 미리 끝낸 강도 들고, 마감 전에는 실패로 보이지 않는다.
 // 끝낸 것 = 강의를 끝까지 들은 것. 쓰기 동작은 없고 방문자에게도 같은 기록이 보인다.
 export default async function BuzzQuarterPage({ params, searchParams }: Props) {
   const def = quarterById((await params).quarter);
@@ -44,8 +47,7 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
   const hrefOf = (no: number) => `/${def.book}/${no}`;
   const monthHref = (m: number) =>
     buzzHref(def.id, { month: m, now: nowParam });
-  const quarterTone = standingTone(quarter.summary.standing);
-  const monthTone = standingTone(picked.summary.standing);
+  const tail = quarterTail(quarter, def.unit);
 
   return (
     <PageFrame className="px-4 pb-28 lg:px-10">
@@ -81,46 +83,28 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
               ))}
             </nav>
           </div>
-          <p className="mt-1 px-1 text-sm text-ink-soft">
-            {def.name} · {def.bookName} {quarter.total}
-            {def.unit} · 끝낸{" "}
-            <span data-quarter-done className="font-medium text-ink">
-              {quarter.done}/{quarter.total}
+          <p data-quarter-line className="mt-1 px-1 text-sm text-ink-soft">
+            {def.name} {def.bookName} ·{" "}
+            <span data-quarter-goal className="font-medium text-ink">
+              {goalLine(quarter.goal, def.unit)}
             </span>
             {" · "}
             <span
-              data-standing={quarter.summary.standing.kind}
-              className={
-                quarterTone === "faint"
-                  ? "text-ink-soft"
-                  : TONE_CLASS[quarterTone]
-              }
+              data-quarter-status={quarter.goal.status.kind}
+              className={BUZZ_TONE_CLASS[tail.tone]}
             >
-              {quarter.headline}
+              {tail.text}
             </span>
           </p>
 
-          <nav aria-label="달 고르기" className="mt-3 grid grid-cols-3 gap-1.5">
-            {quarter.months.map((m) => (
-              <Link
-                key={m.month}
-                href={monthHref(m.month)}
-                aria-current={m.month === picked.month ? "page" : undefined}
-                data-month={m.month}
-                className={cn(
-                  "rounded-xl px-2 py-1.5 text-center text-sm",
-                  m.month === picked.month
-                    ? "bg-bg-raised font-medium text-ink ring-1 ring-accent"
-                    : "bg-bg-raised/50 text-ink-soft",
-                )}
-              >
-                {m.month}월
-                <span className="ml-1 text-xs text-ink-faint tabular-nums">
-                  {m.done === m.total ? "✓" : `${m.done}/${m.total}`}
-                </span>
-              </Link>
-            ))}
-          </nav>
+          <div className="mt-3">
+            <MonthPicker
+              months={quarter.months}
+              selected={picked.month}
+              unit={def.unit}
+              monthHref={monthHref}
+            />
+          </div>
 
           <div className="mt-3">
             <UnitSquares
@@ -131,29 +115,8 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
             />
           </div>
 
-          <div
-            data-month-line
-            className="mt-3 flex items-baseline justify-between gap-3 px-1"
-          >
-            <p className="text-sm">
-              {picked.month}월 {picked.from}~{picked.to}
-              {def.unit} · 끝낸{" "}
-              <span data-month-done className="text-lg font-bold tabular-nums">
-                {picked.done}/{picked.total}
-              </span>
-              {picked.done === picked.total ? (
-                <span className="ml-1 text-good">✓ 다 끝냄</span>
-              ) : null}
-            </p>
-            <p
-              data-month-standing={picked.summary.standing.kind}
-              className={cn(
-                "shrink-0 text-sm font-medium",
-                monthTone === "faint" ? "text-ink-soft" : TONE_CLASS[monthTone],
-              )}
-            >
-              {picked.headline}
-            </p>
+          <div className="mt-3 px-1">
+            <MonthLine month={picked} unit={def.unit} monthHref={monthHref} />
           </div>
           <div className="mt-2 px-1">
             <SquareLegend />
@@ -177,6 +140,7 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
             records={data.records}
             titles={data.titles}
             hrefOf={hrefOf}
+            nowMs={nowMs}
           />
           <div className="lg:hidden">
             <QuarterSummary
@@ -186,8 +150,10 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
             />
           </div>
           <p className="px-1 text-xs text-ink-faint">
-            끝낸 것 = 강의를 끝까지 들음(사이트 들은 기록). 기대 날짜는 그 달
-            범위를 그달에 고르게 나눈 날입니다.
+            끝낸 것 = 강의를 끝까지 들음(사이트 들은 기록). 달 목표는 그 달
+            마지막 날까지 첫 {def.unit}부터 누적 범위를 다 끝내는 것이고, 언제
+            어떤 차례로 끝내도 마감 전이면 듭니다. 기대 날짜는 속도를 보려고 그
+            달 범위를 그달에 고르게 나눈 날입니다.
           </p>
         </div>
       </div>

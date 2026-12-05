@@ -13,6 +13,7 @@
   --accent-soft: #e8553e26;
   --good: #7fc8a9;
   --warn: #e9b44c;
+  --bad: #e5677e; /* 마감을 넘긴 진짜 실패. 주홍 포인트와 헷갈리지 않게 분홍 쪽 */
 }
 
 /* --font-kr·--font-jp·--font-jp-serif는 layout.tsx의 next/font가 <html>에 단다.
@@ -29,6 +30,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-good: var(--good);
   --color-warn: var(--warn);
+  --color-bad: var(--bad);
   --font-sans: var(--font-kr), var(--font-jp), system-ui, sans-serif;
   --font-ja: var(--font-jp), system-ui, sans-serif;
   --font-ja-serif: var(--font-jp-serif), var(--font-jp), serif;
