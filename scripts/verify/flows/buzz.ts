@@ -213,17 +213,32 @@ export async function buzzFlow(opts: {
   // 4. 2월 말: 달 고르기가 주소에 남고, 2월 칸
   await page.goto(`/buzz/2027-q1?m=2&${nowQ("2027-02-27T09:00")}`);
   await page.reload();
+  // 목록의 "n회"는 강 화면 재생 기록 칸의 끝까지 들은 횟수와 같아야 한다(같은 요약을 읽는다).
+  // 넣은 600초가 실제 20강 길이의 몇 배인지에 따라 달라지므로 숫자를 적어 두지 않고 API가 센 값과 견준다
+  const l20Full = await page.request
+    .get("/api/listen?book=ilmuta&history=L20")
+    .then((r) => r.json())
+    .then(
+      (b: { histories: Record<string, { full: number }> }) =>
+        b.histories.L20?.full ?? 0,
+    )
+    .catch(() => 0);
   const feb = {
     "주소 m=2": new URL(page.url()).searchParams.get("m") === "2",
     "20강 끝냄": (await stateOf(page, 20)) === "done",
     "19강 지연": (await stateOf(page, 19)) === "late",
     "38강 아직": (await stateOf(page, 38)) === "upcoming",
     "끝낸 1/20": (await textOf(page.locator("[data-month-done]"))) === "1/20",
-    "20강 줄 2/2 (화) 10:10·1회": await textOf(
+    [`20강 줄 2/2 (화) 10:10·재생 기록과 같은 ${l20Full}회`]: await textOf(
       page
         .getByRole("region", { name: "2월 강 목록" })
         .locator('[data-row="20"]'),
-    ).then((t) => t.includes("2/2 (화) 10:10") && t.includes("1회")),
+    ).then(
+      (t) =>
+        l20Full >= 1 &&
+        t.includes("2/2 (화) 10:10") &&
+        t.includes(`${l20Full}회`),
+    ),
   };
   const missFeb = Object.entries(feb)
     .filter(([, ok]) => !ok)

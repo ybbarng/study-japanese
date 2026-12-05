@@ -1,8 +1,8 @@
 import { connection } from "next/server";
 import { loadIlmunta } from "@/lib/ilmunta/load";
 import { indexListens } from "@/lib/ilmuta/progress";
+import { summarizeBook } from "@/lib/listening/server";
 import { getDb } from "@/lib/store/db";
-import { summarizeListening } from "@/lib/store/listen";
 import { loadIlmuta } from "@/lib/textbook/load";
 import type { QuarterDef } from "./quarter";
 import { ilmuntaRecords, ilmutaRecords, type UnitRecord } from "./records";
@@ -18,7 +18,8 @@ export interface BuzzData {
 
 export async function loadBuzzData(def: QuarterDef): Promise<BuzzData> {
   await connection();
-  const listens = indexListens(summarizeListening(getDb(), def.book));
+  // 강 화면 재생 기록·기대 일정과 같은 요약(줄을 회차로 묶고 교재 길이로 합쳐 끝까지를 본다)
+  const listens = indexListens(summarizeBook(getDb(), def.book));
   if (def.book === "ilmuta") {
     const book = loadIlmuta();
     return {

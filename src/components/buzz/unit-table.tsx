@@ -87,7 +87,7 @@ export function UnitTable({
                   ) : null}
                 </td>
                 <td className="py-1.5 text-right text-xs tabular-nums text-ink-soft">
-                  {records.get(u.no)?.plays ?? 0}회
+                  {records.get(u.no)?.listens ?? 0}회
                 </td>
               </tr>
             );
