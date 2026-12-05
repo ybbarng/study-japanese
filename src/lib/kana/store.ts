@@ -7,6 +7,7 @@ import {
   persist,
   type StateStorage,
 } from "zustand/middleware";
+import { recordActivity, recordAnswer } from "@/lib/activity/record";
 import type { CardId } from "./data";
 import { migrateLessons } from "./lesson-migrate";
 import * as S from "./state";
@@ -91,16 +92,43 @@ export const useKanaStore = create<KanaStore>()(
       ...S.emptyKanaData(),
       introduce: (ids, now = Date.now()) =>
         set(S.introduce(pickData(get()), ids, now)),
-      answer: (id, correct, picked, now = Date.now()) =>
-        set(S.answer(pickData(get()), id, correct, now, picked)),
+      // 상태를 바꾸는 동작마다 활동 기록도 한 줄 남긴다(관리자만, src/lib/activity/record.ts)
+      answer: (id, correct, picked, now = Date.now()) => {
+        set(S.answer(pickData(get()), id, correct, now, picked));
+        recordAnswer(
+          "kana",
+          id,
+          correct,
+          picked && !correct ? { picked } : null,
+          now,
+        );
+      },
       completeLesson: (lessonId, now = Date.now()) =>
         set(S.completeLesson(pickData(get()), lessonId, now)),
       markDone: (step, now = Date.now()) =>
         set(S.markDone(pickData(get()), step, now)),
-      recordCheck: (check, week, now = Date.now()) =>
-        set(S.recordCheck(pickData(get()), check, week, now)),
-      recordPairs: (groupId, cards, allCorrect, now = Date.now()) =>
-        set(S.recordPairs(pickData(get()), groupId, cards, allCorrect, now)),
+      recordCheck: (check, week, now = Date.now()) => {
+        set(S.recordCheck(pickData(get()), check, week, now));
+        recordActivity({
+          kind: "check",
+          area: "kana",
+          item: week,
+          at: now,
+          ms: check.ms,
+          ok: check.total > 0 && check.correct === check.total,
+          data: { total: check.total, correct: check.correct },
+        });
+      },
+      recordPairs: (groupId, cards, allCorrect, now = Date.now()) => {
+        set(S.recordPairs(pickData(get()), groupId, cards, allCorrect, now));
+        recordActivity({
+          kind: "pairs",
+          area: "kana",
+          item: groupId,
+          at: now,
+          ok: allCorrect,
+        });
+      },
       recordBest: (gameId, score, higherIsBetter = true, now = Date.now()) => {
         const r = S.recordBest(
           pickData(get()),
@@ -110,10 +138,26 @@ export const useKanaStore = create<KanaStore>()(
           higherIsBetter,
         );
         set(r.data);
+        // 게임 한 판이 끝날 때 불린다
+        recordActivity({
+          kind: "game",
+          area: "kana",
+          item: gameId,
+          at: now,
+          data: { score, best: r.isNew },
+        });
         return r.isNew;
       },
-      recordWrite: (id, solo, now = Date.now()) =>
-        set(S.recordWrite(pickData(get()), id, solo, now)),
+      recordWrite: (id, solo, now = Date.now()) => {
+        set(S.recordWrite(pickData(get()), id, solo, now));
+        recordActivity({
+          kind: "write",
+          area: "kana",
+          item: id,
+          at: now,
+          ok: solo,
+        });
+      },
       replace: (data) => set(data),
       reset: () => set(S.emptyKanaData(Date.now())),
     }),

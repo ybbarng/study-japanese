@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useDwell } from "@/components/activity/use-dwell";
 import { OfflineButton } from "@/components/offline/offline-button";
 import { SectionQuiz } from "@/components/quiz/section-quiz";
 import { QuizSync } from "@/components/quiz/use-quiz-ready";
@@ -77,6 +78,8 @@ export function LessonFlow({
 }) {
   const { lesson } = data;
   const [current, setCurrent] = useState<StepId>(initialStep);
+  // 지금 읽는 구역에 보이는 동안 머문 시간(활동 기록, 관리자만)
+  useDwell("ilmuta", "step", `L${lesson.no}:${current}`);
   const listens = useListenIndex(data.listens);
   const register = registerLabel(lesson.register);
   // 기대 날짜와 상태. 강의를 끝까지 들으면 들은 기록을 다시 받아 바로 "빠름·제날"로 바뀐다

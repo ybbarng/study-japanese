@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { recordActivity } from "@/lib/activity/record";
 import { useIsAdmin } from "@/lib/auth/client";
 import { cn } from "@/lib/cn";
 import {
@@ -74,6 +75,12 @@ export function StepWriting({ data }: StepProps) {
       const { current } = (await res.json()) as { current: WritingDoc };
       setDoc(current);
       setTexts(initialTexts(current, null).texts);
+      recordActivity({
+        kind: "writing",
+        area: "ilmuta",
+        item: `L${lesson.no}`,
+        data: { count: texts.filter((t) => t.trim() !== "").length },
+      });
       writeDraft(lesson.no, null);
       setSave("saved");
     } catch {

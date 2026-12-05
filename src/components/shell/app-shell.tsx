@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
+import { ActivityTracker } from "@/components/activity/activity-tracker";
 import { useIsAdmin } from "@/lib/auth/client";
 import { activeNav, showsNav } from "@/lib/shell/nav";
 import { SideNav } from "./side-nav";
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!showsNav(pathname)) return <>{children}</>;
   return (
     <div className="lg:flex">
+      <ActivityTracker pathname={pathname} />
       <SideNav
         active={activeNav(pathname)}
         progress={progress}

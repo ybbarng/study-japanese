@@ -6,6 +6,7 @@ import {
   persist,
   type StateStorage,
 } from "zustand/middleware";
+import { recordAnswer } from "@/lib/activity/record";
 import * as R from "./review-state";
 
 /** localStorage가 막힌 곳(사생활 보호 창 등)에서도 화면이 돌게 */
@@ -44,8 +45,11 @@ export const useQuizStore = create<QuizStore>()(
   persist(
     (set, get) => ({
       data: R.emptyQuizData(),
-      answer: (key, correct, now = Date.now()) =>
-        set({ data: R.recordQuizAnswer(get().data, key, correct, now) }),
+      answer: (key, correct, now = Date.now()) => {
+        set({ data: R.recordQuizAnswer(get().data, key, correct, now) });
+        // 열쇠는 교재 글이 아니라 자리(L12:W:...)라 그대로 보낸다
+        recordAnswer("ilmuta", key, correct, null, now);
+      },
       replace: (data) => set({ data }),
     }),
     {

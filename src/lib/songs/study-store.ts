@@ -6,6 +6,7 @@ import {
   persist,
   type StateStorage,
 } from "zustand/middleware";
+import { recordActivity } from "@/lib/activity/record";
 import * as S from "./study-state";
 
 // 노래마다 익힌 줄(브라우저에 남기고, 관리자는 서버 문서 songs-study와 맞춘다).
@@ -45,8 +46,19 @@ export const useSongsStudyStore = create<SongsStudyStore>()(
   persist(
     (set, get) => ({
       data: S.emptySongsStudy(),
-      toggle: (slug, ja, now = Date.now()) =>
-        set({ data: S.toggleKnown(get().data, slug, ja, now) }),
+      toggle: (slug, ja, now = Date.now()) => {
+        const data = S.toggleKnown(get().data, slug, ja, now);
+        set({ data });
+        // 가사 글자는 보내지 않는다: 노래 slug와 익힌 줄 수만
+        const known = data.known[slug]?.length ?? 0;
+        recordActivity({
+          kind: "song",
+          area: "song",
+          item: slug,
+          at: now,
+          data: { known },
+        });
+      },
       replace: (data) => set({ data }),
     }),
     {

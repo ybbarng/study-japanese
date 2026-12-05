@@ -6,6 +6,7 @@ import {
   persist,
   type StateStorage,
 } from "zustand/middleware";
+import { recordActivity, recordAnswer } from "@/lib/activity/record";
 import * as D from "./drill-state";
 import type { QuestionStyle } from "./sentence";
 import * as T from "./test-state";
@@ -62,11 +63,22 @@ export const useDrillStore = create<DrillStore>()(
     (set, get) => ({
       data: D.emptyDrillData(),
       prefs: { maxLesson: 25, answerMode: "type", questionStyle: "sentence" },
-      answer: (key, correct, now = Date.now()) =>
-        set({ data: D.recordAnswer(get().data, key, correct, now) }),
+      answer: (key, correct, now = Date.now()) => {
+        set({ data: D.recordAnswer(get().data, key, correct, now) });
+        recordAnswer("ilmunta", key, correct, null, now);
+      },
       recordBest: (kind, score, now = Date.now()) => {
         const r = D.recordBest(get().data, kind, score, now);
         if (r.isNew) set({ data: r.data });
+        // 60초 도전이 끝날 때 한 판으로 남긴다(연속 맞힘은 답마다 불려 남기지 않는다)
+        if (kind === "sprint")
+          recordActivity({
+            kind: "game",
+            area: "ilmunta",
+            item: "sprint",
+            at: now,
+            data: { score, best: r.isNew },
+          });
         return r.isNew;
       },
       replace: (data) => set({ data }),
@@ -92,7 +104,22 @@ export const useTestsStore = create<TestsStore>()(
   persist(
     (set, get) => ({
       data: T.emptyTestsData(),
-      add: (result) => set({ data: T.addResult(get().data, result) }),
+      add: (result) => {
+        set({ data: T.addResult(get().data, result) });
+        // 틀린 문제의 글은 상태 문서에만 두고, 활동 기록에는 점수만
+        recordActivity({
+          kind: "test",
+          area: "ilmunta",
+          item: `month-${result.month}`,
+          at: result.at,
+          ok: result.passed,
+          data: {
+            score: result.score,
+            correct: result.correct,
+            total: result.total,
+          },
+        });
+      },
       replace: (data) => set({ data }),
     }),
     {
