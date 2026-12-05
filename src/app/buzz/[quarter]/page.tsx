@@ -91,7 +91,7 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
             {" · "}
             <span
               data-quarter-status={quarter.goal.status.kind}
-              className={BUZZ_TONE_CLASS[tail.tone]}
+              className={cn("whitespace-nowrap", BUZZ_TONE_CLASS[tail.tone])}
             >
               {tail.text}
             </span>

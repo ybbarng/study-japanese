@@ -90,7 +90,8 @@ export function ProgressChart({
               className="absolute inset-y-0 left-0 rounded-l bg-bg-sunken/40"
               style={{ width: `${xPct(chart.startMs)}%` }}
             >
-              <span className="absolute top-1 left-1 text-[0.65rem] text-ink-faint">
+              {/* 분기 전에는 오늘 선이 이 구간을 지나므로 글자를 선 위에 바탕과 함께 둔다 */}
+              <span className="absolute top-1 left-1 z-10 rounded bg-bg-raised px-0.5 text-[0.65rem] text-ink-faint">
                 미리
               </span>
             </div>
