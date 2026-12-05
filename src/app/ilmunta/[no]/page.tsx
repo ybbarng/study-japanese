@@ -38,7 +38,7 @@ export default async function IlmuntaLessonPage({
   const load = await loadIlmuntaLesson(no);
   if (load.kind === "missing") return <NoIlmunta />;
   if (load.kind === "notFound") notFound();
-  const { lesson, prevNo, nextNo, transcripts, heard } = load.data;
+  const { lesson, prevNo, nextNo, transcripts, heard, histories } = load.data;
   const source = sourceById("gilbut-ilmunta");
 
   return (
@@ -51,6 +51,7 @@ export default async function IlmuntaLessonPage({
         lesson={lesson}
         transcripts={transcripts}
         heard={heard}
+        histories={histories}
         before={
           <>
             <OfflineButton pack={ilmuntaPack(lesson)} />

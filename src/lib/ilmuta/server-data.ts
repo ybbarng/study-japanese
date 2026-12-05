@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import { loadContextTranscript, visibleBooks } from "@/lib/context/server";
+import type { ListenHistory } from "@/lib/listening/history";
+import { historiesOf, summarizeBook } from "@/lib/listening/server";
 import { buildQuizPool, emptyQuizPool, type QuizPool } from "@/lib/quiz/pool";
 import { getDb } from "@/lib/store/db";
-import { summarizeListening } from "@/lib/store/listen";
 import {
   countWritten,
   getWriting,
@@ -69,7 +70,7 @@ export async function loadMapData(): Promise<MapData | null> {
   const book = loadIlmuta();
   if (!book) return null;
   const db = getDb();
-  const listens = indexListens(summarizeListening(db, "ilmuta"));
+  const listens = indexListens(summarizeBook(db, "ilmuta"));
   const rows = buildRows(book, listens, listWritings(db, "ilmuta"));
   const progress = rows.map((r) => r.progress);
   return {
@@ -89,6 +90,8 @@ export interface LessonData {
   glossary: Glossary;
   transcript: Transcript | null;
   listens: ListenIndex;
+  /** 이 강 강의의 재생 기록(회차 목록). 방문자도 관리자 기록을 본다 */
+  history: ListenHistory | null;
   writing: WritingDoc | null;
   /** 예문 낱말 누르기 자료(content/textbook-analysis, docs/textbook-analysis.md) */
   wordTap: WordTapData;
@@ -124,7 +127,9 @@ export async function loadLessonData(no: number): Promise<LessonLoad> {
         ? buildGlossary(book.lessons, no)
         : buildGlossary([], no),
       transcript: loadContextTranscript("ilmuta", lectureItem(no), canSee),
-      listens: indexListens(summarizeListening(db, "ilmuta")),
+      listens: indexListens(summarizeBook(db, "ilmuta")),
+      history:
+        historiesOf(db, "ilmuta", [lectureItem(no)])[lectureItem(no)] ?? null,
       writing: getWriting(db, "ilmuta", no),
       // 분석은 교재 문장을 잘라 만든 조각이라 교재를 볼 수 있을 때만 싣는다
       wordTap: visible

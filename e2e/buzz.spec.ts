@@ -58,6 +58,23 @@ test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·아직인 강은
 }) => {
   await login(page);
   await listen(page, "ilmuta", ["L20"], "2027-02-02T10:00");
+  // 다음 날 40초 듣다 멈춘 회차: 목록의 들은 횟수는 끝까지 들은 횟수라 늘지 않는다(강 화면 재생 기록 칸과 같은 숫자)
+  const partial = await page.request.post("/api/listen", {
+    data: {
+      events: [
+        {
+          clientId: `e2e-buzz-partial-L20-${test.info().project.name}`,
+          book: "ilmuta",
+          item: "L20",
+          kind: "lecture",
+          startedAt: kst("2027-02-03T10:00"),
+          listenedSec: 40,
+          completed: false,
+        },
+      ],
+    },
+  });
+  expect(partial.status()).toBe(200);
 
   await page.goto(`/buzz/2027-q1?m=2&${nowQ("2027-02-10T09:00")}`);
   const picker = page.getByRole("navigation", { name: "달 고르기" });

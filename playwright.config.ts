@@ -44,6 +44,12 @@ const SHARED_STATE = /source-toggle\.spec\.ts$/;
  */
 const RUNS_FIRST = /schedule\.spec\.ts$/;
 
+/**
+ * 재생 기록 시험은 3강 강의를 끝까지 들은 기록을 넣는다. 다른 시험(첫 화면이 아직 안 들은 3강을 "바로 틀 강"으로
+ * 싣는 것을 보는 출처 닫기 시험 등)이 3강을 안 들은 강으로 보므로, 그 시험들이 다 끝난 뒤 맨 나중에 돈다
+ */
+const RUNS_LAST = /listen-history\.spec\.ts$/;
+
 export default defineConfig({
   testDir: "e2e",
   outputDir: "test-results/e2e",
@@ -77,14 +83,14 @@ export default defineConfig({
     {
       // 평일엔 안드로이드 Chrome으로 걸으며 쓴다
       name: "android-chrome",
-      testIgnore: [SHARED_STATE, RUNS_FIRST],
+      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST],
       dependencies: ["android-chrome-first"],
       use: PHONE,
     },
     {
       // 주말엔 맥·윈도우 PC에 앉아 쓴다(docs/standing-rules.md "PC도 폰과 같은 급으로")
       name: "desktop-chrome",
-      testIgnore: [SHARED_STATE, RUNS_FIRST],
+      testIgnore: [SHARED_STATE, RUNS_FIRST, RUNS_LAST],
       dependencies: ["desktop-chrome-first"],
       use: DESKTOP,
     },
@@ -99,6 +105,18 @@ export default defineConfig({
       name: "desktop-chrome-sources",
       testMatch: SHARED_STATE,
       dependencies: ["desktop-chrome"],
+      use: DESKTOP,
+    },
+    {
+      name: "android-chrome-last",
+      testMatch: RUNS_LAST,
+      dependencies: ["android-chrome-sources"],
+      use: PHONE,
+    },
+    {
+      name: "desktop-chrome-last",
+      testMatch: RUNS_LAST,
+      dependencies: ["desktop-chrome-sources"],
       use: DESKTOP,
     },
   ],

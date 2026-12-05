@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { ListenHistoryCard } from "@/components/listening/listen-history-card";
+import { useListenHistories } from "@/components/listening/use-listen-histories";
 import { asidesOf, hasGiveReceiveNote } from "@/lib/ilmuta/lecture-asides";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
@@ -24,6 +26,11 @@ export function StepLecture({ data, listens }: StepProps) {
   const item = lectureItem(lesson.no);
   const patterns = examplesOf(lesson, "patterns").flatMap(
     (e) => e.patterns ?? [],
+  );
+  const histories = useListenHistories(
+    "ilmuta",
+    [item],
+    data.history ? { [item]: data.history } : {},
   );
 
   return (
@@ -82,6 +89,8 @@ export function StepLecture({ data, listens }: StepProps) {
           </ol>
         </section>
       ) : null}
+
+      <ListenHistoryCard history={histories[item] ?? null} />
     </div>
   );
 }

@@ -4,6 +4,7 @@ import {
   addListenEvents,
   type ListenEvent,
   listAllListenEvents,
+  listListenRows,
   summarizeListening,
 } from "./listen";
 import { getState, putState } from "./state";
@@ -138,5 +139,56 @@ describe("들은 기록", () => {
     );
     expect(byItem.get("L02")).toBe(T0 + DAY + 610_400);
     expect(byItem.get("L03")).toBeNull();
+  });
+
+  it("멈추고 앱을 숨겼다 이어 들어 두 줄로 쪼개진 청취는 한 번으로 세고, 길이를 알면 합쳐 끝까지 들은 것으로 본다", () => {
+    const db = openDb(":memory:");
+    addListenEvents(db, [
+      listen({
+        item: "L04",
+        kind: "lecture",
+        listenedSec: 300,
+        completed: false,
+      }),
+      listen({
+        item: "L04",
+        kind: "lecture",
+        startedAt: T0 + 15 * 60_000,
+        listenedSec: 260,
+        completed: false,
+      }),
+      // 잠깐 누른 것은 회차로 세지 않는다
+      listen({
+        item: "L04",
+        kind: "lecture",
+        startedAt: T0 + 3 * 3600_000,
+        listenedSec: 8,
+        completed: false,
+      }),
+    ]);
+    const [l04] = summarizeListening(db, "ilmuta", (item) =>
+      item === "L04" ? 600 : null,
+    );
+    expect(l04).toMatchObject({
+      plays: 1,
+      completedPlays: 1,
+      listenedSec: 568,
+      firstCompletedAt: T0 + 15 * 60_000 + 260_000,
+    });
+  });
+
+  it("항목을 주면 그 항목의 줄만 시작 순으로 읽는다", () => {
+    const db = openDb(":memory:");
+    addListenEvents(db, [
+      listen({ item: "L05", kind: "lecture", startedAt: T0 + 1000 }),
+      listen({ item: "L06", kind: "lecture" }),
+      listen({ item: "L05", kind: "lecture", startedAt: T0 }),
+    ]);
+    expect(
+      listListenRows(db, "ilmuta", ["L05"]).map((r) => [r.item, r.startedAt]),
+    ).toEqual([
+      ["L05", T0],
+      ["L05", T0 + 1000],
+    ]);
   });
 });
