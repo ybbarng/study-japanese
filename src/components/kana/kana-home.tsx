@@ -154,7 +154,8 @@ export function KanaHome() {
           )}
         </div>
 
-        <div className="grid grid-cols-4 gap-3 text-center lg:grid-cols-1 lg:content-start lg:text-left">
+        {/* 폰은 세 칸 줄: 입구가 아홉 개라 3×3으로 빈자리 없이 맞는다 */}
+        <div className="grid grid-cols-3 gap-3 text-center lg:grid-cols-1 lg:content-start lg:text-left">
           <GameLink
             href="/kana/review"
             mark={<span className="text-2xl font-bold">{plan.due}</span>}
