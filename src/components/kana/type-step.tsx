@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { recordAnswer } from "@/lib/activity/record";
 import type { Word } from "@/lib/kana/lessons";
 import {
   kanaToRomaji,
@@ -85,6 +86,8 @@ export function TypeStep({
   const check = () => {
     if (state === "right") return;
     if (sameKana(finalText, word.kana)) {
+      // 활동 기록: 낱말 하나를 다 친 때. 처음 친 답이 맞았는지·틀린 횟수·힌트 단계(낱말 글은 보내지 않는다)
+      recordAnswer("kana", "type", misses === 0, { misses, hint });
       const gotIt = correct + (misses === 0 ? 1 : 0);
       setCorrect(gotIt);
       setState("right");

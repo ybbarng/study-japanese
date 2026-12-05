@@ -71,7 +71,9 @@ test("관리자가 가나 레슨 하나를 끝내면 시작·단계·답·끝 �
   expect(lesson.find((e) => e.data?.phase === "done")?.ms).toBeGreaterThan(0);
   const answers = mine.filter((e) => e.kind === "answer");
   expect(answers.length).toBeGreaterThanOrEqual(5);
-  expect(answers.every((e) => /^(hira|kata):/.test(e.item))).toBe(true);
+  // 글자 문제는 카드 id, 입력 단계는 "type"(낱말 글은 보내지 않는다)
+  expect(answers.every((e) => /^((hira|kata):|type$)/.test(e.item))).toBe(true);
+  expect(answers.some((e) => e.item === "type")).toBe(true);
   // 알아보기 단계에 머문 시간
   const quizStep = mine.filter(
     (e) => e.kind === "step" && e.item === "d01:quiz",

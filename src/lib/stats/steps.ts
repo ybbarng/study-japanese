@@ -37,6 +37,7 @@ export const KANA_STEP_LABEL: Record<string, string> = {
   write: "쓰기",
   mix: "섞어 복습",
   game: "게임",
+  type: "입력",
   words: "낱말 읽기",
   ready: "점검 준비",
   check: "점검",
