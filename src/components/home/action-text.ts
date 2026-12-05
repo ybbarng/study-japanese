@@ -42,7 +42,11 @@ export function actionText(a: TodayAction, data: HomeData): ActionText {
         eyebrow: a.first ? "가나 · 첫 레슨" : "가나 · 다음 레슨",
         title: lesson?.title ?? a.lessonId,
         ja: lesson?.glyphs,
-        sub: "소리 → 알아보기 → 쓰기 → 낱말 읽기",
+        // 하루 레슨 단계(lesson-runner STEPS)와 맞춘다. 점검일은 새 글자 없이 시간 재는 점검
+        sub:
+          lesson?.kind === "check"
+            ? "시간 재는 점검 → 틀린 글자 되돌리기 → 낱말 읽기"
+            : "소리 → 알아보기 → 쓰기 → 복습·게임 → 입력 → 낱말 읽기",
       };
     }
     case "kana-bridge": {
