@@ -6,6 +6,7 @@ import { TranscriptList } from "@/components/context/transcript-list";
 import { ListenHistoryCard } from "@/components/listening/listen-history-card";
 import { useListenHistories } from "@/components/listening/use-listen-histories";
 import { InlinePlayer } from "@/components/player/inline-player";
+import { ResumeHint } from "@/components/player/resume-hint";
 import { StickyPanel } from "@/components/shell/page-frame";
 import { WordTapProvider } from "@/components/word-tap/word-tap-provider";
 import { cn } from "@/lib/cn";
@@ -243,6 +244,12 @@ export function LessonPlayer({
                         <span className="text-xs text-ink-faint">
                           {formatDuration(durations[i] ?? 0)}
                           {transcripts[t.item] ? " · 자막" : ""}
+                          {loaded === t.item ? null : (
+                            <ResumeHint
+                              track={t}
+                              className="ml-1 text-accent before:content-['·_']"
+                            />
+                          )}
                         </span>
                       </span>
                       {t.kind === "lecture" &&

@@ -123,8 +123,12 @@ export function resumePoint(
 /** 이 트랙을 처음부터 틀 때 시작할 자리(초). 남은 자리가 없으면 null */
 export function resumeStart(doc: ResumeDoc, track: ResumeTrack): number | null {
   const e = resumePoint(doc, track);
-  if (!e) return null;
-  return Math.max(0, e.sec - REWIND_SEC);
+  return e ? startSecOf(e) : null;
+}
+
+/** 남은 자리에서 이어 틀 때 실제로 시작하는 자리(조금 되감는다) */
+export function startSecOf(entry: ResumeEntry): number {
+  return Math.max(0, entry.sec - REWIND_SEC);
 }
 
 /** 오래된 지운 표시를 버리고 최근 MAX_ENTRIES개만 남긴다 */
@@ -157,7 +161,8 @@ export function resumeVersion(doc: ResumeDoc): number {
   return max;
 }
 
-function sameDoc(a: ResumeDoc, b: ResumeDoc): boolean {
+/** 두 문서가 같은 기록을 담았는지(새 객체여도) */
+export function sameResume(a: ResumeDoc, b: ResumeDoc): boolean {
   const keys = Object.keys(a.entries);
   if (keys.length !== Object.keys(b.entries).length) return false;
   return keys.every((k) => {
@@ -191,7 +196,7 @@ export function planResumeSync(
   const merged = server
     ? mergeResume(local, server.value, now)
     : pruneResume(local, now);
-  if (server && sameDoc(merged, server.value)) return { merged, put: null };
+  if (server && sameResume(merged, server.value)) return { merged, put: null };
   if (!server && Object.keys(merged.entries).length === 0)
     return { merged, put: null };
   const updatedAt = Math.max(

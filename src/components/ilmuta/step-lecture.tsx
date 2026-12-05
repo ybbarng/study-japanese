@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { ListenHistoryCard } from "@/components/listening/listen-history-card";
 import { useListenHistories } from "@/components/listening/use-listen-histories";
+import {
+  resumeLabel,
+  useResumePoint,
+} from "@/components/player/use-resume-point";
 import { asidesOf, hasGiveReceiveNote } from "@/lib/ilmuta/lecture-asides";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
@@ -24,6 +28,7 @@ export function StepLecture({ data, listens }: StepProps) {
   const play = usePlay();
   const now = useNowPlaying();
   const item = lectureItem(lesson.no);
+  const resumePoint = useResumePoint({ book: "ilmuta", item, kind: "lecture" });
   const patterns = examplesOf(lesson, "patterns").flatMap(
     (e) => e.patterns ?? [],
   );
@@ -46,6 +51,9 @@ export function StepLecture({ data, listens }: StepProps) {
         count={listens[item]}
         playing={now.item === item && now.playing}
         onPress={() => play(lessonQueue(lesson), 0)}
+        resume={
+          resumePoint && now.item !== item ? resumeLabel(resumePoint) : null
+        }
       />
 
       {/* PC: 강의를 재생하는 동안 넓은 가운데에 지금 하는 말을 크게 */}

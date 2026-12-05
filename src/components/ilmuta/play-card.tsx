@@ -12,6 +12,8 @@ interface Props {
   playing: boolean;
   onPress: () => void;
   big?: boolean;
+  /** 이어 들을 자리(예: "3:09부터 이어 듣기"). 있으면 제목 아래에 강조해 보인다 */
+  resume?: string | null;
 }
 
 /** 오디오 하나를 트는 단추: 제목·길이·들은 횟수 */
@@ -23,6 +25,7 @@ export function PlayCard({
   playing,
   onPress,
   big,
+  resume,
 }: Props) {
   const done = (count?.completedPlays ?? 0) > 0;
   return (
@@ -56,6 +59,17 @@ export function PlayCard({
             </span>
           ) : null}
         </span>
+        {resume ? (
+          <span
+            data-resume-hint
+            className={cn(
+              "block text-sm font-medium",
+              big ? "text-white" : "text-accent",
+            )}
+          >
+            ▶ {resume}
+          </span>
+        ) : null}
         {note ? (
           <span
             className={cn(

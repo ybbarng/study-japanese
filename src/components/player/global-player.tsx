@@ -22,8 +22,10 @@ import { silenceWav } from "@/lib/player/silence";
 import { currentTrack, usePlayer } from "@/lib/player/store";
 import { enqueue, flushQueue } from "@/lib/sync/listen-queue";
 import { NowPlaying } from "./now-playing";
+import { ResumeNotice } from "./resume-notice";
 import { ShortcutHelp } from "./shortcut-help";
 import { usePlayerShortcuts } from "./use-player-shortcuts";
+import { useResumeRecorder } from "./use-resume";
 
 type Phase = { kind: "track" } | { kind: "gap"; total: number };
 
@@ -38,6 +40,8 @@ export function GlobalPlayer() {
   const [duration, setDuration] = useState(Number.NaN);
   const [paused, setPaused] = useState(true);
   const meter = useRef<ListenMeter>(newMeter());
+  // 이어 들을 자리를 남기고 서버와 맞춘다(로직은 use-resume.ts)
+  useResumeRecorder(audioRef);
   const startedAt = useRef<number>(0);
   const silenceUrl = useRef<string | null>(null);
   // src를 바꾸는 동안 브라우저가 보내는 멈춤 이벤트를 사용자 멈춤으로 보지 않는다
@@ -450,6 +454,7 @@ export function GlobalPlayer() {
           followLoop(e.currentTarget, t);
         }}
       />
+      {track && !onLoginPage ? <ResumeNotice /> : null}
       {track && !onLoginPage ? (
         <NowPlaying
           track={track}
