@@ -50,6 +50,7 @@ import {
   topConfusions,
 } from "./kana";
 import { type LectureStats, lectureStats } from "./lectures";
+import { type StepTotal, stepTotals } from "./steps";
 import {
   type CategoryMs,
   emptyCategoryMs,
@@ -61,7 +62,8 @@ import {
 
 // 통계 화면이 쓰는 값을 서버 DB에서 한 번에 만든다. 방문자에게도 관리자 기록이 보인다(사이트 규칙).
 
-export const HEATMAP_WEEKS = 26;
+/** 달력 열지도 주 수(PC는 1년, 폰은 끝 26주만 그린다) */
+export const HEATMAP_WEEKS = 52;
 export const TREND_WEEKS = 12;
 
 export interface StatsData {
@@ -82,11 +84,16 @@ export interface StatsData {
     missed: MissedChar[];
     confusions: ConfusedPair[];
     accuracy: number | null;
+    /** 활동 기록으로 센 문제 답(지금까지) */
+    answers: AnswerTotals;
     answerWeeks: AnswerWeek[];
     checks: WeekPoint[];
     lessonsDone: number;
+    steps: StepTotal[];
   };
   ilmuta: {
+    /** 강 화면 구역별 머문 시간 */
+    steps: StepTotal[];
     quiz: AnswerTotals;
     weak: WeakSpot[];
     sentences: number;
@@ -185,11 +192,14 @@ export async function loadStats(nowMs = Date.now()): Promise<StatsData> {
       missed: mostMissed(kana.cards),
       confusions: topConfusions(kana.confusions),
       accuracy: overallAccuracy(kana.cards),
+      answers: answerTotals(activity, "kana"),
       answerWeeks: answerWeeks(activity, "kana", nowMs, TREND_WEEKS),
       checks: weeklyTrend(kana.checks),
       lessonsDone: Object.keys(kana.lessons).length,
+      steps: stepTotals(activity, "kana"),
     },
     ilmuta: {
+      steps: stepTotals(activity, "ilmuta"),
       quiz: answerTotals(activity, "ilmuta"),
       weak: weakSpots(activity, "ilmuta", ilmutaQuizGroup),
       sentences: writings.reduce((s, w) => s + countWritten(w), 0),

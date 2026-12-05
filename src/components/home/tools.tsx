@@ -8,6 +8,11 @@ const TOOLS = [
     sub: "분기 목표 진도와 인증",
   },
   {
+    href: "/stats",
+    label: "통계",
+    sub: "공부한 날·시간대·강의·가나 기록",
+  },
+  {
     href: "/words",
     label: "낱말 사전",
     sub: "배운 낱말을 찾고 예문 듣기",
@@ -31,8 +36,8 @@ export function Tools() {
       {/* 폰 띠(max-w-md)와 PC 곁칸 모두 좁아서 네 칸이면 이름이 세 줄로 꺾인다. 언제나 두 칸 */}
       <ul className="grid grid-cols-2 gap-2">
         {TOOLS.map((t, i) => (
-          // 첫 칸(버즈챌린지)은 두 칸 너비로: 자주 여는 곳이고, 나머지 여섯 칸이 빈자리 없이 맞는다
-          <li key={t.href} className={i === 0 ? "col-span-2" : undefined}>
+          // 앞 두 칸(버즈챌린지·통계)은 두 칸 너비로: 내 기록을 보는 곳이고, 나머지 여섯 칸이 빈자리 없이 맞는다
+          <li key={t.href} className={i < 2 ? "col-span-2" : undefined}>
             <Link
               href={t.href}
               className="block h-full rounded-2xl bg-bg-raised p-3 active:bg-bg-sunken"

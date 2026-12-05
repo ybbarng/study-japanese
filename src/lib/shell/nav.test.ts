@@ -23,6 +23,10 @@ describe("activeNav", () => {
     expect(activeNav("/buzz/2027-q2")).toBe("buzz");
   });
 
+  it("통계 화면은 통계 자리다", () => {
+    expect(activeNav("/stats")).toBe("stats");
+  });
+
   it("이름 앞부분만 같은 주소를 다른 책으로 잘못 잡지 않는다", () => {
     // /ilmunta는 /ilmuta로 시작하지 않지만, 앞부분 비교만 하면 헷갈리기 쉬운 짝이다
     expect(activeNav("/ilmunta")).toBe("ilmunta");
