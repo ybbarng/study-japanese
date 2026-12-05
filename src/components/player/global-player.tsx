@@ -53,6 +53,10 @@ export function GlobalPlayer() {
     const a = audioRef.current;
     const listened = meter.current.listenedSec;
     meter.current = newMeter();
+    // 다음 줄의 시작 시각은 다시 재생을 시작할 때 정한다(onPlay). 멈춘 채 앱을 숨겼다 이어 들은 줄이
+    // 트랙을 처음 불러온 시각을 그대로 갖지 않아야 재생 기록이 회차를 시각으로 나눌 수 있다
+    const started = startedAt.current || Date.now() - listened * 1000;
+    startedAt.current = 0;
     // 들은 기록은 관리자(암호로 로그인한 사람)의 학습 기록이다. 방문자 재생은 남기지 않는다
     if (!t || listened < 1 || !isAdminClient()) return;
     enqueue({
@@ -60,7 +64,7 @@ export function GlobalPlayer() {
       book: t.book,
       item: t.item,
       kind: t.kind,
-      startedAt: startedAt.current,
+      startedAt: Math.round(started),
       listenedSec: Math.round(listened * 10) / 10,
       completed: isCompleted(listened, a?.duration ?? Number.NaN),
     });
@@ -417,6 +421,7 @@ export function GlobalPlayer() {
         }}
         onPlay={() => {
           setPaused(false);
+          if (startedAt.current === 0) startedAt.current = Date.now();
           if (!usePlayer.getState().wantPlaying)
             usePlayer.getState().setPlaying(true);
         }}
