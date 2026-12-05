@@ -115,11 +115,14 @@ export default async function StatsPage() {
           id="weeks"
           title="주별 공부 시간"
           sub="최근 12주, 갈래별로 쌓음"
+          fill={!hasTime}
         >
           {hasTime ? (
             <WeekStackChart weeks={time.weeks} />
           ) : (
-            <EmptyNote>공부한 시간이 생기면 주마다 막대가 쌓여요.</EmptyNote>
+            <EmptyNote fill>
+              아직 기록이 없어요. 공부한 시간이 생기면 주마다 막대가 쌓여요.
+            </EmptyNote>
           )}
           {hasTime ? (
             <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-ink-soft">

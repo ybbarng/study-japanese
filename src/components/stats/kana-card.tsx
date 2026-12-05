@@ -144,7 +144,14 @@ export function KanaCard({ kana }: { kana: StatsData["kana"] }) {
             주간 점검 점수
           </h3>
           <div className="mt-2">
-            <TrendChart points={kana.checks} />
+            {kana.checks.length > 0 ? (
+              <TrendChart points={kana.checks} />
+            ) : (
+              <EmptyNote>
+                아직 점검 기록이 없어요. 한 주에 한 번 점검하면 여기에 흐름이
+                쌓여요.
+              </EmptyNote>
+            )}
           </div>
           {kana.steps.length > 0 ? (
             <>

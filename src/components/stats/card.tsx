@@ -18,31 +18,52 @@ export function StatCard({
   className,
   children,
   id,
+  fill = false,
 }: {
   title: string;
   sub?: ReactNode;
   className?: string;
   children: ReactNode;
   id?: string;
+  /** 내용이 칸 높이를 채운다(옆 칸이 더 길 때 빈 안내가 위에만 붙어 큰 빈 상자로 보이지 않게) */
+  fill?: boolean;
 }) {
   return (
     <section
       aria-label={title}
       id={id}
       data-stats-card={id}
-      className={cn("min-w-0 rounded-2xl bg-bg-raised p-4 lg:p-5", className)}
+      className={cn(
+        "min-w-0 rounded-2xl bg-bg-raised p-4 lg:p-5",
+        fill && "flex flex-col",
+        className,
+      )}
     >
       <h2 className="text-base font-bold">{title}</h2>
       {sub ? <p className="mt-0.5 text-xs text-ink-faint">{sub}</p> : null}
-      <div className="mt-3">{children}</div>
+      <div className={cn("mt-3", fill && "flex flex-1 flex-col")}>
+        {children}
+      </div>
     </section>
   );
 }
 
-/** 기록이 아직 없을 때 한두 줄 안내 */
-export function EmptyNote({ children }: { children: ReactNode }) {
+/** 기록이 아직 없을 때 한두 줄 안내. fill이면 남은 높이를 점선 상자로 채우고 글을 가운데에 둔다 */
+export function EmptyNote({
+  children,
+  fill = false,
+}: {
+  children: ReactNode;
+  fill?: boolean;
+}) {
   return (
-    <p className="rounded-xl border border-dashed border-line px-3 py-4 text-sm text-ink-faint">
+    <p
+      className={cn(
+        "rounded-xl border border-dashed border-line px-3 py-4 text-sm text-ink-faint",
+        fill && "flex flex-1 items-center justify-center text-center",
+      )}
+      data-empty-note
+    >
       {children}
     </p>
   );
