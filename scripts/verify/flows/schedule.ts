@@ -71,6 +71,37 @@ export async function scheduleFlow(opts: {
   const summary = page.getByRole("region", { name: "기대 일정" });
   const row = (no: number) => page.locator(`#lesson-${no}`);
 
+  // 0. 첫 화면(시작 전 12/5, 끝낸 것 없음): 날짜가 아니라 진도로 고른 다음 할 것 카드가 첫 화면 높이 안에 보인다
+  await page.goto(at("/", "2026-12-05T09:00"));
+  const nextCard = page
+    .getByRole("region", { name: "오늘 할 것" })
+    .locator("a, button")
+    .first();
+  const box = await nextCard
+    .waitFor({ timeout: 5000 })
+    .then(() => nextCard.boundingBox())
+    .catch(() => null);
+  const viewH = page.viewportSize()?.height ?? 0;
+  const todayText = await textOf(
+    page.getByRole("region", { name: "오늘 할 것" }),
+  );
+  ev.check({
+    flow,
+    view,
+    name: "첫 화면(시작 전)에 다음 할 것이 첫 화면 높이 안에",
+    ok:
+      box !== null &&
+      box.y + box.height <= viewH &&
+      // 일무따 카드는 넣어 둔 2강 기록(12/20)을 이미 들은 것으로 보고 고른다(이어 하기는 미래 기록을 거르지 않음).
+      // 토요일이라 2강 문장 쓰기가 나온다. 여기서는 진도로 고른 일무따·가나 카드가 맨 위에 있는지만 본다
+      todayText.includes("일무따") &&
+      todayText.includes("가나 · 첫 레슨"),
+    detail: box
+      ? `첫 카드 아래 끝 ${Math.round(box.y + box.height)}px / 화면 ${viewH}px · "${todayText.slice(0, 80)}"`
+      : "오늘 할 것 카드 없음",
+    shot: await ev.shot(page, `${tag}-home-before-start`),
+  });
+
   // 1. 시작 전, 아직 끝낸 강 없음(기록이 12/20이라 12/10에는 없는 것으로 본다)
   await page.goto(at("/ilmuta", "2026-12-10T09:00"));
   const s1 = await textOf(summary);

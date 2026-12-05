@@ -10,19 +10,19 @@ import { fakeJapaneseVoice, spoken } from "./helpers/speech";
 
 const at = (iso: string) => `/?now=${encodeURIComponent(iso)}`;
 
-test("1월 1일 전 첫 화면의 '첫날 할 것' 카드를 누르면 그 강·레슨으로 간다", async ({
+test("1월 1일 전 첫 화면의 '오늘 할 것' 카드를 누르면 그 강·레슨으로 간다", async ({
   page,
 }) => {
   await login(page);
   await page.goto(at("2026-12-01T09:00+09:00"));
-  const first = page.getByRole("region", { name: "첫날 할 것" });
-  await first.getByRole("link", { name: /일무따 0강/ }).click();
+  const first = page.getByRole("region", { name: "오늘 할 것" });
+  await first.getByRole("link", { name: /강 화면/ }).click();
   await expect(page).toHaveURL(/\/ilmuta\/0$/);
 
   await page.goto(at("2026-12-01T09:00+09:00"));
   await page
-    .getByRole("region", { name: "첫날 할 것" })
-    .getByRole("link", { name: /가나 첫 레슨/ })
+    .getByRole("region", { name: "오늘 할 것" })
+    .getByRole("link", { name: /가나 · 첫 레슨/ })
     .click();
   await expect(page).toHaveURL(/\/kana\/lesson\/d01$/);
 });

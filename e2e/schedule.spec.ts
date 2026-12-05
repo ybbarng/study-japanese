@@ -85,13 +85,13 @@ test("일무따: 시작 전 안내, 12월에 미리 끝낸 강은 앞섬, 1월 2
   );
 });
 
-test("첫 화면: 시작 전이라도 미리 끝낸 강이 있으면 D-day 아래에 앞섬을 보인다", async ({
+test("첫 화면: 시작 전이라도 미리 끝낸 강이 있으면 진도 칸에 앞섬을 보인다", async ({
   page,
 }) => {
   await login(page);
   await finishLesson5Early(page);
   await page.goto(at("/", "2026-12-21T09:00"));
-  await expect(page.getByText("2027년 1월 1일에 시작합니다")).toBeVisible();
+  await expect(page.getByText("1월 1일 시작까지 11일")).toBeVisible();
   await expect(page.getByRole("list", { name: "기대 일정" })).toContainText(
     "일정보다 1강 앞섬",
   );

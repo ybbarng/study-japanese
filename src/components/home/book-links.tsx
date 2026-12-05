@@ -17,7 +17,8 @@ export function BookLinks({ title }: { title: string }) {
   return (
     <section aria-label={title}>
       <h2 className="pb-2 text-sm text-ink-faint">{title}</h2>
-      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {/* PC 곁칸(22rem)은 좁아서 네 칸이면 이름이 꺾인다: 폰 넓은 띠만 네 칸 */}
+      <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
         {BOOKS.map((b) => (
           <li key={b.href}>
             <Link

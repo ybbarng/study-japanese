@@ -5,16 +5,17 @@ import { SplitColumns } from "@/components/shell/page-frame";
 import { LESSONS } from "@/lib/kana/lessons";
 import { todayPlan } from "@/lib/kana/plan";
 import { actionHref } from "@/lib/today/actions";
+import { homeBuzzLine } from "@/lib/today/home-buzz";
 import { homePaceItems } from "@/lib/today/home-pace";
 import { kstDate } from "@/lib/today/kst";
 import { minutesLabel, studyStreak } from "@/lib/today/listening";
 import { pickToday } from "@/lib/today/pick";
-import { countInRange, kanaProgress } from "@/lib/today/progress";
+import { countInRange } from "@/lib/today/progress";
 import { focusBook } from "@/lib/today/schedule";
 import type { HomeData } from "@/lib/today/server-data";
 import { actionText } from "./action-text";
-import { BeforeStart } from "./before-start";
 import { BookLinks } from "./book-links";
+import { InstallHint } from "./install-hint";
 import { MainCard } from "./main-card";
 import { ProgressPanel } from "./progress-panel";
 import { RestList } from "./rest-list";
@@ -23,18 +24,20 @@ import { useHomeKana } from "./use-home-kana";
 
 const WEEKDAY = ["일", "월", "화", "수", "목", "금", "토"];
 
-/** 첫 화면 "오늘": 날짜와 진도에 따라 가장 크게 보일 것 하나(또는 둘)와 나머지 */
+/**
+ * 첫 화면 "오늘": 진도로 고른 다음 할 것(1~2개)을 맨 위에 크게, 그 아래 짧은 진도 한 줄, 나머지는 아래로.
+ * 날짜로 화면을 나누지 않는다(1월 1일 전에도 다음 레슨·다음 강을 고른다). 시작까지 남은 날은 머리 아래 작은 글로만.
+ * PC: 왼쪽에 오늘 할 것, 오른쪽에 진도와 책·도구 입구.
+ */
 export function TodayHome({ data }: { data: HomeData }) {
   const { kana, ready } = useHomeKana(data.serverKana);
   const { nowMs } = data;
   const date = kstDate(nowMs);
   const kanaPlan = todayPlan(kana, nowMs);
+  const kanaLessonsDone = LESSONS.filter((l) => kana.lessons[l.id]).length;
   const today = pickToday({
     nowMs,
-    kana: {
-      plan: kanaPlan,
-      lessonsDone: LESSONS.filter((l) => kana.lessons[l.id]).length,
-    },
+    kana: { plan: kanaPlan, lessonsDone: kanaLessonsDone },
     ilmuta: data.ilmuta
       ? {
           pick: data.ilmuta.pick,
@@ -54,53 +57,36 @@ export function TodayHome({ data }: { data: HomeData }) {
     nowMs,
   });
 
-  const header = (
-    <header className="flex items-baseline justify-between">
-      <p lang="ja" className="font-ja-serif text-4xl font-bold tracking-widest">
-        にほんご
-      </p>
-      <p className="text-sm text-ink-soft">
-        {date.month}월 {date.day}일 {WEEKDAY[date.weekday]}요일
-      </p>
-    </header>
-  );
-
-  if (today.phase === "before")
-    return (
-      <>
-        {ready ? <KanaSync /> : null}
-        {header}
-        <BeforeStart
-          daysLeft={today.daysLeft}
-          pace={pace}
-          lesson0Sec={
-            data.ilmuta?.playable.find((l) => l.no === 0)?.lecture
-              .durationSec ?? null
-          }
-        />
-      </>
-    );
-
   const days = new Set([...data.listen.days, ...kana.days]);
   const streak = studyStreak(days, nowMs);
   const listened = minutesLabel(data.listen.todaySec);
   const lessonOf = (no: number) =>
     data.ilmuta?.playable.find((l) => l.no === no);
+  const subline = [
+    today.daysLeft > 0 ? `1월 1일 시작까지 ${today.daysLeft}일` : null,
+    listened ? `오늘 ${listened} 들음` : null,
+    streak > 1 ? `${streak}일째 이어서` : null,
+  ].filter(Boolean);
 
   return (
     <>
       {ready ? <KanaSync /> : null}
-      {header}
-      {listened || streak > 1 ? (
-        <p className="-mt-3 text-sm text-ink-soft">
-          {[
-            listened ? `오늘 ${listened} 들음` : null,
-            streak > 1 ? `${streak}일째 이어서` : null,
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-      ) : null}
+      <header>
+        <div className="flex items-baseline justify-between">
+          <p
+            lang="ja"
+            className="font-ja-serif text-3xl font-bold tracking-widest lg:text-4xl"
+          >
+            にほんご
+          </p>
+          <p className="text-sm text-ink-soft">
+            {date.month}월 {date.day}일 {WEEKDAY[date.weekday]}요일
+          </p>
+        </div>
+        {subline.length > 0 ? (
+          <p className="mt-1 text-sm text-ink-soft">{subline.join(" · ")}</p>
+        ) : null}
+      </header>
 
       <SplitColumns
         main={
@@ -140,9 +126,13 @@ export function TodayHome({ data }: { data: HomeData }) {
               }))}
             />
 
-            {/* 진도·이번 달 목표는 오늘 할 것 바로 아래(PC 왼쪽 큰 칸이 비지 않게, 폰 순서는 그대로) */}
+            <InstallHint />
+          </>
+        }
+        side={
+          <>
             <ProgressPanel
-              kana={kanaProgress(kana.cards)}
+              kanaLessons={{ done: kanaLessonsDone, total: LESSONS.length }}
               ilmuta={
                 data.ilmuta
                   ? countInRange(new Set(data.ilmuta.lectureDone), 1, 60)
@@ -153,14 +143,11 @@ export function TodayHome({ data }: { data: HomeData }) {
                   ? data.ilmunta.done.length
                   : null
               }
+              buzz={homeBuzzLine(data.ilmuta?.lectureDoneAt ?? null, nowMs)}
               quota={today.quota}
               month={date.month}
               pace={pace}
             />
-          </>
-        }
-        side={
-          <>
             <BookLinks title="책" />
             <Tools />
           </>

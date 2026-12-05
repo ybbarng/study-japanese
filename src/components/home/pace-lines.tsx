@@ -7,7 +7,7 @@ import { standingTone, TONE_CLASS } from "@/lib/today/pace-text";
 export function PaceLines({ items }: { items: HomePaceItem[] }) {
   if (items.length === 0) return null;
   return (
-    <ul aria-label="기대 일정" className="mt-2 grid gap-2 lg:grid-cols-2">
+    <ul aria-label="기대 일정" className="mt-2 grid gap-2">
       {items.map((it) => {
         const tone = standingTone(it.standing);
         return (

@@ -43,6 +43,10 @@ describe("focusBook", () => {
     expect(focusBook(kst("2027-03-31T23:00"))).toBe("ilmuta");
     expect(focusBook(kst("2027-04-01T07:00"))).toBe("ilmunta");
   });
+
+  it("시작 전 12월에 미리 할 때도 일무따", () => {
+    expect(focusBook(kst("2026-12-05T09:00"))).toBe("ilmuta");
+  });
 });
 
 describe("monthQuota", () => {

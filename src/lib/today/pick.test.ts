@@ -60,9 +60,9 @@ const NOTHING_HEARD: TodayInput["ilmuta"] = {
 };
 const ILMUNTA_FRESH: TodayInput["ilmunta"] = { resume: 1, done: new Set() };
 
-describe("pickToday — 시작 전", () => {
-  it("12월 31일 밤에는 D-1 시작 전 화면이다", () => {
-    const now = kst("2026-12-31T22:00");
+describe("pickToday — 시작 전(12월에 미리)", () => {
+  it("아무것도 안 했으면 날짜와 상관없이 0강 듣기와 가나 첫 레슨을 크게 두고, 남은 날을 함께 준다", () => {
+    const now = kst("2026-12-05T09:00"); // 토요일
     expect(
       pickToday({
         nowMs: now,
@@ -70,18 +70,31 @@ describe("pickToday — 시작 전", () => {
         ilmuta: NOTHING_HEARD,
         ilmunta: ILMUNTA_FRESH,
       }),
-    ).toEqual({ phase: "before", daysLeft: 1 });
+    ).toEqual({
+      daysLeft: 27,
+      weekend: true,
+      main: [
+        { kind: "ilmuta-listen", no: 0 },
+        { kind: "kana-lesson", lessonId: "d01", first: true },
+      ],
+      rest: [],
+      quota: null,
+    });
   });
 
-  it("미리 들어 본 기록이 있어도 1월 1일 전에는 시작 전 화면이다", () => {
-    const now = kst("2026-12-20T09:00");
+  it("미리 들은 강·끝낸 가나 레슨이 있으면 그다음 강과 다음 레슨을 고른다", () => {
+    const now = kst("2026-12-21T09:00"); // 월요일
     const today = pickToday({
       nowMs: now,
-      kana: kanaInput({ ...emptyKanaData(), lessons: { d01: now } }, now),
+      kana: kanaInput({ ...emptyKanaData(), lessons: { d01: now - DAY } }, now),
       ilmuta: ilmuta(2, { kind: "listen", no: 3 }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today).toEqual({ phase: "before", daysLeft: 12 });
+    expect(today.daysLeft).toBe(11);
+    expect(today.main).toEqual([
+      { kind: "ilmuta-listen", no: 3 },
+      { kind: "kana-lesson", lessonId: LESSONS[1].id, first: false },
+    ]);
   });
 });
 
@@ -95,14 +108,13 @@ describe("pickToday — 1월 1일 아침", () => {
   });
 
   it("가장 큰 단추는 일무따 0강 듣기와 가나 첫 레슨 둘이다", () => {
-    expect(today.phase === "study" && today.main).toEqual([
+    expect(today.main).toEqual([
       { kind: "ilmuta-listen", no: 0 },
       { kind: "kana-lesson", lessonId: "d01", first: true },
     ]);
   });
 
   it("0강 듣기는 0강 화면으로, 가나 첫 레슨은 d01 레슨으로 간다", () => {
-    if (today.phase !== "study") throw new Error("시작 뒤여야 한다");
     expect(today.main.map(actionHref)).toEqual([
       "/ilmuta/0",
       "/kana/lesson/d01",
@@ -110,7 +122,7 @@ describe("pickToday — 1월 1일 아침", () => {
   });
 
   it("이번 달 목표는 일무따 0~18강, 하루 1강이다", () => {
-    expect(today.phase === "study" && today.quota).toMatchObject({
+    expect(today.quota).toMatchObject({
       goal: { book: "ilmuta", from: 0, to: 18 },
       done: 0,
       perDay: 1,
@@ -118,7 +130,7 @@ describe("pickToday — 1월 1일 아침", () => {
   });
 
   it("1월 1일은 금요일이라 주말이 아니다", () => {
-    expect(today.phase === "study" && today.weekend).toBe(false);
+    expect(today.weekend).toBe(false);
   });
 });
 
@@ -132,7 +144,7 @@ describe("pickToday — 1월 중순", () => {
       ilmunta: ILMUNTA_FRESH,
     });
     expect(today).toMatchObject({
-      phase: "study",
+      daysLeft: 0,
       weekend: false,
       main: [{ kind: "ilmuta-listen", no: 10 }],
       rest: [],
@@ -148,9 +160,7 @@ describe("pickToday — 1월 중순", () => {
       ilmuta: ilmuta(9, { kind: "listen", no: 10 }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today.phase === "study" && today.rest).toEqual([
-      { kind: "kana-review", due: 3 },
-    ]);
+    expect(today.rest).toEqual([{ kind: "kana-review", due: 3 }]);
   });
 
   it("주말에는 밀린 문장 쓰기가 가장 크고, 다음 강 듣기는 곁에 둔다", () => {
@@ -179,7 +189,7 @@ describe("pickToday — 1월 중순", () => {
       ilmuta: ilmuta(3, { kind: "listen", no: 4 }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today.phase === "study" && today.main).toEqual([
+    expect(today.main).toEqual([
       { kind: "ilmuta-listen", no: 4 },
       { kind: "kana-bridge", bridgeId: "read-h" },
     ]);
@@ -195,7 +205,7 @@ describe("pickToday — 월말·분기 경계", () => {
       ilmuta: ilmuta(15, { kind: "listen", no: 16 }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today.phase === "study" && today.quota).toMatchObject({
+    expect(today.quota).toMatchObject({
       remaining: 3,
       daysLeft: 1,
       perDay: 3,
@@ -210,7 +220,7 @@ describe("pickToday — 월말·분기 경계", () => {
       ilmuta: ilmuta(18, { kind: "listen", no: 19 }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today.phase === "study" && today.quota).toMatchObject({
+    expect(today.quota).toMatchObject({
       goal: { from: 19, to: 38 },
       done: 0,
       daysLeft: 28,
@@ -225,9 +235,7 @@ describe("pickToday — 월말·분기 경계", () => {
       ilmuta: ilmuta(60, { kind: "done" }),
       ilmunta: ILMUNTA_FRESH,
     });
-    expect(today.phase === "study" && today.main).toEqual([
-      { kind: "ilmunta", no: 1 },
-    ]);
+    expect(today.main).toEqual([{ kind: "ilmunta", no: 1 }]);
   });
 });
 
@@ -241,7 +249,6 @@ describe("pickToday — 2분기(4월)", () => {
       ilmunta: { resume: 5, done: new Set([1, 2, 3, 4]) },
     });
     expect(today).toMatchObject({
-      phase: "study",
       main: [{ kind: "ilmunta", no: 5 }],
       rest: [{ kind: "ilmuta-listen", no: 58 }, { kind: "ilmunta-drill" }],
       quota: {
@@ -261,7 +268,7 @@ describe("pickToday — 2분기(4월)", () => {
       ilmuta: ilmuta(60, { kind: "done" }),
       ilmunta: { resume: null, done: new Set() },
     });
-    expect(today.phase === "study" && today.quota).toBeNull();
+    expect(today.quota).toBeNull();
   });
 });
 

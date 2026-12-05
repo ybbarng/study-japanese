@@ -78,8 +78,9 @@ export function monthGoal(year: number, month: number): MonthGoal | null {
   return null;
 }
 
-/** 지금 주로 할 책: 1분기는 일무따, 4월부터는 일문따 */
+/** 지금 주로 할 책: 1분기(시작 전 미리 하는 12월 포함)는 일무따, 4월부터는 일문따 */
 export function focusBook(nowMs: number): Book {
+  if (nowMs < START_MS) return "ilmuta";
   const { year, month } = kstDate(nowMs);
   return year === START.year && month <= 3 ? "ilmuta" : "ilmunta";
 }

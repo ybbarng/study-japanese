@@ -1,37 +1,26 @@
+import Link from "next/link";
+import { BUZZ_TONE_CLASS, type BuzzTone } from "@/lib/buzz/goal-text";
+import { cn } from "@/lib/cn";
 import type { HomePaceItem } from "@/lib/today/home-pace";
 import type { MonthQuota } from "@/lib/today/schedule";
 import { PaceLines } from "./pace-lines";
 
 interface Props {
-  /** 기대 일정 줄(가나·일무따) */
+  /** 기대 일정 줄(가나·일무따). 끝낸 것이 없는 시작 전에는 비어 있다 */
   pace: HomePaceItem[];
-  kana: { learned: number; total: number };
+  /** 가나 25일 과정 레슨 */
+  kanaLessons: { done: number; total: number };
   ilmuta: number | null;
   /** 2분기부터 보인다 */
   ilmunta: number | null;
+  /** 버즈챌린지 가까운 마감 한마디(없으면 입구만) */
+  buzz: { text: string; tone: BuzzTone } | null;
   quota: MonthQuota | null;
   month: number;
 }
 
-function Stat({
-  label,
-  value,
-  of,
-}: {
-  label: string;
-  value: number;
-  of: string;
-}) {
-  return (
-    <div className="rounded-2xl bg-bg-raised p-3 lg:p-5">
-      <span className="block text-xs text-ink-soft lg:text-sm">{label}</span>
-      <span className="mt-1 block text-xl font-bold lg:text-3xl">
-        {value}
-        <span className="text-sm font-normal text-ink-faint"> / {of}</span>
-      </span>
-    </div>
-  );
-}
+const CHIP =
+  "flex items-baseline gap-1.5 rounded-full bg-bg-raised px-3 py-1.5 text-sm active:bg-bg-sunken lg:hover:bg-bg-sunken";
 
 function goalText(q: MonthQuota, month: number): string {
   const book = q.goal.book === "ilmuta" ? "일무따" : "일문따";
@@ -39,14 +28,15 @@ function goalText(q: MonthQuota, month: number): string {
   const range = `${q.goal.from}~${q.goal.to}${unit}`;
   if (q.remaining === 0)
     return `${month}월 목표 ${book} ${range}을 다 마쳤어요`;
-  return `${month}월 목표 ${book} ${range} · 남은 ${q.daysLeft}일, 하루 ${q.perDay}${unit}씩이면 됩니다`;
+  return `${month}월 목표 ${book} ${range} · 남은 ${q.daysLeft}일, 하루 ${q.perDay}${unit}씩이면 돼요`;
 }
 
-/** 지금 어디까지: 가나 글자, 일무따 강, 일문따 과, 이번 달 목표 */
+/** 지금 어디까지: 책마다 짧은 숫자 한 줄과 버즈 판정, 그 아래 기대 일정과 이번 달 목표 */
 export function ProgressPanel({
-  kana,
+  kanaLessons,
   ilmuta,
   ilmunta,
+  buzz,
   quota,
   month,
   pace,
@@ -54,41 +44,64 @@ export function ProgressPanel({
   return (
     <section aria-label="지금 어디까지">
       <h2 className="pb-2 text-sm text-ink-faint">지금 어디까지</h2>
-      {/* PC: 숫자 칸과 이번 달 목표를 한 줄에 나란히 */}
-      <div className="lg:grid lg:grid-cols-2 lg:gap-3">
-        <div className="grid grid-cols-3 gap-2 lg:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]">
-          <Stat label="가나 글자" value={kana.learned} of={`${kana.total}`} />
-          {ilmuta !== null ? (
-            <Stat label="일무따" value={ilmuta} of="60강" />
-          ) : null}
-          {ilmunta !== null ? (
-            <Stat label="일문따" value={ilmunta} of="56과" />
-          ) : null}
-        </div>
-        {quota ? (
-          <div className="mt-2 rounded-2xl bg-bg-raised p-4 lg:mt-0 lg:p-5">
-            <p className="text-sm lg:text-base">{goalText(quota, month)}</p>
-            <div
-              className="mt-2 h-2 overflow-hidden rounded-full bg-bg-sunken"
-              role="progressbar"
-              aria-label="이번 달 목표"
-              aria-valuemin={0}
-              aria-valuemax={quota.total}
-              aria-valuenow={quota.done}
-            >
-              <div
-                className="h-full rounded-full bg-accent"
-                style={{
-                  width: `${Math.round((quota.done / quota.total) * 100)}%`,
-                }}
-              />
-            </div>
-            <p className="mt-1 text-xs text-ink-faint">
-              {quota.done} / {quota.total}
-            </p>
-          </div>
+      <ul className="flex flex-wrap gap-2">
+        <li>
+          <Link href="/kana" className={CHIP}>
+            <span className="text-ink-soft">가나 레슨</span>
+            <span className="font-bold">
+              {kanaLessons.done}/{kanaLessons.total}
+            </span>
+          </Link>
+        </li>
+        {ilmuta !== null ? (
+          <li>
+            <Link href="/ilmuta" className={CHIP}>
+              <span className="text-ink-soft">일무따</span>
+              <span className="font-bold">{ilmuta}/60강</span>
+            </Link>
+          </li>
         ) : null}
-      </div>
+        {ilmunta !== null ? (
+          <li>
+            <Link href="/ilmunta" className={CHIP}>
+              <span className="text-ink-soft">일문따</span>
+              <span className="font-bold">{ilmunta}/56과</span>
+            </Link>
+          </li>
+        ) : null}
+        <li>
+          <Link href="/buzz" className={CHIP}>
+            <span className="text-ink-soft">버즈</span>
+            {buzz ? (
+              <span className={cn("font-medium", BUZZ_TONE_CLASS[buzz.tone])}>
+                {buzz.text}
+              </span>
+            ) : (
+              <span className="font-medium">분기 목표 보기</span>
+            )}
+          </Link>
+        </li>
+      </ul>
+      {quota ? (
+        <div className="mt-2 rounded-2xl bg-bg-raised px-4 py-3">
+          <p className="text-sm">{goalText(quota, month)}</p>
+          <div
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-bg-sunken"
+            role="progressbar"
+            aria-label="이번 달 목표"
+            aria-valuemin={0}
+            aria-valuemax={quota.total}
+            aria-valuenow={quota.done}
+          >
+            <div
+              className="h-full rounded-full bg-accent"
+              style={{
+                width: `${Math.round((quota.done / quota.total) * 100)}%`,
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
       <PaceLines items={pace} />
     </section>
   );

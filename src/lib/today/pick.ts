@@ -44,16 +44,19 @@ export interface TodayInput {
   } | null;
 }
 
-export type Today =
-  | { phase: "before"; daysLeft: number }
-  | {
-      phase: "study";
-      weekend: boolean;
-      /** 가장 크게 보일 것. 1월 1일 아침처럼 둘일 때도 있다 */
-      main: TodayAction[];
-      rest: TodayAction[];
-      quota: MonthQuota | null;
-    };
+/**
+ * 날짜가 아니라 진도로 다음 할 것을 고른다. 1월 1일 전이어도 같은 방식으로 고른다
+ * (사용자가 가나 25일 과정과 일무따 강의를 12월에 미리 시작하기로 함, docs/standing-rules.md).
+ */
+export interface Today {
+  /** 2027년 1월 1일까지 남은 날. 시작 뒤면 0 */
+  daysLeft: number;
+  weekend: boolean;
+  /** 가장 크게 보일 것. 1월 1일 아침처럼 둘일 때도 있다 */
+  main: TodayAction[];
+  rest: TodayAction[];
+  quota: MonthQuota | null;
+}
 
 function ilmutaAction(pick: ContinuePick): TodayAction | null {
   if (pick.kind === "listen") return { kind: "ilmuta-listen", no: pick.no };
@@ -85,8 +88,6 @@ function sameAction(a: TodayAction, b: TodayAction): boolean {
 export function pickToday(input: TodayInput): Today {
   const { nowMs, kana, ilmuta, ilmunta } = input;
   const daysLeft = daysUntilStart(nowMs);
-  if (daysLeft > 0) return { phase: "before", daysLeft };
-
   const date = kstDate(nowMs);
   const weekend = isWeekend(date);
   const ilmutaNext = ilmuta ? ilmutaAction(ilmuta.pick) : null;
@@ -125,7 +126,7 @@ export function pickToday(input: TodayInput): Today {
   const goal = monthGoal(date.year, date.month);
   const doneNos = goal?.book === "ilmuta" ? ilmuta?.lectureDone : ilmunta?.done;
   return {
-    phase: "study",
+    daysLeft,
     weekend,
     main,
     rest,
