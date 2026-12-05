@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { PLANS } from "@/lib/today/schedule";
 import {
   buzzQuarter,
   pickMonth,
@@ -33,7 +34,7 @@ describe("quarterById", () => {
 });
 
 describe("plannedDates", () => {
-  it("1분기는 0강을 빼고 1~60강, 2분기는 1~56과", () => {
+  it("1분기는 0강을 빼고 1~60강, 2분기는 1~56과(끝 과는 6월 30일)", () => {
     const q1 = plannedDates(Q1.plan);
     expect([q1.size, q1.has(0), md(q1.get(60) ?? 0)]).toEqual([
       60,
@@ -134,21 +135,23 @@ describe("buzzQuarter 달마다 끝낸 수", () => {
     ]);
   });
 
-  it("2분기는 4월 1~24과·5월 25~41과·6월 42~56과로 같은 함수가 센다", () => {
+  it("2분기는 일문따 계획(PLANS.ilmunta)의 달 범위로 같은 함수가 센다", () => {
+    const [apr, may, jun] = PLANS.ilmunta.months;
     const q = buzzQuarter(
       Q2,
       done([
-        [1, "2027-04-01T20:00"],
-        [25, "2027-04-30T20:00"],
+        [apr.from, "2027-04-01T20:00"],
+        [may.from, "2027-04-30T20:00"],
       ]),
       kst("2027-05-01T09:00"),
     );
-    expect(q.months.map((m) => [m.from, m.to, m.done])).toEqual([
-      [1, 24, 1],
-      [25, 41, 1],
-      [42, 56, 0],
+    expect(q.months.map((m) => [m.month, m.from, m.to, m.done])).toEqual([
+      [4, apr.from, apr.to, 1],
+      [5, may.from, may.to, 1],
+      [6, jun.from, jun.to, 0],
     ]);
-    expect(q.months[0].headline).toBe("일정보다 23과 늦음");
+    // 4월 범위를 다 지난 5월 1일: 4월에서 끝낸 1과를 뺀 나머지가 늦음
+    expect(q.months[0].headline).toBe(`일정보다 ${apr.to - apr.from}과 늦음`);
   });
 });
 
