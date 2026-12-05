@@ -9,12 +9,18 @@ export function LectureCard({
   title,
   stats,
   unitTotal,
+  finishedLabel = "끝까지 들은 강의",
 }: {
   book: "ilmuta" | "ilmunta";
   title: string;
   stats: LectureStats;
-  /** 책의 강·과 수(끝까지 들은 강 수 옆에 적는다) */
-  unitTotal: string;
+  /**
+   * 끝까지 들은 수 옆에 적을 전체(일무따 `60강`). 일문따는 과마다 강의 트랙이 여럿이라
+   * 트랙 수를 과 수와 견주지 않게 비운다
+   */
+  unitTotal?: string;
+  /** 끝까지 들은 수의 이름(일문따는 `끝까지 들은 강의 트랙`) */
+  finishedLabel?: string;
 }) {
   return (
     <StatCard
@@ -39,16 +45,20 @@ export function LectureCard({
           </dd>
         </div>
         <div className="rounded-xl bg-bg-sunken/60 p-2">
-          <dt className="text-xs text-ink-faint">끝까지 들은 강의</dt>
+          <dt className="text-xs text-ink-faint">{finishedLabel}</dt>
           <dd
             className="mt-1 font-bold tabular-nums"
             data-stat={`${book}-finished`}
           >
             {stats.finished}
-            <span className="text-xs font-normal text-ink-faint">
-              {" "}
-              / {unitTotal}
-            </span>
+            {unitTotal ? (
+              <span className="text-xs font-normal text-ink-faint">
+                {" "}
+                / {unitTotal}
+              </span>
+            ) : (
+              <span className="text-xs font-normal text-ink-faint">개</span>
+            )}
           </dd>
         </div>
       </dl>

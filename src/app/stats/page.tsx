@@ -72,7 +72,7 @@ export default async function StatsPage() {
         <BigNumber
           label="끝까지 들은 강의"
           value={`${s.lectures.ilmuta.fullPlays + s.lectures.ilmunta.fullPlays}번`}
-          sub={`일무따 ${s.lectures.ilmuta.finished}강 · 일문따 ${s.lectures.ilmunta.finished}개`}
+          sub={`일무따 ${s.lectures.ilmuta.finished}강 · 일문따 강의 ${s.lectures.ilmunta.finished}개`}
           name="full-plays"
         />
       </section>
@@ -168,7 +168,7 @@ export default async function StatsPage() {
           book="ilmunta"
           title="일문따 강의"
           stats={s.lectures.ilmunta}
-          unitTotal="56과"
+          finishedLabel="끝까지 들은 강의 트랙"
         />
 
         <KanaCard kana={s.kana} />

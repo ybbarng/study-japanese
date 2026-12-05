@@ -22,6 +22,12 @@ export function AnswerTrend({ weeks }: { weeks: AnswerWeek[] }) {
     w.medianSec === null ? [] : [[cx(i), ySec(w.medianSec)] as const],
   );
   const lastWith = [...weeks].reverse().find((w) => w.percent !== null);
+  const lastIndex = weeks.findLastIndex((w) => w.medianSec !== null);
+  const lastMedian = lastIndex >= 0 ? weeks[lastIndex].medianSec : null;
+  const lastSec =
+    lastMedian === null
+      ? null
+      : { x: cx(lastIndex), y: ySec(lastMedian), sec: lastMedian };
   return (
     <figure className="space-y-1">
       <svg
@@ -92,6 +98,18 @@ export function AnswerTrend({ weeks }: { weeks: AnswerWeek[] }) {
         {pts.map(([x, yy]) => (
           <circle key={x} cx={x} cy={yy} r={2.5} className="fill-warn" />
         ))}
+        {/* 마지막 점에 초를 적는다(점만으로는 몇 초인지 읽지 못한다) */}
+        {lastSec ? (
+          <text
+            x={lastSec.x - 5}
+            y={lastSec.y + 3}
+            textAnchor="end"
+            fontSize={8}
+            className="fill-warn"
+          >
+            {lastSec.sec}초
+          </text>
+        ) : null}
       </svg>
       <figcaption className="text-xs text-ink-faint">
         <span className="text-good">막대</span> 맞힌 %,{" "}
