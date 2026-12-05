@@ -14,7 +14,7 @@ export async function isAdminRequest(): Promise<boolean> {
 export async function rejectUnlessAdmin(): Promise<Response | null> {
   if (await isAdminRequest()) return null;
   return Response.json(
-    { error: "로그인한 사람만 할 수 있습니다" },
+    { error: "로그인한 사람만 할 수 있어요" },
     { status: 401 },
   );
 }

@@ -74,15 +74,15 @@ export function SongForm({ song, initialFile }: Props) {
       return setError("주소 이름은 영문 소문자·숫자·하이픈으로 쓰세요.");
     if (!AUDIO_FILE_PATTERN.test(fileName))
       return setError(
-        "오디오 파일 이름은 영문·숫자·.-_ 로 쓰고 .mp3나 .m4a로 끝나야 합니다.",
+        "오디오 파일 이름은 영문·숫자·.-_ 로 쓰고 .mp3나 .m4a로 끝나야 해요.",
       );
     if (lineCount === 0) return setError("가사를 붙여 넣으세요.");
     if (lineCount > MAX_LINES)
-      return setError(`가사는 ${MAX_LINES}줄까지 넣을 수 있습니다.`);
+      return setError(`가사는 ${MAX_LINES}줄까지 넣을 수 있어요.`);
     const withKo = applyKo(linesFromText(lyrics, song?.lines ?? []), ko);
     if (!withKo.ok)
       return setError(
-        `해석이 ${withKo.koLines}줄, 가사가 ${withKo.lyricLines}줄입니다. 줄 수를 맞추세요.`,
+        `해석이 ${withKo.koLines}줄, 가사가 ${withKo.lyricLines}줄이에요. 줄 수를 맞추세요.`,
       );
     setError(null);
     setBusy(true);
@@ -108,7 +108,7 @@ export function SongForm({ song, initialFile }: Props) {
     setBusy(true);
     const res = await fetch(`/api/songs/${song.slug}`, { method: "DELETE" });
     setBusy(false);
-    if (!res.ok) return setError(`지우지 못했습니다(${res.status}).`);
+    if (!res.ok) return setError(`지우지 못했어요(${res.status}).`);
     router.push("/songs");
     router.refresh();
   };
@@ -132,7 +132,7 @@ export function SongForm({ song, initialFile }: Props) {
             onBlur={() => setLyricsCursor(undefined)}
             rows={18}
             lang="ja"
-            placeholder="가사를 줄마다 붙여 넣으세요. 빈 줄은 버립니다."
+            placeholder="가사를 줄마다 붙여 넣으세요. 빈 줄은 버려요."
             className={`${field} font-ja-serif text-lg leading-relaxed lg:min-h-[60dvh]`}
           />
         </div>
@@ -148,18 +148,18 @@ export function SongForm({ song, initialFile }: Props) {
             onSelect={trackCursor(setKoCursor)}
             onBlur={() => setKoCursor(undefined)}
             rows={18}
-            placeholder={`가사 줄마다 해석을 한 줄씩 붙여 넣으세요. 해석이 없는 줄은 ${NO_KO} 로 적습니다.`}
+            placeholder={`가사 줄마다 해석을 한 줄씩 붙여 넣으세요. 해석이 없는 줄은 ${NO_KO} 로 적어요.`}
             // 가사 칸과 같은 글자 크기·줄 간격이라 PC에서 나란히 놓으면 줄이 맞는다
             className={`${field} text-lg leading-relaxed lg:min-h-[60dvh]`}
           />
           {koMismatch ? (
             <p className="text-sm text-warn">
-              해석이 {koCount}줄, 가사가 {lineCount}줄입니다. 줄 수를 맞춰야
-              저장할 수 있습니다.
+              해석이 {koCount}줄, 가사가 {lineCount}줄이에요. 줄 수를 맞춰야
+              저장할 수 있어요.
             </p>
           ) : (
             <p className="text-xs text-ink-faint">
-              가사 학습 화면에서는 해석을 가려 두고, 줄마다 눌러 봅니다.
+              가사 학습 화면에서는 해석을 가려 두고, 줄마다 눌러 봐요.
             </p>
           )}
         </div>
@@ -192,8 +192,8 @@ export function SongForm({ song, initialFile }: Props) {
           id="song-slug"
           hint={
             creating
-              ? "영문 소문자·숫자·하이픈. 주소가 /songs/이름 이 됩니다."
-              : "주소 이름은 바꿀 수 없습니다."
+              ? "영문 소문자·숫자·하이픈. 주소가 /songs/이름 이 돼요."
+              : "주소 이름은 바꿀 수 없어요."
           }
         >
           <input
@@ -230,8 +230,8 @@ export function SongForm({ song, initialFile }: Props) {
           <span>
             가사 공개
             <span className="block text-xs text-ink-faint">
-              끄면 가사 화면도 로그인한 사람만 봅니다. 노래 재생은 언제나
-              로그인한 사람만.
+              끄면 가사 화면도 로그인한 사람만 봐요. 노래 재생은 언제나 로그인한
+              사람만.
             </span>
           </span>
         </label>
@@ -266,8 +266,8 @@ export function SongForm({ song, initialFile }: Props) {
         </p>
         <p className="text-xs leading-relaxed text-ink-faint">
           읽는 법·낱말 뜻·문법 메모는 저장한 뒤 세션에 "이 노래 분석해 줘"라고
-          하면 세션이 분석해 서버에 올립니다. 가사를 고치면 바뀐 줄은 다시
-          분석해야 합니다.
+          하면 세션이 분석해 서버에 올려요. 가사를 고치면 바뀐 줄은 다시
+          분석해야 해요.
         </p>
       </div>
     </form>

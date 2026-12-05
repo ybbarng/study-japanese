@@ -24,7 +24,7 @@ export function AnalysisNotice({
   if (broken && isAdmin)
     return (
       <p role="note" className={`${box} border-warn/40 text-warn`}>
-        분석 파일(content/songs/{slug}.json)의 모양이 맞지 않아 쓰지 않았습니다.
+        분석 파일(content/songs/{slug}.json)의 모양이 맞지 않아 쓰지 않았어요.
         세션에서 <code>pnpm songs:check {slug}</code>로 확인하세요.
       </p>
     );
@@ -32,12 +32,11 @@ export function AnalysisNotice({
     return (
       <div role="note" className={`${box} text-ink-soft`}>
         <p>
-          아직 분석 전입니다. 분석을 마치면 읽는 법·낱말 뜻·문법 메모가
-          나옵니다.
+          아직 분석 전이에요. 분석을 마치면 읽는 법·낱말 뜻·문법 메모가 나와요.
         </p>
         {isAdmin ? (
           <p className="mt-1 text-ink-faint">
-            세션에 "이 노래 분석해 줘"라고 하면 됩니다(노래 주소 이름 {slug}).
+            세션에 "이 노래 분석해 줘"라고 하면 돼요(노래 주소 이름 {slug}).
           </p>
         ) : null}
       </div>
@@ -45,8 +44,8 @@ export function AnalysisNotice({
   if (staleCount > 0 && isAdmin)
     return (
       <p role="note" className={`${box} border-warn/40 text-warn`}>
-        가사가 바뀌어 {staleCount}줄은 다시 분석해야 합니다. 세션에 "이 노래
-        다시 분석해 줘"라고 하면 됩니다.
+        가사가 바뀌어 {staleCount}줄은 다시 분석해야 해요. 세션에 "이 노래 다시
+        분석해 줘"라고 하면 돼요.
       </p>
     );
   return null;

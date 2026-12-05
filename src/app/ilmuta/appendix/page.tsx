@@ -22,8 +22,8 @@ export default async function AppendixIndexPage() {
       </Link>
       <h1 className="mt-3 text-2xl font-bold lg:text-3xl">특별 부록</h1>
       <p className="mt-1 text-sm text-ink-soft lg:text-base">
-        책 뒤 부록을 소리로 듣습니다. 줄마다 일본어·읽는 법·뜻이 소리를 따라
-        나오고, 숫자·날짜·시간은 표로도 봅니다.
+        책 뒤 부록을 소리로 들어요. 줄마다 일본어·읽는 법·뜻이 소리를 따라
+        나오고, 숫자·날짜·시간은 표로도 봐요.
       </p>
 
       <div className="mt-6 flex flex-col gap-8 lg:grid lg:grid-cols-3 lg:items-start lg:gap-8">

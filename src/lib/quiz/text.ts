@@ -169,35 +169,35 @@ export function readingSlips(reading: string): ReadingSlip[] {
     )
       add(
         [...chars.slice(0, i), ...chars.slice(i + 1)],
-        `길게 읽는 소리(${c})가 빠졌습니다`,
+        `길게 읽는 소리(${c})가 빠졌어요`,
       );
     // 장음 넣기: 오·우 단 뒤에 う(다음 글자가 이미 う면 넣지 않는다)
     if (/[ょゅこそとほもろごぞどぼ]/.test(c) && chars[i + 1] !== "う")
       add(
         [...chars.slice(0, i + 1), "う", ...chars.slice(i + 1)],
-        "길게 읽지 않는 말인데 う를 넣었습니다",
+        "길게 읽지 않는 말인데 う를 넣었어요",
       );
     // 탁음 붙이기·떼기
     if (DAKUTEN[c])
       add(
         [...chars.slice(0, i), DAKUTEN[c], ...chars.slice(i + 1)],
-        "탁음(゛)이 붙지 않는 글자입니다",
+        "탁음(゛)이 붙지 않는 글자예요",
       );
     if (UNDAKUTEN[c])
       add(
         [...chars.slice(0, i), UNDAKUTEN[c], ...chars.slice(i + 1)],
-        "탁음(゛)을 붙여 읽어야 합니다",
+        "탁음(゛)을 붙여 읽어야 해요",
       );
     // 작은 っ 빼기·넣기
     if (c === "っ")
       add(
         [...chars.slice(0, i), ...chars.slice(i + 1)],
-        "작은 っ(잠깐 멈추는 소리)가 빠졌습니다",
+        "작은 っ(잠깐 멈추는 소리)가 빠졌어요",
       );
     if (i > 0 && GEMINATE_NEXT.test(c) && prev !== "っ" && prev !== "ん")
       add(
         [...chars.slice(0, i), "っ", ...chars.slice(i)],
-        "작은 っ가 없는 말입니다",
+        "작은 っ가 없는 말이에요",
       );
   });
   return out;

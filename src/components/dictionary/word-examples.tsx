@@ -20,7 +20,7 @@ export function WordExamples({ examples }: { examples: DictExample[] }) {
   if (examples.length === 0)
     return (
       <p className="text-sm text-ink-faint">
-        아직 이 낱말이 든 예문 분석이 없습니다.
+        아직 이 낱말이 든 예문 분석이 없어요.
       </p>
     );
   return (

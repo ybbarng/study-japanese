@@ -4,9 +4,9 @@ import Link from "next/link";
 export function NoTextbook() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
-      <p className="text-2xl font-bold">교재 데이터가 없습니다</p>
+      <p className="text-2xl font-bold">교재 데이터가 없어요</p>
       <p className="mt-3 text-ink-soft">
-        서버의 교재 폴더에 <code>textbook/ilmuta.json</code>을 두면 열립니다.
+        서버의 교재 폴더에 <code>textbook/ilmuta.json</code>을 두면 열려요.
       </p>
       <Link href="/" className="mt-8 text-accent">
         처음으로

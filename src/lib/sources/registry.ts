@@ -24,7 +24,7 @@ export interface Source {
 }
 
 const GILBUT_NOTICE =
-  "음성·글 자료의 저작권은 (주)도서출판 길벗에 있습니다. 출판사가 무료로 공개한 학습 자료를 학습용으로 모아 보여 주며, 권리자가 원하면 내립니다.";
+  "음성·글 자료의 저작권은 (주)도서출판 길벗에 있어요. 출판사가 무료로 공개한 학습 자료를 학습용으로 모아 보여 주며, 권리자가 원하면 내려요.";
 
 export const SOURCES: readonly Source[] = [
   {
@@ -52,7 +52,7 @@ export const SOURCES: readonly Source[] = [
     rightsHolder: "Ulrich Apel",
     url: "https://kanjivg.tagaini.net",
     notice:
-      "획순 데이터의 저작권은 Ulrich Apel(KanjiVG)에 있습니다. CC BY-SA 3.0으로 공개된 자료이며, 이 사이트에서 뽑아 쓴 획 데이터도 같은 라이선스를 따릅니다.",
+      "획순 데이터의 저작권은 Ulrich Apel(KanjiVG)에 있어요. CC BY-SA 3.0으로 공개된 자료이며, 이 사이트에서 뽑아 쓴 획 데이터도 같은 라이선스를 따라요.",
     mediaDirs: [],
     books: [],
     license: {

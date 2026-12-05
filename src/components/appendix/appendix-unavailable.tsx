@@ -15,7 +15,7 @@ export function AppendixUnavailable({ closed }: { closed: boolean }) {
       {closed ? null : (
         <p className="mt-3 text-ink-soft">
           서버의 교재 폴더에 <code>textbook/ilmuta-appendix.json</code>을 두면
-          열립니다.
+          열려요.
         </p>
       )}
       {source ? (

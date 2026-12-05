@@ -114,7 +114,7 @@ export function WritingReference({
           </div>
           {hidden ? (
             <p className="mt-4 text-sm text-ink-faint">
-              가려 두었습니다. 문형만 보고 먼저 떠올려 써 본 뒤, 막히면 가리기를
+              가려 두었어요. 문형만 보고 먼저 떠올려 써 본 뒤, 막히면 가리기를
               끄세요.
             </p>
           ) : (

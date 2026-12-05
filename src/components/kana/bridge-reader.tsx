@@ -167,12 +167,12 @@ export function BridgeReader({
           {sentences.length > 0 ? (
             <>
               <p className="text-2xl font-bold">
-                배운 글자로 진짜 문장을 읽어 봅니다
+                배운 글자로 진짜 문장을 읽어 봐요
               </p>
               <p className="text-ink-soft">
                 일무따 {lessonsLabel(sentences)}에 나오는 문장 가운데 지금까지
                 배운 글자만으로 읽을 수 있는 {sentences.length}개를 골랐어요.
-                한자에는 읽는 법을 위에 달았습니다.
+                한자에는 읽는 법을 위에 달았어요.
               </p>
               <ul className="space-y-1 text-sm text-ink-soft">
                 <li>· 글자를 누르면 그 글자 소리</li>
@@ -182,7 +182,7 @@ export function BridgeReader({
             </>
           ) : (
             <p className="text-ink-soft">
-              지금은 고를 문장이 없습니다. 교재 데이터가 서버에 있는지 확인해
+              지금은 고를 문장이 없어요. 교재 데이터가 서버에 있는지 확인해
               주세요.
             </p>
           )}
@@ -213,7 +213,7 @@ export function BridgeReader({
           </p>
           {sentences.length > 0 ? (
             <p className="text-ink-soft">
-              이 문장들이 일무따 {lessonsLabel(sentences)}에 나옵니다. 강의에서
+              이 문장들이 일무따 {lessonsLabel(sentences)}에 나와요. 강의에서
               다시 만나면 눈으로도 알아볼 수 있어요.
             </p>
           ) : null}

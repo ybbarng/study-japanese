@@ -57,7 +57,7 @@ export function DictionaryBrowser({ entries, initialQuery }: Props) {
       {query.trim() ? (
         <section aria-label="찾은 낱말">
           <p className="text-sm text-ink-faint">
-            {found.length > 0 ? `${found.length}개` : "찾은 낱말이 없습니다."}
+            {found.length > 0 ? `${found.length}개` : "찾은 낱말이 없어요."}
           </p>
           <WordGrid entries={found} />
         </section>

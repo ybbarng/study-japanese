@@ -37,7 +37,7 @@ function NowHeading({ shown }: { shown: LessonNow }) {
 
 function idleText(shown: LessonNow): string | undefined {
   return shown.exampleLabel
-    ? `지금 나오는 것: ${shown.exampleLabel}. 이 예문은 자막이 아직 없습니다.`
+    ? `지금 나오는 것: ${shown.exampleLabel}. 이 예문은 자막이 아직 없어요.`
     : undefined;
 }
 
@@ -128,8 +128,8 @@ function LecturePanel({ data }: { data: LessonData }) {
   if (!transcript)
     return (
       <p className="rounded-2xl border border-dashed border-line p-4 text-sm text-ink-faint">
-        이 강의 자막은 아직 없습니다. 자막이 생기면 여기에 강의 전체 말이
-        흐르고, 줄을 눌러 그 말부터 다시 들을 수 있습니다.
+        이 강의 자막은 아직 없어요. 자막이 생기면 여기에 강의 전체 말이 흐르고,
+        줄을 눌러 그 말부터 다시 들을 수 있어요.
       </p>
     );
   return (

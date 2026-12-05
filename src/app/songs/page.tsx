@@ -20,7 +20,7 @@ export default async function SongsPage() {
             노래로 배우기
           </h1>
           <p className="mt-1 text-sm text-ink-soft lg:text-base">
-            외워 부르는 노래의 줄마다 읽는 법과 낱말을 풀어 봅니다. 줄을 익히면
+            외워 부르는 노래의 줄마다 읽는 법과 낱말을 풀어 봐요. 줄을 익히면
             표시하세요.
           </p>
         </div>
@@ -42,7 +42,7 @@ export default async function SongsPage() {
             서버에 있는 음원 · 아직 넣지 않음
           </h2>
           <p className="mt-1 text-sm text-ink-soft">
-            누르면 그 파일로 노래 넣기가 열립니다. 제목·가수와 가사를 붙여
+            누르면 그 파일로 노래 넣기가 열려요. 제목·가수와 가사를 붙여
             넣으세요.
           </p>
           <ul className="mt-3 grid gap-2 lg:grid-cols-2">

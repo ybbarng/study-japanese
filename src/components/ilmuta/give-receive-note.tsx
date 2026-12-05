@@ -34,15 +34,15 @@ export function GiveReceiveNote() {
         정리
       </h3>
       <p className="mt-1 text-sm text-ink-soft">
-        둘 다 우리말로는 &quot;주다&quot;입니다. 누가 누구에게 주는지,
+        둘 다 우리말로는 &quot;주다&quot;예요. 누가 누구에게 주는지,
         <strong className="text-ink"> 받는 쪽이 나에게 얼마나 가까운지</strong>
-        로 고릅니다.
+        로 골라요.
       </p>
 
       <div className="mt-4 grid gap-3 lg:grid-cols-3">
         <Rule
           title="나·내 쪽으로 오면 くれる"
-          body="받는 사람이 나, 또는 내 가족·내 편이면 くれる. '(남이) 나에게 주다'라는 느낌입니다."
+          body="받는 사람이 나, 또는 내 가족·내 편이면 くれる. '(남이) 나에게 주다'라는 느낌이에요."
           sample="田中さんが わたしに くれた"
         />
         <Rule
@@ -57,8 +57,8 @@ export function GiveReceiveNote() {
         />
       </div>
       <p className="mt-3 text-xs text-ink-faint">
-        주는 사람에는 は·が, 받는 사람에는 に를 붙입니다. 내가 남에게 줄 때는
-        くれる를 쓰지 않습니다(×わたしが 田中さんに くれた).
+        주는 사람에는 は·が, 받는 사람에는 に를 붙여요. 내가 남에게 줄 때는
+        くれる를 쓰지 않아요(×わたしが 田中さんに くれた).
       </p>
 
       <h4 className="mt-6 text-sm font-medium text-ink-faint">지은 예문</h4>

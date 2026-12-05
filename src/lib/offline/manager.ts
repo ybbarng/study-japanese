@@ -212,7 +212,7 @@ async function run(given: OfflinePack, signal: AbortSignal) {
       phase: "error",
       progress: prev ?? { done: 0, total, bytes: 0 },
       message:
-        err instanceof DownloadError ? err.message : "받다가 문제가 생겼습니다",
+        err instanceof DownloadError ? err.message : "받다가 문제가 생겼어요",
     });
   }
 }

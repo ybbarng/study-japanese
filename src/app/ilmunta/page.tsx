@@ -21,7 +21,7 @@ export default async function IlmuntaPage() {
         <p className="text-sm text-accent">2027년 4~6월 · 56과</p>
         <h1 className="mt-1 text-2xl font-bold">{BOOK_FULL_NAME}</h1>
         <p className="mt-1 text-sm text-ink-soft">
-          걸으며 강의를 듣고, 앉아서 책을 펴고, 활용은 드릴로 손에 익힌다.
+          걸으며 강의를 듣고, 앉아서 책을 펴고, 활용은 드릴로 손에 익혀요.
         </p>
       </div>
 
@@ -50,7 +50,7 @@ export default async function IlmuntaPage() {
           </Link>
         ) : (
           <p className="rounded-2xl bg-bg-raised p-5">
-            56과 강의를 모두 들었습니다.
+            56과 강의를 모두 들었어요.
           </p>
         )}
 
@@ -64,7 +64,7 @@ export default async function IlmuntaPage() {
           <span className="mt-1 block font-medium">활용 드릴</span>
           <span className="text-sm text-ink-soft">
             1~25과 동사 활용과 명사·형용사, 뒤쪽 문형까지. 약한 활용을 더 자주
-            묻는다.
+            물어요.
           </span>
         </Link>
       </div>

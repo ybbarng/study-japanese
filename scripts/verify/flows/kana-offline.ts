@@ -249,8 +249,7 @@ export async function kanaOfflineFlow(opts: {
       flow,
       view,
       name: "받지 않은 채 끊기면 가나 안내가 뜸",
-      ok:
-        res?.status() === 503 && heading === "가나 화면은 받아 두지 않았습니다",
+      ok: res?.status() === 503 && heading === "가나 화면은 받아 두지 않았어요",
       detail: `상태 ${res?.status()}, 제목: ${heading}`,
       shot: await ev.shot(p2, `${tag}-8-unsaved`),
     });

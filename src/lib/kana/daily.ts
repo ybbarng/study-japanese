@@ -116,7 +116,7 @@ export function todayFlow(data: KanaData, now: number): FlowStep[] {
         id: "bridge",
         href: `/kana/read/${plan.bridge.id}`,
         title: `바로 읽기 · ${plan.bridge.title}`,
-        sub: "배운 글자만으로 교재 문장을 읽어 봅니다",
+        sub: "배운 글자만으로 교재 문장을 읽어 봐요",
         minutes: 5,
         done: false,
       });
@@ -151,7 +151,7 @@ export function todayFlow(data: KanaData, now: number): FlowStep[] {
       id: "bridge",
       href: `/kana/read/${plan.bridge.id}`,
       title: `바로 읽기 · ${plan.bridge.title}`,
-      sub: "배운 글자만으로 교재 문장을 읽어 봅니다",
+      sub: "배운 글자만으로 교재 문장을 읽어 봐요",
       minutes: 5,
       done: false,
     });

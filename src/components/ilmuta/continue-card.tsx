@@ -13,7 +13,7 @@ export function ContinueCard({ pick, rows }: Props) {
   if (pick.kind === "done")
     return (
       <div className="rounded-3xl bg-bg-raised p-6">
-        <p className="text-lg font-bold">60강을 모두 마쳤습니다</p>
+        <p className="text-lg font-bold">60강을 모두 마쳤어요</p>
         <p className="mt-1 text-ink-soft">
           좋아하는 강을 골라 다시 들어 보세요.
         </p>

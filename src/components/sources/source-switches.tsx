@@ -74,7 +74,7 @@ export function SourceSwitches({
       })}
       {state === "error" ? (
         <p className="text-sm text-accent">
-          저장하지 못했습니다. 다시 눌러 주세요.
+          저장하지 못했어요. 다시 눌러 주세요.
         </p>
       ) : null}
     </div>

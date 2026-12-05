@@ -255,12 +255,12 @@ function NowLine({
             </>
           )}
           <p className="mt-2 hidden text-xs text-ink-faint lg:block">
-            누르면 이 줄을 다시 듣습니다
+            누르면 이 줄을 다시 들어요
           </p>
         </button>
       ) : (
         <p className="text-sm text-ink-faint">
-          오디오를 틀면 지금 나오는 말이 여기에 크게 뜹니다.
+          오디오를 틀면 지금 나오는 말이 여기에 크게 떠요.
         </p>
       )}
     </section>
@@ -289,7 +289,7 @@ function BackCard({
     >
       <span className="font-medium text-accent">← {back.label}</span>
       <span className="block text-xs text-ink-soft">
-        {formatTime(back.fromSec)}부터 강의를 이어 듣습니다
+        {formatTime(back.fromSec)}부터 강의를 이어 들어요
       </span>
     </button>
   );

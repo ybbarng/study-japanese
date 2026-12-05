@@ -76,7 +76,7 @@ export function LectureStage({ data }: { data: LessonData }) {
         size="stage"
         heading={
           <p className="mb-3 text-sm text-ink-faint">
-            지금 강의 · 일본어가 나오면 읽는 법·뜻·낱말이 여기에 크게 뜹니다
+            지금 강의 · 일본어가 나오면 읽는 법·뜻·낱말이 여기에 크게 떠요
           </p>
         }
         className="min-h-[22rem]"

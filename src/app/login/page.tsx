@@ -36,11 +36,11 @@ export default async function LoginPage({
         />
         {lockedMinutes > 0 ? (
           <p className="text-sm text-accent">
-            틀린 시도가 많아 잠시 잠겼습니다. 약 {lockedMinutes}분 뒤에 다시 해
-            주세요. 이미 로그인된 기기는 그대로 쓸 수 있습니다.
+            틀린 시도가 많아 잠시 잠겼어요. 약 {lockedMinutes}분 뒤에 다시 해
+            주세요. 이미 로그인된 기기는 그대로 쓸 수 있어요.
           </p>
         ) : error ? (
-          <p className="text-sm text-accent">암호가 맞지 않습니다.</p>
+          <p className="text-sm text-accent">암호가 맞지 않아요.</p>
         ) : null}
         <button
           type="submit"

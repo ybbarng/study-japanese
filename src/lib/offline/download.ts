@@ -39,11 +39,11 @@ export class DownloadError extends Error {
 }
 
 export const ERROR_TEXT: Record<DownloadErrorKind, string> = {
-  aborted: "받기를 멈췄습니다",
-  auth: "로그인이 풀렸습니다. 다시 로그인한 뒤 이어 받으세요",
-  http: "서버에서 파일을 받지 못했습니다",
-  network: "통신이 끊겼습니다. 연결되면 이어 받으세요",
-  quota: "폰 저장 공간이 모자랍니다",
+  aborted: "받기를 멈췄어요",
+  auth: "로그인이 풀렸어요. 다시 로그인한 뒤 이어 받으세요",
+  http: "서버에서 파일을 받지 못했어요",
+  network: "통신이 끊겼어요. 연결되면 이어 받으세요",
+  quota: "폰 저장 공간이 모자라요",
 };
 
 /** 캐시에 든 응답의 크기. 넣을 때 Content-Length를 적어 두므로 보통 본문을 읽지 않는다 */

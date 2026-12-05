@@ -49,7 +49,7 @@ test.describe("로그인", () => {
     await page.goto("/login");
     await page.getByPlaceholder("암호").fill(`${E2E_PASSWORD}-wrong`);
     await page.getByRole("button", { name: "들어가기" }).click();
-    await expect(page.getByText("암호가 맞지 않습니다.")).toBeVisible();
+    await expect(page.getByText("암호가 맞지 않아요.")).toBeVisible();
     await expect(page).toHaveURL(/\/login\?error=1/);
   });
 

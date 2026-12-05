@@ -70,7 +70,7 @@ export function TapSync({ song: initial }: { song: Song }) {
     if (!result.ok) return setStatus(result.error);
     setSong(result.song);
     setState((s) => ({ ...startTaps(result.song.lines), cursor: s.cursor }));
-    setStatus("저장했습니다.");
+    setStatus("저장했어요.");
   };
 
   const cursorLine = lines[state.cursor];
@@ -94,7 +94,7 @@ export function TapSync({ song: initial }: { song: Song }) {
           <kbd className="rounded border border-line px-1.5 font-mono">
             Backspace
           </kbd>
-          는 한 줄 되돌리기. 줄을 누르면 그 줄부터 다시 맞춥니다.
+          는 한 줄 되돌리기. 줄을 누르면 그 줄부터 다시 맞춰요.
         </p>
       </header>
 
@@ -118,7 +118,7 @@ export function TapSync({ song: initial }: { song: Song }) {
                   "w-16 shrink-0 font-mono text-sm",
                   issues.has(i) ? "text-warn" : "text-ink-soft",
                 )}
-                title={issues.has(i) ? "앞 줄보다 빨리 시작합니다" : undefined}
+                title={issues.has(i) ? "앞 줄보다 빨리 시작해요" : undefined}
               >
                 {formatLineTime(line.start)}
               </span>
@@ -181,7 +181,7 @@ export function TapSync({ song: initial }: { song: Song }) {
             lang="ja"
             className="min-h-[4.5rem] font-ja-serif text-2xl leading-relaxed text-accent lg:text-3xl"
           >
-            {cursorLine ? cursorLine.ja : "마지막 줄까지 맞췄습니다."}
+            {cursorLine ? cursorLine.ja : "마지막 줄까지 맞췄어요."}
           </p>
           <button
             type="button"

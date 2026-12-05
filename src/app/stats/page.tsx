@@ -40,7 +40,7 @@ export default async function StatsPage() {
       <h1 className="mt-2 text-xl font-bold lg:mt-0 lg:text-2xl">통계</h1>
       <p className="mt-1 text-sm text-ink-soft">
         듣기·화면에서 공부한 시간과 문제 기록을 모았어요. 화면을 켜 둔 시간은
-        보이는 동안만 세고, 강의를 틀어 둔 채 본 시간은 듣기로 한 번만 셉니다.
+        보이는 동안만 세고, 강의를 틀어 둔 채 본 시간은 듣기로 한 번만 세어요.
       </p>
 
       <section

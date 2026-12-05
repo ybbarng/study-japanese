@@ -22,10 +22,10 @@ import { useRecorder } from "./use-recorder";
 
 const MIC_HELP: Record<MicError, string> = {
   denied:
-    "마이크 권한이 꺼져 있습니다. 주소창 왼쪽 자물쇠(또는 앱 정보) → 권한 → 마이크를 허용한 뒤 다시 눌러 주세요.",
-  unsupported: "이 브라우저는 녹음을 지원하지 않습니다.",
-  "no-device": "마이크를 찾지 못했습니다.",
-  other: "녹음을 시작하지 못했습니다. 다시 눌러 주세요.",
+    "마이크 권한이 꺼져 있어요. 주소창 왼쪽 자물쇠(또는 앱 정보) → 권한 → 마이크를 허용한 뒤 다시 눌러 주세요.",
+  unsupported: "이 브라우저는 녹음을 지원하지 않아요.",
+  "no-device": "마이크를 찾지 못했어요.",
+  other: "녹음을 시작하지 못했어요. 다시 눌러 주세요.",
 };
 
 /** 따라 말하기: 내 목소리를 녹음해 원음과 번갈아 듣는다. 녹음은 폰 안에만 둔다 */
@@ -171,9 +171,7 @@ export function StepShadowing({ data, listens }: StepProps) {
 
       {mine.length > 0 ? (
         <section>
-          <h2 className="text-sm text-ink-faint">
-            내 녹음(이 폰에만 있습니다)
-          </h2>
+          <h2 className="text-sm text-ink-faint">내 녹음(이 폰에만 있어요)</h2>
           <ul className="mt-2 space-y-2">
             {mine.map((t) => (
               <TakeRow

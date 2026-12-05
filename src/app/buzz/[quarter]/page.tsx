@@ -152,8 +152,8 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
           <p className="px-1 text-xs text-ink-faint">
             끝낸 것 = 강의를 끝까지 들음(사이트 들은 기록). 달 목표는 그 달
             마지막 날까지 첫 {def.unit}부터 누적 범위를 다 끝내는 것이고, 언제
-            어떤 차례로 끝내도 마감 전이면 듭니다. 기대 날짜는 속도를 보려고 그
-            달 범위를 그달에 고르게 나눈 날입니다.
+            어떤 차례로 끝내도 마감 전이면 들어요. 기대 날짜는 속도를 보려고 그
+            달 범위를 그달에 고르게 나눈 날이에요.
           </p>
         </div>
       </div>

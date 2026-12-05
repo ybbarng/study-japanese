@@ -122,7 +122,7 @@ test("가나 화면을 받아 두지 않고 끊기면 강과 같은 꼴의 안�
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: "가나 화면은 받아 두지 않았습니다",
+      name: "가나 화면은 받아 두지 않았어요",
     }),
   ).toBeVisible();
   await expect(

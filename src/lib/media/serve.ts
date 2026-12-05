@@ -62,7 +62,7 @@ export async function serveMedia(
     return new Response("없음", { status: 404 });
   if (!canSeeSource(sourceOfMedia(segments[0]), deps.isAdmin, deps.settings)) {
     return new Response(
-      "지금은 공개하지 않는 자료입니다. 원래 자료는 출판사에서 받을 수 있습니다.",
+      "지금은 공개하지 않는 자료예요. 원래 자료는 출판사에서 받을 수 있어요.",
       { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } },
     );
   }
@@ -97,7 +97,7 @@ export async function serveMedia(
   );
   if (!verdict.ok) {
     return new Response(
-      "오늘 받을 수 있는 교재 오디오 양을 넘었습니다. 받아 둔 강은 그대로 들을 수 있고, 내일(한국 시각 자정) 풀립니다.",
+      "오늘 받을 수 있는 교재 오디오 양을 넘었어요. 받아 둔 강은 그대로 들을 수 있고, 내일(한국 시각 자정) 풀려요.",
       {
         status: 429,
         headers: {

@@ -14,10 +14,7 @@ type Params = { params: Promise<{ slug: string }> };
 
 const notFound = () => NextResponse.json({ error: "없음" }, { status: 404 });
 const forbidden = () =>
-  NextResponse.json(
-    { error: "로그인한 사람만 할 수 있습니다" },
-    { status: 401 },
-  );
+  NextResponse.json({ error: "로그인한 사람만 할 수 있어요" }, { status: 401 });
 
 export async function GET(_: Request, { params }: Params) {
   const { slug } = await params;

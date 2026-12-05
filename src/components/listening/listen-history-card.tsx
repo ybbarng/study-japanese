@@ -69,8 +69,8 @@ export function ListenHistoryCard({
           <h3 className="text-sm text-ink-faint">재생 기록</h3>
           {empty ? (
             <p className="mt-1 text-sm text-ink-soft">
-              아직 기록이 없습니다. {what}를 끝까지 들으면 여기에 횟수와 들은
-              날이 쌓입니다.
+              아직 기록이 없어요. {what}를 끝까지 들으면 여기에 횟수와 들은 날이
+              쌓여요.
             </p>
           ) : (
             <>

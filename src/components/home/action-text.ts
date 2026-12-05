@@ -33,7 +33,7 @@ export function actionText(a: TodayAction, data: HomeData): ActionText {
         eyebrow: "일무따 · 문장 3개 쓰기",
         title: lessonLabel(a.no),
         ja: t?.title || undefined,
-        sub: "앉아서 이 강 문형으로 내 문장을 써 봅니다",
+        sub: "앉아서 이 강 문형으로 내 문장을 써 봐요",
       };
     }
     case "kana-lesson": {
@@ -55,7 +55,7 @@ export function actionText(a: TodayAction, data: HomeData): ActionText {
         eyebrow: "가나 · 바로 읽기",
         title: bridge?.title ?? "첫 읽기",
         ja: bridge?.glyphs,
-        sub: "배운 글자만으로 교재 문장을 읽어 봅니다",
+        sub: "배운 글자만으로 교재 문장을 읽어 봐요",
       };
     }
     case "kana-review":

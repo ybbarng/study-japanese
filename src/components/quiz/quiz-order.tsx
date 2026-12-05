@@ -91,7 +91,7 @@ export function OrderView({
             {q.tail}
           </span>
         ) : (
-          <span className="text-sm text-ink-faint">여기에 놓입니다</span>
+          <span className="text-sm text-ink-faint">여기에 놓여요</span>
         )}
       </div>
       <ul className="mt-3 flex flex-wrap gap-2" aria-label="조각">

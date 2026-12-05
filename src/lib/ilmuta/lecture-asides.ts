@@ -24,7 +24,7 @@ export const LECTURE_ASIDES: readonly LectureAside[] = [
     // 강사가 "보고 다시 돌아오라"고 한 뒤 값 대답 연습이 시작되는 자리(약 416초)로 돌아올 수 있게
     href: "/ilmuta/appendix/a03-4?from=45&t=416",
     label: "부록 숫자 읽기 보기",
-    note: "강사가 부록의 숫자 읽기를 보고 오라고 합니다",
+    note: "강사가 부록의 숫자 읽기를 보고 오라고 해요",
   },
   {
     lesson: 51,
@@ -33,7 +33,7 @@ export const LECTURE_ASIDES: readonly LectureAside[] = [
     at: 340,
     href: "/ilmuta/51#give-receive",
     label: "あげる·くれる 정리 보기",
-    note: "강사가 あげる·くれる 차이를 정리해 둔 곳을 보라고 합니다",
+    note: "강사가 あげる·くれる 차이를 정리해 둔 곳을 보라고 해요",
   },
   {
     lesson: 52,
@@ -42,7 +42,7 @@ export const LECTURE_ASIDES: readonly LectureAside[] = [
     at: 238,
     href: "/ilmuta/52#give-receive",
     label: "あげる·くれる 정리 보기",
-    note: "3인칭끼리 주고받을 때는 누가 나에게 더 가까운지로 정한다는 설명입니다",
+    note: "3인칭끼리 주고받을 때는 누가 나에게 더 가까운지로 정한다는 설명이에요",
   },
 ];
 

@@ -35,10 +35,10 @@ export function PageShell({
 export function NoIlmunta() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6">
-      <p className="text-2xl font-bold">교재 데이터가 없습니다</p>
+      <p className="text-2xl font-bold">교재 데이터가 없어요</p>
       <p className="mt-3 text-ink-soft">
-        서버의 교재 폴더에 <code>textbook/ilmunta.json</code>을 두면 열립니다.
-        활용 드릴은 교재 없이도 됩니다.
+        서버의 교재 폴더에 <code>textbook/ilmunta.json</code>을 두면 열려요.
+        활용 드릴은 교재 없이도 돼요.
       </p>
       <Link href="/ilmunta/drill" className="mt-8 text-accent">
         활용 드릴 하기

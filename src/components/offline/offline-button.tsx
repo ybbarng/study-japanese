@@ -36,7 +36,7 @@ export function OfflineButton({
       {view.kind === "none" ? (
         <Row
           title="이 강 받아 두기"
-          note={`통신이 끊겨도 쓰게 이 강 오디오 ${pack.audioUrls.length}개와 화면·자막·그림을 폰에 받아 둡니다`}
+          note={`통신이 끊겨도 쓰게 이 강 오디오 ${pack.audioUrls.length}개와 화면·자막·그림을 폰에 받아 둬요`}
           action={
             <Action onClick={() => queueDownload(pack)} primary>
               받기
@@ -50,7 +50,7 @@ export function OfflineButton({
       {view.kind === "partial" ? (
         <Row
           title={`일부만 받음 · ${view.seen.present}/${view.seen.total}`}
-          note={`${formatBytes(view.seen.bytes)} 받아 둠. 남은 파일을 이어 받습니다`}
+          note={`${formatBytes(view.seen.bytes)} 받아 둠. 남은 파일을 이어 받아요`}
           action={
             <>
               <Action onClick={() => void removePack(pack.id)}>지우기</Action>
@@ -104,7 +104,7 @@ function JobRow({ pack, job }: { pack: OfflinePack; job: Job }) {
             ? "받을 차례를 기다리는 중"
             : `받는 중 · ${done}/${total} · ${formatBytes(bytes)}`
         }
-        note="다른 화면으로 옮겨도 계속 받습니다(앱을 닫으면 멈추고, 다시 누르면 이어 받습니다)"
+        note="다른 화면으로 옮겨도 계속 받아요(앱을 닫으면 멈추고, 다시 누르면 이어 받아요)"
         action={<Action onClick={() => cancelDownload(pack.id)}>취소</Action>}
       />
       <div

@@ -23,7 +23,7 @@ function seeOther(location: string): NextResponse {
 export async function POST(request: Request) {
   const config = readAuthConfig();
   if (!config)
-    return new NextResponse("서버에 로그인 설정이 없습니다", { status: 503 });
+    return new NextResponse("서버에 로그인 설정이 없어요", { status: 503 });
 
   const form = await request.formData();
   const password = String(form.get("password") ?? "");

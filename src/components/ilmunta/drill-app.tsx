@@ -359,7 +359,7 @@ function DrillSession({
               </ul>
               <p className="mt-2 text-xs text-ink-faint">
                 틀린 활용은 10분 뒤, 맞힌 활용은 하루·이틀·나흘… 뒤에 다시
-                나옵니다.
+                나와요.
               </p>
             </section>
           ) : null}
