@@ -5,8 +5,10 @@ import { E2E_PASSWORD } from "./e2e/helpers/auth";
 // `pnpm test:e2e`가 빌드한 뒤 부른다. 매 커밋 CI가 아니라 .github/workflows/e2e.yml에서 따로 돈다.
 
 // 폰·PC 프로젝트마다 서버를 따로 띄운다. 들은 기록·받아 둔 강 같은 서버 상태가 서로 섞이지 않게
-const PHONE_PORT = 3471;
-const DESKTOP_PORT = 3472;
+// 여러 작업 트리가 동시에 돌 때 포트가 부딪히지 않게 E2E_PORT_BASE로 옮길 수 있다(폰 = 기본, PC = 기본+1)
+const PORT_BASE = Number(process.env.E2E_PORT_BASE ?? 3471);
+const PHONE_PORT = PORT_BASE;
+const DESKTOP_PORT = PORT_BASE + 1;
 const urlOf = (port: number) => `http://localhost:${port}`;
 
 function server(port: number) {
