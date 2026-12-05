@@ -230,7 +230,15 @@ export function pickTypeWords(
   const take = (w: Word | undefined) => {
     if (w && !picked.includes(w) && picked.length < size) picked.push(w);
   };
-  for (const rule of rulesOfLesson(lesson))
+  // 후보 낱말이 적은 규칙부터 고른다. わ행 날 を 낱말은 ほんをよむ 하나뿐인데, ん 규칙이 먼저
+  // 그 낱말을 가져가면 を 규칙 몫이 비어 새 규칙 연습이 한 낱말로 줄었다(섞는 차례에 따라 들쭉날쭉)
+  const rules = rulesOfLesson(lesson)
+    .map((rule) => ({
+      rule,
+      n: pool.filter((w) => usesRule(w.kana, rule)).length,
+    }))
+    .sort((a, b) => a.n - b.n);
+  for (const { rule } of rules)
     take(pool.find((w) => !picked.includes(w) && usesRule(w.kana, rule)));
   const today = new Set(lesson.sounds.map((s) => cardId(lesson.script, s)));
   const hasToday = (w: Word) =>

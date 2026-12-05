@@ -130,6 +130,21 @@ describe("입력 단계 낱말 고르기", () => {
     expect(words.some((k) => k.includes("ん"))).toBe(true);
   });
 
+  it("わ행 날은 어느 씨앗에서도 を 낱말(ほんをよむ)과 그와 다른 ん 낱말을 함께 고른다", () => {
+    const short: number[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const words = pickTypeWords(lesson("d10"), seededRng(seed)).map(
+        (w) => w.kana,
+      );
+      const otherN = words.filter(
+        (k) => k !== "ほんをよむ" && k.includes("ん"),
+      );
+      if (!words.includes("ほんをよむ") || otherN.length === 0)
+        short.push(seed);
+    }
+    expect(short).toEqual([]);
+  });
+
   it("모든 새 글자 날, 여러 씨앗에서 그날 새 규칙마다 그 규칙을 쓰는 낱말이 하나 이상 있다", () => {
     const missing: string[] = [];
     for (const l of newDays) {
