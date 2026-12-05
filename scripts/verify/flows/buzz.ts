@@ -8,6 +8,7 @@ import path from "node:path";
 import type { Locator, Page } from "@playwright/test";
 import { loadIlmunta } from "@/lib/ilmunta/load";
 import { lectureItem } from "@/lib/ilmunta/progress";
+import { PLANS } from "@/lib/today/schedule";
 import type { Evidence } from "../evidence";
 import { DATA_ROOT } from "../instance";
 import { login } from "./lecture";
@@ -174,16 +175,16 @@ export async function buzzFlow(opts: {
   ev.check({
     flow,
     view,
-    name: "1월 목록: 끝낸 때·기대·지연·들은 횟수·제목",
+    // 2강은 schedule 흐름도 같은 날짜로 넣으므로 들은 횟수는 여기서 보지 않고 2월 20강으로 본다
+    name: "1월 목록: 끝낸 때·기대·빠름·지연·제목",
     ok:
       rows === 18 &&
       row2.includes("12/20 (일) 10:10") &&
       row2.includes("빠름 14일") &&
-      row2.includes("1회") &&
       row3.includes("1/5 (화)") &&
       row3.includes("지연 10일") &&
       titled === 18,
-    detail: `줄 ${rows}개, 제목 붙은 줄 ${titled}개, 2강 ${row2.includes("12/20 (일) 10:10") ? "끝낸 때 맞음" : "끝낸 때 틀림"}, 3강 ${row3.includes("지연 10일") ? "지연 10일" : "지연 표시 틀림"}`,
+    detail: `줄 ${rows}개, 제목 붙은 줄 ${titled}개, 2강 ${row2.includes("12/20 (일) 10:10") ? "끝낸 때 맞음" : "끝낸 때 틀림"}·${row2.includes("빠름 14일") ? "빠름 14일" : "빠름 표시 틀림"}, 3강 ${row3.includes("지연 10일") ? "지연 10일" : "지연 표시 틀림"}`,
     shot: await ev.shot(page, `${tag}-q1-table`),
   });
   const summary = page.getByRole("region", { name: "분기 전체 요약" });
@@ -218,6 +219,11 @@ export async function buzzFlow(opts: {
     "19강 지연": (await stateOf(page, 19)) === "late",
     "38강 아직": (await stateOf(page, 38)) === "upcoming",
     "끝낸 1/20": (await textOf(page.locator("[data-month-done]"))) === "1/20",
+    "20강 줄 2/2 (화) 10:10·1회": await textOf(
+      page
+        .getByRole("region", { name: "2월 강 목록" })
+        .locator('[data-row="20"]'),
+    ).then((t) => t.includes("2/2 (화) 10:10") && t.includes("1회")),
   };
   const missFeb = Object.entries(feb)
     .filter(([, ok]) => !ok)
@@ -249,14 +255,19 @@ export async function buzzFlow(opts: {
   });
 
   // 6. 2분기 4월 10일: 1과 끝냄, 탭으로 1분기에 돌아감
+  // 2분기 범위는 일문따 계획(PLANS.ilmunta)에서 읽는다
   await page.goto(`/buzz/2027-q2?${nowQ("2027-04-10T09:00")}`);
+  const ilmunta = PLANS.ilmunta.months;
+  const aprTotal = ilmunta[0].to - ilmunta[0].from + 1;
+  const goalsWant = ilmunta.map((m) => String(m.to)).join(",");
   const q2 = {
     "1과 끝냄": (await stateOf(page, 1)) === "done",
     "3과 지연": (await stateOf(page, 3)) === "late",
-    "끝낸 1/24": (await textOf(page.locator("[data-month-done]"))) === "1/24",
-    "목표점 24·41·56":
+    [`끝낸 1/${aprTotal}`]:
+      (await textOf(page.locator("[data-month-done]"))) === `1/${aprTotal}`,
+    [`목표점 ${goalsWant}`]:
       (await page.locator("[data-goal]").allTextContents()).join(",") ===
-      "24,41,56",
+      goalsWant,
   };
   const missQ2 = Object.entries(q2)
     .filter(([, ok]) => !ok)

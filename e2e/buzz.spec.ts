@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { PLANS } from "@/lib/today/schedule";
 import { ILMUNTA_WORDS_ONLY_LESSON } from "./fixtures/textbook";
 import { login } from "./helpers/auth";
 
@@ -52,7 +53,7 @@ test("/buzz는 날짜에 맞는 분기로 보내고, 탭으로 두 분기를 오
   );
 });
 
-test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·차례는 테두리, 달 고르기는 주소에 남고 목록에 끝낸 때와 들은 횟수", async ({
+test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·아직인 강은 옅게, 달 고르기는 주소에 남고 목록에 끝낸 때와 들은 횟수", async ({
   page,
 }) => {
   await login(page);
@@ -65,9 +66,9 @@ test("1분기 2월: 끝낸 강은 녹색·지난 강은 지연·차례는 테두
     "page",
   );
   await expect(square(page, 20)).toHaveAttribute("data-state", "done");
-  // 19강(2/1 기대)은 안 끝내 지연, 차례 테두리도 19강
+  // 19강(2/1 기대)은 안 끝내 지연. 들을 차례 테두리는 분기에서 가장 이른 안 끝낸 강이라
+  // 다른 시험이 1월 강을 듣는지에 따라 달라지므로 여기서 보지 않는다(단위 시험이 본다)
   await expect(square(page, 19)).toHaveAttribute("data-state", "late");
-  await expect(square(page, 19)).toHaveAttribute("data-next", "1");
   await expect(square(page, 38)).toHaveAttribute("data-state", "upcoming");
   await expect(page.locator("[data-month-done]")).toHaveText("1/20");
   await expect(page.locator("[data-month-line]")).toContainText("늦음");
@@ -104,12 +105,19 @@ test("2분기 4월: 트랙을 다 들은 과는 녹색, 교재에 없어 못 들
     "data-state",
     "done",
   );
-  // 3과는 4/4 기대, 가짜 교재에 없어 끝낼 수 없다
+  // 3과는 4월 초 기대(4월 10일엔 지났다), 가짜 교재에 없어 끝낼 수 없다. 4월 끝 과는 아직
+  const months = PLANS.ilmunta.months;
   await expect(square(page, 3)).toHaveAttribute("data-state", "late");
-  await expect(square(page, 24)).toHaveAttribute("data-state", "upcoming");
+  await expect(square(page, months[0].to)).toHaveAttribute(
+    "data-state",
+    "upcoming",
+  );
 
+  // 달 목표점은 달마다 끝 과 번호(1과부터 세므로 누적 목표와 같다)
   const chart = page.getByRole("figure", { name: "분기 진행 그림" });
-  await expect(chart.locator("[data-goal]")).toHaveText(["24", "41", "56"]);
+  await expect(chart.locator("[data-goal]")).toHaveText(
+    months.map((m) => String(m.to)),
+  );
   await expect(chart).toContainText("오늘");
   const summary = page.getByRole("region", { name: "분기 전체 요약" });
   await expect(summary.locator("[data-month-summary]")).toHaveCount(3);
