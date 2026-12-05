@@ -6,6 +6,7 @@ export type NavId =
   | "ilmuta"
   | "ilmunta"
   | "songs"
+  | "buzz"
   | "words"
   | "ime"
   | "offline";
@@ -24,6 +25,8 @@ export const STUDY_ITEMS: NavItem[] = [
   { id: "ilmuta", href: "/ilmuta", label: "일무따", ja: "話" },
   { id: "ilmunta", href: "/ilmunta", label: "일문따", ja: "文" },
   { id: "songs", href: "/songs", label: "노래", ja: "歌" },
+  // 회사의 분기 도전 인증 화면(/buzz는 오늘이 든 분기로 보낸다)
+  { id: "buzz", href: "/buzz", label: "버즈챌린지", ja: "挑" },
 ];
 
 export const TOOL_ITEMS: NavItem[] = [

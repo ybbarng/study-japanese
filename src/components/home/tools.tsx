@@ -3,6 +3,11 @@ import Link from "next/link";
 // 폰에는 왼쪽 탐색이 없으므로, 탐색에만 있던 자리(낱말 사전)도 여기서 닿게 한다.
 const TOOLS = [
   {
+    href: "/buzz",
+    label: "버즈챌린지",
+    sub: "분기 목표 진도와 인증",
+  },
+  {
     href: "/words",
     label: "낱말 사전",
     sub: "배운 낱말을 찾고 예문 듣기",
