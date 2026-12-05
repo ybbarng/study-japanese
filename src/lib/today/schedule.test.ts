@@ -28,8 +28,8 @@ describe("monthGoal", () => {
     expect(monthGoal(2027, 2)).toEqual({ book: "ilmuta", from: 19, to: 38 });
     expect(monthGoal(2027, 3)).toEqual({ book: "ilmuta", from: 39, to: 60 });
     expect(monthGoal(2027, 4)).toEqual({ book: "ilmunta", from: 1, to: 24 });
-    expect(monthGoal(2027, 5)).toEqual({ book: "ilmunta", from: 25, to: 41 });
-    expect(monthGoal(2027, 6)).toEqual({ book: "ilmunta", from: 42, to: 56 });
+    expect(monthGoal(2027, 5)).toEqual({ book: "ilmunta", from: 25, to: 45 });
+    expect(monthGoal(2027, 6)).toEqual({ book: "ilmunta", from: 46, to: 56 });
   });
 
   it("7월부터와 시작 전 해에는 목표가 없다", () => {

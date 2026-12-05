@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SKILL_BY_KEY } from "./curriculum";
 import { buildExam, examLessons, scoreExam } from "./exam";
 import { monthOfLesson, monthRange } from "./months";
-import { wordOf } from "./question";
+import { learnedBy, wordOf } from "./question";
 import { seededRng } from "./random";
 import { VERB_BY_DICT } from "./verbs";
 import { ADJECTIVES } from "./words";
@@ -23,7 +23,7 @@ describe("buildExam", () => {
     const exam = buildExam(may, seededRng(3));
     for (const q of exam) {
       const lessons = SKILL_BY_KEY.get(q.skillKey)?.lessons ?? [];
-      expect(lessons.some((l) => l >= 25 && l <= 41)).toBe(true);
+      expect(lessons.some((l) => l >= 25 && l <= 45)).toBe(true);
     }
   });
 
@@ -72,16 +72,18 @@ describe("buildExam 낱말 범위", () => {
     },
   );
 
-  it("4월 시험(1~24과)에는 25과에 처음 나오는 遅れる가 나오지 않고, 5월 시험에는 나온다", () => {
-    const words = (range: typeof april) =>
-      new Set(
-        SEEDS.flatMap((seed) =>
-          buildExam(range, seededRng(seed)).map((q) => wordOf(q.id)),
-        ),
-      );
-    expect(VERB_BY_DICT.get("遅れる")?.lesson).toBe(25);
-    expect(words(april).has("遅れる")).toBe(false);
-    expect(words(may).has("遅れる")).toBe(true);
+  it("4월 시험(1~24과)에는 25과에 처음 나오는 遅れる가 나오지 않고, 5월 시험에서는 배운 낱말로 친다", () => {
+    const verb = VERB_BY_DICT.get("遅れる");
+    expect(verb?.lesson).toBe(25);
+    const aprilWords = new Set(
+      SEEDS.flatMap((seed) =>
+        buildExam(april, seededRng(seed)).map((q) => wordOf(q.id)),
+      ),
+    );
+    expect(aprilWords.has("遅れる")).toBe(false);
+    // 5월에 실제로 뽑히는지는 무작위라, 낼 수 있는 낱말에 드는지를 본다
+    expect(learnedBy(verb ?? {}, april.to)).toBe(false);
+    expect(learnedBy(verb ?? {}, may.to)).toBe(true);
   });
 
   it("일무따에 나온 낱말은 일문따 과와 상관없이 4월 시험에도 나온다", () => {
@@ -114,7 +116,7 @@ describe("buildExam 낱말 범위", () => {
 
 describe("examLessons", () => {
   it("5월 범위에서 활용으로 만들 수 있는 과만 다룬다", () => {
-    expect(examLessons(may)).toEqual([25, 35, 36, 37, 38, 40]);
+    expect(examLessons(may)).toEqual([25, 35, 36, 37, 38, 40, 42, 45]);
   });
 });
 

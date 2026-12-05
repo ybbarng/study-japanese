@@ -51,8 +51,9 @@ export const PLANS: Record<Book, StudyPlan> = {
     year: START.year,
     months: [
       { month: 4, from: 1, to: 24 },
-      { month: 5, from: 25, to: 41 },
-      { month: 6, from: 42, to: 56 },
+      // 책이 낸 60일 일정(과마다 며칠째)을 20일씩 셋으로 나눈 경계: 24과=20일째, 45과=40일째(2026-12-05 결정)
+      { month: 5, from: 25, to: 45 },
+      { month: 6, from: 46, to: 56 },
     ],
   },
 };
