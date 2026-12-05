@@ -87,7 +87,7 @@ export function ProgressChart({
         <div className="relative h-48 min-w-0 flex-1 lg:h-72">
           {lead ? (
             <div
-              className="absolute inset-y-0 left-0 rounded-l bg-bg-sunken/70"
+              className="absolute inset-y-0 left-0 rounded-l bg-bg-sunken/40"
               style={{ width: `${xPct(chart.startMs)}%` }}
             >
               <span className="absolute top-1 left-1 text-[0.65rem] text-ink-faint">

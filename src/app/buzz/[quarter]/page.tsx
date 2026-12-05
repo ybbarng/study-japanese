@@ -158,19 +158,27 @@ export default async function BuzzQuarterPage({ params, searchParams }: Props) {
           <div className="mt-2 px-1">
             <SquareLegend />
           </div>
+          {/* PC에서는 위 칸 아래 빈자리에 분기 요약을 두어 오른쪽 목록이 넓이를 다 쓰게 한다 */}
+          <div className="mt-6 hidden lg:block">
+            <QuarterSummary
+              quarter={quarter}
+              selected={picked.month}
+              monthHref={monthHref}
+            />
+          </div>
         </section>
 
         {/* 상세: 내려서 본다 */}
         <div className="mt-8 flex flex-col gap-4 lg:mt-0">
           <ProgressChart chart={quarter.chart} unit={def.unit} />
-          <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start">
-            <UnitTable
-              month={picked}
-              unit={def.unit}
-              records={data.records}
-              titles={data.titles}
-              hrefOf={hrefOf}
-            />
+          <UnitTable
+            month={picked}
+            unit={def.unit}
+            records={data.records}
+            titles={data.titles}
+            hrefOf={hrefOf}
+          />
+          <div className="lg:hidden">
             <QuarterSummary
               quarter={quarter}
               selected={picked.month}
