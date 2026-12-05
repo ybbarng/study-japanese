@@ -149,8 +149,19 @@ test("방문자는 자기 브라우저 안에서만 이어 듣고, 서버에는 
   await lectureRow(page).click();
   await stopAt(page, 24);
 
-  // 같은 브라우저에서 다시 열면 21초부터
-  await page.reload();
+  // 첫 화면 "이어 듣기" 카드: 누르면 그 자리 3초 앞부터
+  await page.goto("/");
+  const home = page.locator("[data-resume-home]");
+  await expect(home).toContainText("2과 강의 1/2");
+  await expect(home).toContainText("0:21부터 이어 듣기");
+  await home.click();
+  await expect.poll(() => audioIsPlaying(page)).toBe(true);
+  expect(await audioTime(page)).toBeGreaterThanOrEqual(21);
+  await expect(home).toHaveCount(0);
+  await stopAt(page, 24);
+
+  // 같은 브라우저에서 강 화면을 다시 열면 21초부터
+  await page.goto(LESSON);
   await expect(lectureRow(page)).toContainText("0:21부터 이어 듣기");
   await lectureRow(page).click();
   await expect.poll(() => audioIsPlaying(page)).toBe(true);

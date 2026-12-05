@@ -225,6 +225,37 @@ export async function resumeFlow(opts: {
       async () => (await textOf(card(v))).includes(vLabel),
       10_000,
     );
+    const vCard = await textOf(card(v));
+    await card(v).scrollIntoViewIfNeeded();
+    const vShot = await ev.shot(v, `${tag}-6-visitor`);
+    // 첫 화면 "이어 듣기" 카드
+    await v.goto("/");
+    const home = v.locator("[data-resume-home]");
+    const homeShown = await waitUntil(
+      async () => (await textOf(home)).includes(vLabel),
+      10_000,
+    );
+    await home.scrollIntoViewIfNeeded().catch(() => {});
+    ev.check({
+      flow,
+      view,
+      name: "첫 화면 '이어 듣기' 카드에 그 강의와 자리",
+      ok: homeShown && (await textOf(home)).includes("9강 강의"),
+      detail: `카드 "${(await textOf(home)).slice(0, 60)}"`,
+      shot: await ev.shot(v, `${tag}-7-home`),
+    });
+    await home.click();
+    await playing(v);
+    const homeAt = (await audio(v))?.t ?? -1;
+    ev.check({
+      flow,
+      view,
+      name: "첫 화면 카드를 누르면 그 자리 3초 앞부터",
+      ok: homeAt >= VISITOR_STOP_SEC - 4 && homeAt < VISITOR_STOP_SEC + 3,
+      detail: `시작 ${homeAt.toFixed(1)}초`,
+      shot: await ev.shot(v, `${tag}-8-home-played`),
+    });
+    await v.evaluate(() => document.querySelector("audio")?.pause());
     await new Promise((r) => setTimeout(r, 5000));
     const after = JSON.stringify(await serverEntry(v));
     ev.check({
@@ -232,8 +263,8 @@ export async function resumeFlow(opts: {
       view,
       name: "방문자는 같은 브라우저에서만 이어 듣고 서버는 그대로",
       ok: vShown && before === after,
-      detail: `카드 "${(await textOf(card(v))).slice(0, 60)}", 서버 ${before === after ? "그대로" : `바뀜 ${before} → ${after}`}`,
-      shot: await ev.shot(v, `${tag}-6-visitor`),
+      detail: `카드 "${vCard.slice(0, 60)}", 서버 ${before === after ? "그대로" : `바뀜 ${before} → ${after}`}`,
+      shot: vShot,
     });
   } finally {
     await visitor.close();
