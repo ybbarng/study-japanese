@@ -4,9 +4,11 @@ import { lectureItem } from "./tracks";
 
 // 들은 기록·쓴 문장으로 강마다 어디까지 했는지 센다.
 
-/** 항목(item)별 들은 횟수 */
+/** 항목(item)별 들은 횟수(회차로 센다, src/lib/listening/history.ts) */
 export interface ListenCount {
+  /** 회차 수(잠깐 재생 빼고) */
   plays: number;
+  /** 끝까지 들은 횟수 */
   completedPlays: number;
   /** 처음 끝까지 들은 시각(ms). 기대 일정과 견줄 때 쓴다 */
   firstCompletedAt?: number | null;
@@ -41,7 +43,10 @@ export interface LessonProgress {
   lectureDone: boolean;
   /** 강의를 처음 끝까지 들은 시각(ms). 이 강을 끝낸 날로 기대 일정과 견준다 */
   lectureDoneAt: number | null;
+  /** 강의 회차 수(잠깐 재생 빼고) */
   lecturePlays: number;
+  /** 강의를 끝까지 들은 횟수(지도에 "n번") */
+  lectureListens: number;
   /** 끝까지 들은 예문 수 */
   examplesHeard: number;
   examplesTotal: number;
@@ -84,6 +89,7 @@ export function lessonProgress(
       ? (listens[lecture]?.firstCompletedAt ?? null)
       : null,
     lecturePlays: listens[lecture]?.plays ?? 0,
+    lectureListens: listens[lecture]?.completedPlays ?? 0,
     examplesHeard: exampleHeard.filter(Boolean).length,
     examplesTotal: lesson.examples.length,
     pips: [heard(lecture), ...exampleHeard],

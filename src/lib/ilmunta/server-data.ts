@@ -1,8 +1,9 @@
 import { connection } from "next/server";
 import type { Transcript } from "@/lib/context/cues";
 import { loadContextTranscript, visibleBooks } from "@/lib/context/server";
+import type { ListenHistory } from "@/lib/listening/history";
+import { historiesOf, summarizeBook } from "@/lib/listening/server";
 import { getDb } from "@/lib/store/db";
-import { summarizeListening } from "@/lib/store/listen";
 import type { Ilmunta, IlmuntaLesson } from "@/lib/textbook/schema";
 import { loadIlmunta } from "./load";
 import {
@@ -27,7 +28,7 @@ export async function loadIlmuntaMap(): Promise<MapData | null> {
   if (!book) return null;
   const listens = lessonListens(
     book.lessons,
-    summarizeListening(getDb(), "ilmunta"),
+    summarizeBook(getDb(), "ilmunta"),
   );
   return { book, listens, resume: resumeLesson(listens) };
 }
@@ -42,6 +43,8 @@ export interface LessonData {
   transcripts: Record<string, Transcript | null>;
   /** 끝까지 들은 강의·예문 열쇠 */
   heard: string[];
+  /** 강의 열쇠 → 재생 기록(회차 목록). 방문자도 관리자 기록을 본다 */
+  histories: Record<string, ListenHistory>;
 }
 
 export type LessonLoad =
@@ -66,9 +69,11 @@ export async function loadIlmuntaLesson(no: number): Promise<LessonLoad> {
     ...lesson.examples.map((e) => e.id),
   ])
     transcripts[item] = loadContextTranscript("ilmunta", item, canSee);
-  const heard = summarizeListening(getDb(), "ilmunta")
+  const db = getDb();
+  const heard = summarizeBook(db, "ilmunta")
     .filter((i) => i.completedPlays > 0)
     .map((i) => i.item);
+  const lectureIds = lesson.lectures.map((l) => lectureItem(l.file));
   return {
     kind: "ok",
     data: {
@@ -78,6 +83,7 @@ export async function loadIlmuntaLesson(no: number): Promise<LessonLoad> {
       nextNo: at < nos.length - 1 ? nos[at + 1] : null,
       transcripts,
       heard,
+      histories: historiesOf(db, "ilmunta", lectureIds),
     },
   };
 }

@@ -38,6 +38,11 @@ describe("강 하나의 들은 정도", () => {
     expect([p.lectureDone, p.lecturePlays]).toEqual([true, 2]);
   });
 
+  it("지도에 보일 강의 횟수는 끝까지 들은 횟수다", () => {
+    const idx = indexListens([summary("L02", 4, 3)]);
+    expect(lessonProgress(fakeLesson(2), idx, 0).lectureListens).toBe(3);
+  });
+
   it("강을 끝낸 때는 강의를 처음 끝까지 들은 시각이고, 안 끝냈으면 null", () => {
     const at = Date.UTC(2027, 0, 3, 0, 0);
     const idx = indexListens([summary("L02", 3, 2, at)]);
@@ -80,6 +85,7 @@ function prog(
     lectureDone,
     lectureDoneAt: lectureDone ? WEDNESDAY : null,
     lecturePlays: lectureDone ? 1 : 0,
+    lectureListens: lectureDone ? 1 : 0,
     examplesHeard: 0,
     examplesTotal: 6,
     pips: [],
