@@ -95,6 +95,8 @@ export function SquareLegend() {
       {item("bg-good", "끝냄")}
       {item("bg-warn/25 ring-1 ring-warn/60", "지연")}
       {item("bg-bg-raised ring-2 ring-accent", "들을 차례")}
+      {/* 기대 날짜가 오늘인 칸은 '아직'보다 밝다. 풀이에 없으면 무슨 색인지 알 수 없다 */}
+      {item("bg-bg-raised", "오늘")}
       {item("bg-bg-raised/60", "아직")}
     </ul>
   );
