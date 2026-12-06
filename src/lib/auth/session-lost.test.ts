@@ -6,17 +6,34 @@ import {
 } from "./session-lost";
 
 /** 표시 쿠키를 가진(또는 안 가진) 브라우저 흉내. 지운 횟수와 알림 횟수를 센다 */
-function watchWith(hint: boolean) {
+function browserWith(hint: boolean) {
   const env = {
     hint,
     cleared: 0,
+    stored: false,
     hasHint: () => env.hint,
     clearHint: () => {
       env.cleared += 1;
       env.hint = false;
     },
+    remembered: {
+      get: () => env.stored,
+      set: (on: boolean) => {
+        env.stored = on;
+      },
+    },
   };
-  const watch = createSessionWatch(env);
+  return env;
+}
+
+/** 같은 브라우저에서 화면을 새로 연 것: 쿠키·저장소는 그대로, 화면 안 상태는 새로 */
+function openPage(env: ReturnType<typeof browserWith>) {
+  return createSessionWatch(env);
+}
+
+function watchWith(hint: boolean) {
+  const env = browserWith(hint);
+  const watch = openPage(env);
   let notified = 0;
   watch.subscribe(() => {
     notified += 1;
@@ -60,8 +77,31 @@ describe("createSessionWatch", () => {
     },
   );
 
+  it("401을 받은 화면에서 다른 화면으로 넘어가도 다시 로그인할 때까지 로그인 풀림이 이어진다", () => {
+    const { env, watch } = watchWith(true);
+    watch.report(401);
+    const next = openPage(env);
+    expect(next.isLost()).toBe(true);
+    // 새 화면에서 또 401을 받아도 풀림으로 본다(표시 쿠키가 이미 없어도)
+    expect(next.report(401)).toBe(true);
+  });
+
+  it("다시 로그인한 뒤 연 화면은 로그인 풀림이 아니고 남겨 둔 표시도 지운다", () => {
+    const { env, watch } = watchWith(true);
+    watch.report(401);
+    env.hint = true; // 로그인 화면이 표시 쿠키를 다시 준다
+    expect(openPage(env).isLost()).toBe(false);
+    expect(env.stored).toBe(false);
+  });
+
+  it("처음부터 방문자인 브라우저는 화면을 새로 열어도 로그인 풀림이 아니다", () => {
+    const env = browserWith(false);
+    openPage(env).report(401);
+    expect(openPage(env).isLost()).toBe(false);
+  });
+
   it("구독을 끊으면 더 알리지 않는다", () => {
-    const watch = createSessionWatch({ hasHint: () => true, clearHint() {} });
+    const watch = openPage(browserWith(true));
     let notified = 0;
     const off = watch.subscribe(() => {
       notified += 1;

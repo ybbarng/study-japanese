@@ -116,6 +116,26 @@ for (const [n, [how, breakSession]] of Object.entries(BREAKS).entries()) {
   });
 }
 
+test("401을 받은 화면에서 다른 화면으로 넘어가도 다시 로그인할 때까지 안내가 남는다", async ({
+  page,
+  context,
+}, testInfo) => {
+  await login(page, "/");
+  await context.clearCookies({ name: "sj_session" });
+  await enqueue(page, pendingEvent(`e2e-lost-move-${testInfo.project.name}`));
+
+  // 지금 화면이 대기열을 보내 401을 받고 안내를 띄운다
+  const rejected = activityPost(page);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  expect((await rejected).status()).toBe(401);
+  await expect(page.getByText(NOTICE)).toHaveCount(1);
+  expect(await cookieValue(context, "sj_admin")).toBeUndefined();
+
+  // 표시 쿠키가 지워진 뒤 연 화면도 방문자로 오해하지 않고 안내를 띄운다
+  await page.goto("/kana");
+  await expect(page.getByText(NOTICE)).toHaveCount(1);
+});
+
 test("처음부터 로그인하지 않은 방문자가 401을 받으면 로그인 풀림 안내를 띄우지 않는다", async ({
   page,
 }) => {
