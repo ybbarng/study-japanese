@@ -25,7 +25,7 @@ export function SessionLostNotice() {
       role="alert"
       className="fixed inset-x-0 top-0 z-50 flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
     >
-      <div className="flex w-full max-w-xl flex-col gap-3 rounded-2xl border border-accent bg-bg-raised p-4 text-sm text-ink shadow-lg sm:flex-row sm:items-center">
+      <div className="flex w-full max-w-2xl flex-col gap-3 rounded-2xl border border-accent bg-bg-raised p-4 text-sm text-ink shadow-lg sm:flex-row sm:items-center">
         <p className="flex-1">
           로그인이 풀렸어요. 다시 로그인하면 이 기기에 남은 기록이 서버로
           올라가요.
