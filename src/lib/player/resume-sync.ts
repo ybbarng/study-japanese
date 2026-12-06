@@ -1,4 +1,5 @@
 import { isAdminClient } from "@/lib/auth/client";
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 import { parseResumeDoc, planResumeSync, type ResumeDoc } from "./resume";
 
 /** 서버 상태 문서 키 */
@@ -40,7 +41,11 @@ export async function syncResume(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(plan.put),
       });
-      if (!put.ok) return plan.merged;
+      if (!put.ok) {
+        // 401이면 로그인이 풀렸다. 합친 문서는 이 기기에 남고 다시 로그인하면 올라간다
+        reportAuthStatus(put.status);
+        return plan.merged;
+      }
       const { applied, current } = (await put.json()) as {
         applied: boolean;
         current: unknown;

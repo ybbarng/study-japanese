@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { type FormEvent, type SyntheticEvent, useState } from "react";
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 import {
   applyKo,
   koText,
@@ -108,7 +109,11 @@ export function SongForm({ song, initialFile }: Props) {
     setBusy(true);
     const res = await fetch(`/api/songs/${song.slug}`, { method: "DELETE" });
     setBusy(false);
-    if (!res.ok) return setError(`지우지 못했어요(${res.status}).`);
+    if (!res.ok) {
+      if (reportAuthStatus(res.status))
+        return setError("로그인이 풀렸어요. 다시 로그인하세요.");
+      return setError(`지우지 못했어요(${res.status}).`);
+    }
     router.push("/songs");
     router.refresh();
   };

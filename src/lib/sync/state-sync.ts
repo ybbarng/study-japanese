@@ -1,4 +1,5 @@
 import { isAdminClient } from "@/lib/auth/client";
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 
 // 상태 문서(가나 진도 등)를 서버와 맞춘다. 늦게 고친 쪽이 이긴다.
 
@@ -48,6 +49,8 @@ export async function syncState<T>(
         const { current } = (await put.json()) as { current: Versioned<T> };
         return current;
       }
+      // 401이면 로그인이 풀렸다. 폰의 문서는 그대로 쓰고, 다시 로그인하면 다음 맞추기 때 올라간다
+      reportAuthStatus(put.status);
     }
     return local;
   } catch {

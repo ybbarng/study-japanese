@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { recordActivity } from "@/lib/activity/record";
 import { useIsAdmin } from "@/lib/auth/client";
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 import { cn } from "@/lib/cn";
 import {
   draftKey,
@@ -71,7 +72,11 @@ export function StepWriting({ data }: StepProps) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(toWritingDoc(lesson.no, texts, Date.now())),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        // 401이면 로그인이 풀렸다. 초안은 폰에 남아 다시 로그인한 뒤 저장할 수 있다
+        reportAuthStatus(res.status);
+        throw new Error(String(res.status));
+      }
       const { current } = (await res.json()) as { current: WritingDoc };
       setDoc(current);
       setTexts(initialTexts(current, null).texts);

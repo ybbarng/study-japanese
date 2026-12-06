@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 import { cn } from "@/lib/cn";
 
 interface SourceRow {
@@ -31,7 +32,10 @@ export function SourceSwitches({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ closedSources: [...next] }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        reportAuthStatus(res.status);
+        throw new Error(String(res.status));
+      }
       const saved = (await res.json()) as { closedSources: string[] };
       setClosed(new Set(saved.closedSources));
       setState("idle");

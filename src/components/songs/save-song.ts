@@ -1,3 +1,4 @@
+import { reportAuthStatus } from "@/lib/auth/session-lost";
 import { type Song, type SongInput, toLineBody } from "@/lib/songs/schema";
 
 export type SaveResult =
@@ -29,11 +30,13 @@ export async function saveSong(
         lines: input.lines.map(toLineBody),
       }),
     });
-    if (!res.ok)
+    if (!res.ok) {
+      reportAuthStatus(res.status);
       return {
         ok: false,
         error: MESSAGES[res.status] ?? `저장하지 못했어요(${res.status}).`,
       };
+    }
     const { item } = (await res.json()) as { item: Song };
     return { ok: true, song: item };
   } catch {

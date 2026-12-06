@@ -4,6 +4,7 @@ import { AutoPrefetch } from "@/components/offline/auto-prefetch";
 import { GlobalPlayer } from "@/components/player/global-player";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
 import { AppShell } from "@/components/shell/app-shell";
+import { SessionLostNotice } from "@/components/shell/session-lost-notice";
 import "./globals.css";
 
 // 굵기를 따로 적지 않아 가변 글꼴 한 벌을 쓴다. 한중일 글꼴은 굵기마다 글자 범위 조각이 100개 넘게
@@ -56,6 +57,7 @@ export default function RootLayout({
         <GlobalPlayer />
         <AutoPrefetch />
         <ServiceWorkerRegister />
+        <SessionLostNotice />
       </body>
     </html>
   );

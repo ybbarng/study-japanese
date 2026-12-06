@@ -2,6 +2,8 @@
 // localStorage에 쌓고, 서버가 받은 것만 지운다(서버는 clientId로 중복을 막는다).
 // 들은 기록(listen-queue)과 활동 기록(activity)이 같은 방식을 쓴다.
 
+import { reportAuthStatus } from "@/lib/auth/session-lost";
+
 export interface KeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -82,6 +84,8 @@ export function createOutbox<T extends { clientId: string }>(opts: {
         keepalive: true,
       });
       if (res.ok) removeSent(new Set(batch.map((e) => e.clientId)), storage);
+      // 401이면 로그인이 풀렸다. 대기열은 그대로 두고 다시 로그인하면 보낸다
+      else reportAuthStatus(res.status);
     } catch {
       // 오프라인
     }
