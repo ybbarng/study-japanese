@@ -1,4 +1,7 @@
+import { PasswordField } from "@/components/auth/password-field";
 import { safeNextPath } from "@/lib/auth/safe-next";
+
+const NOTICE_ID = "login-notice";
 
 export default async function LoginPage({
   searchParams,
@@ -7,6 +10,12 @@ export default async function LoginPage({
 }) {
   const { next, error, locked } = await searchParams;
   const lockedMinutes = Number(locked);
+  const notice =
+    lockedMinutes > 0
+      ? `틀린 시도가 많아 잠시 잠겼어요. 약 ${lockedMinutes}분 뒤에 다시 해 주세요. 이미 로그인된 기기는 그대로 쓸 수 있어요.`
+      : error
+        ? "암호가 맞지 않아요."
+        : null;
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center px-6">
       <p
@@ -25,22 +34,18 @@ export default async function LoginPage({
         <label className="sr-only" htmlFor="password">
           암호
         </label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          placeholder="암호"
-          className="h-14 rounded-2xl border border-line bg-bg-raised px-5 text-lg text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+        <PasswordField
+          invalid={notice !== null}
+          describedBy={notice ? NOTICE_ID : undefined}
         />
-        {lockedMinutes > 0 ? (
-          <p className="text-sm text-accent">
-            틀린 시도가 많아 잠시 잠겼어요. 약 {lockedMinutes}분 뒤에 다시 해
-            주세요. 이미 로그인된 기기는 그대로 쓸 수 있어요.
+        {notice ? (
+          <p
+            id={NOTICE_ID}
+            role="alert"
+            className="rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium text-accent"
+          >
+            {notice}
           </p>
-        ) : error ? (
-          <p className="text-sm text-accent">암호가 맞지 않아요.</p>
         ) : null}
         <button
           type="submit"

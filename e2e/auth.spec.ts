@@ -49,8 +49,47 @@ test.describe("로그인", () => {
     await page.goto("/login");
     await page.getByPlaceholder("암호").fill(`${E2E_PASSWORD}-wrong`);
     await page.getByRole("button", { name: "들어가기" }).click();
-    await expect(page.getByText("암호가 맞지 않아요.")).toBeVisible();
+    // Next.js의 화면 전환 안내도 role="alert"라 글로 걸러 찾는다
+    const alert = page
+      .getByRole("alert")
+      .filter({ hasText: "암호가 맞지 않아요." });
+    await expect(alert).toBeVisible();
     await expect(page).toHaveURL(/\/login\?error=1/);
+    // 안내는 입력 칸 바로 아래에 붙어 있고, 입력 칸이 그 안내를 가리킨다
+    const input = page.getByPlaceholder("암호");
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(input).toHaveAccessibleDescription("암호가 맞지 않아요.");
+    const inputBox = await input.boundingBox();
+    const alertBox = await alert.boundingBox();
+    if (!inputBox || !alertBox) throw new Error("입력 칸이나 안내가 안 보인다");
+    expect(alertBox.y - (inputBox.y + inputBox.height)).toBeLessThan(24);
+  });
+
+  test("눈 단추로 넣은 암호를 보였다 숨긴다(처음엔 숨김)", async ({ page }) => {
+    await page.goto("/login");
+    const input = page.getByPlaceholder("암호");
+    await input.fill("보일-암호");
+    await expect(input).toHaveAttribute("type", "password");
+
+    await page.getByRole("button", { name: "암호 보기" }).click();
+    await expect(input).toHaveAttribute("type", "text");
+    const hide = page.getByRole("button", { name: "암호 숨기기" });
+    await expect(hide).toHaveAttribute("aria-pressed", "true");
+    await expect(input).toHaveValue("보일-암호");
+
+    await hide.click();
+    await expect(input).toHaveAttribute("type", "password");
+    await expect(
+      page.getByRole("button", { name: "암호 보기" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("암호를 보인 채 들어가도 로그인된다", async ({ page }) => {
+    await page.goto("/login?next=%2Filmuta");
+    await page.getByPlaceholder("암호").fill(E2E_PASSWORD);
+    await page.getByRole("button", { name: "암호 보기" }).click();
+    await page.getByRole("button", { name: "들어가기" }).click();
+    await expect(page).toHaveURL("/ilmuta");
   });
 
   test("맞는 암호면 가려던 화면으로 가고 기록을 남길 수 있다", async ({
