@@ -16,7 +16,7 @@
 - 화면 동작(재생·자막·그림·써 보기)을 고친 일을 "끝났다"고 말하기 전에 `verify-app` 스킬(`pnpm verify:app`, `.claude/skills/verify-app/`)로 실제 교재를 로컬에서 돌리고, 증거 그림을 직접 열어 본 뒤 판정 수·증거 폴더를 보고에 적는다. 새 화면 기능은 그 스킬에 기능 지도를 더한다(2026-12-01).
 - 화면에 보이는 것을 바꾸는 로직(자막 거르기·짝짓기, 재생 표시)을 고치는 서브에이전트에게는 `pnpm build` 뒤 e2e 전체 통과를 끝 기준에 넣는다. 단위 시험만으로 넘기지 않는다(2026-11-24 자막 거르기 규칙이 e2e 두 개를 깨뜨림).
 
-- **만들었으면 묻지 않고 올린다(2026-12-05 사용자).** 사이트 변경이 lint·typecheck·단위 시험·e2e·verify-app을 통과하면 승인을 묻지 않고 `git fetch` 뒤 main push(배포·운영 점검이 저절로 돈다)와, 필요하면 docs/DEPLOY.md의 git 밖 데이터 rsync까지 하고 운영 화면을 확인한 뒤 보고한다. 시험 실패·예상과 다른 결과·운영 DB나 서버 설정을 바꾸는 일은 이 승인에 들지 않으니 따로 묻는다.
+- **만들었으면 묻지 않고 올린다(2026-12-05 사용자, 12-06 전역 규칙으로 넓힘).** 전역 "회사 제품이 아닌 저장소의 머지·배포"(`~/.claude/guides/situational.md`)를 따른다. 이 저장소에서는: CI와 같은 명령(lint·typecheck·test:run·test:e2e)과 verify-app을 로컬에서 통과시키고, 마지막 변경 diff를 리뷰해 지적을 반영한 뒤 `git fetch` 하고 main에 push한다. 그 뒤 Image·E2E 워크플로 통과와 운영 점검(check:prod)을 보고, 필요하면 docs/DEPLOY.md의 git 밖 데이터 rsync까지 하고 운영 화면을 확인한 뒤 보고한다. 시험 실패·예상과 다른 결과·운영 DB나 서버 설정·의존성 메이저는 따로 묻는다.
 
 ## 브라우저로 확인할 때 (2026-11-23)
 - 시험용 Chrome·Chromium은 `--use-fake-ui-for-media-stream --use-fake-device-for-media-stream`으로 띄운다(맥에 마이크 권한 창이 뜨지 않게). Playwright는 playwright.config.ts에 들어 있다.
