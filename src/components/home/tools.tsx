@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useIsAdmin } from "@/lib/auth/client";
 
 // 폰에는 왼쪽 탐색이 없으므로, 탐색에만 있던 자리(낱말 사전)도 여기서 닿게 한다.
 const TOOLS = [
@@ -30,6 +33,7 @@ const TOOLS = [
 
 /** 아래 "도구" 묶음 */
 export function Tools() {
+  const isAdmin = useIsAdmin();
   return (
     <section aria-label="도구">
       <h2 className="pb-2 text-sm text-ink-faint">도구</h2>
@@ -47,6 +51,20 @@ export function Tools() {
             </Link>
           </li>
         ))}
+        {/* 폰에는 왼쪽 탐색의 설정 자리가 없어 여기서 닿게 한다(로그아웃도 설정 화면에 있다). PC는 탐색에 있다 */}
+        {isAdmin && (
+          <li className="col-span-2 lg:hidden">
+            <Link
+              href="/settings"
+              className="block h-full rounded-2xl bg-bg-raised p-3 active:bg-bg-sunken"
+            >
+              <span className="block text-sm font-medium">설정</span>
+              <span className="mt-1 block text-xs text-ink-faint">
+                자료 공개·로그아웃
+              </span>
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
