@@ -259,7 +259,7 @@ export function MatchGame() {
       ) : (
         <>
           {/* PC: 4칸×3줄(자판 세 줄과 같은 모양), 화면 높이에 맞춰 판 넓이를 정한다 */}
-          <div className="grid flex-1 grid-cols-3 content-center gap-3 lg:mx-auto lg:mt-6 lg:w-full lg:max-w-[calc((100dvh-13rem)*4/3)] lg:flex-none lg:grid-cols-4 lg:gap-4">
+          <div className="grid flex-1 grid-cols-3 content-center gap-3 lg:mx-auto lg:mt-6 lg:w-full lg:max-w-[calc((100dvh-13rem-var(--bar,0px))*4/3)] lg:flex-none lg:grid-cols-4 lg:gap-4">
             {tiles.map((t, i) => {
               const isCleared = cleared.has(t.key);
               return (

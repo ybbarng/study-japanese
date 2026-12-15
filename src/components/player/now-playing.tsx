@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useCachedAudio } from "@/components/offline/use-cached-audio";
+import { PLAYER_BAR_SPACE } from "@/lib/player/bar-space";
 import { usePlayerControls } from "@/lib/player/controls";
 import { usePlayer } from "@/lib/player/store";
 import { progressOf } from "@/lib/player/time";
@@ -34,7 +35,7 @@ export function NowPlaying(p: PlayerViewProps) {
   return (
     <>
       {/* 아래 막대만큼 자리를 비워 화면 끝 내용이 가려지지 않게 */}
-      <div aria-hidden className="h-24" />
+      <div aria-hidden style={{ height: PLAYER_BAR_SPACE }} />
       <MiniBar
         p={p}
         progress={progress}

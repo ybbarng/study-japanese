@@ -2,10 +2,11 @@
 
 import { clsx } from "clsx";
 import Link from "next/link";
-import { type ReactNode, useEffect, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { twMerge } from "tailwind-merge";
 import { StickyPanel } from "@/components/shell/sticky-panel";
 import { WORD_VOICE_NOTE, type WordVoice } from "@/lib/kana/voice";
+import { PLAYER_BAR_SPACE } from "@/lib/player/bar-space";
 import { usePlayer } from "@/lib/player/store";
 import { canPlay, playSound, playWord, wordVoice } from "./audio";
 
@@ -16,6 +17,10 @@ export function cn(...args: Parameters<typeof clsx>) {
 /**
  * 가나 화면 한 장: 위에 돌아가기·제목, 가운데 내용, 아래 엄지 버튼 자리.
  * `aside`를 주면 PC(lg)에서 넓게 펴고 오른쪽에 곁칸을 둔다(폰에서는 그리지 않는다).
+ *
+ * 재생 막대(폰 MiniBar·PC DockBar)가 떠 있으면 화면 높이를 막대만큼 줄여, 맨 아래 단추가 막대 뒤에
+ * 숨지 않게 한다. 그 높이를 `--bar`로 내려 주어 쓰기 칸처럼 화면 높이로 크기를 잡는 것도 함께 줄인다.
+ * `footer`는 내용 아래에 이어 둔다. 화면 아래에 띄우면(sticky) 내용이 길 때 글·단추를 덮는다.
  */
 export function Screen({
   title,
@@ -41,10 +46,9 @@ export function Screen({
       {footer && (
         <footer
           className={cn(
-            "sticky bottom-0 bg-gradient-to-t from-bg via-bg to-transparent px-5 pt-6",
-            // 재생 막대(폰 MiniBar·PC DockBar)가 화면 아래에 떠 있으면 그 위로 단추를 올린다
+            "px-5 pt-2",
             barVisible
-              ? "pb-[calc(max(env(safe-area-inset-bottom),0.75rem)+5.75rem)] lg:pb-[6.25rem]"
+              ? "pb-3"
               : "pb-[max(env(safe-area-inset-bottom),1.25rem)]",
           )}
         >
@@ -56,9 +60,12 @@ export function Screen({
   return (
     <div
       className={cn(
-        "mx-auto flex min-h-dvh max-w-md flex-col lg:max-w-3xl lg:pt-6",
+        "mx-auto flex min-h-[calc(100dvh-var(--bar))] max-w-md flex-col lg:max-w-3xl lg:pt-6",
         aside && "lg:max-w-6xl lg:px-5",
       )}
+      style={
+        { "--bar": barVisible ? PLAYER_BAR_SPACE : "0px" } as CSSProperties
+      }
     >
       <header className="flex items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),1rem)]">
         <Link
@@ -84,7 +91,9 @@ export function Screen({
           <div className="flex min-w-0 flex-1 flex-col">{body}</div>
           <aside
             aria-label={asideLabel}
-            className="hidden pt-3 pr-5 pb-24 lg:block"
+            // 곁칸 높이는 StickyPanel이 막대 위에 맞춘다. 여기 아래 여백을 크게 두면 화면이 그만큼 길어져
+            // 왼쪽 맨 아래 글이 막대 뒤로 밀린다
+            className="hidden pt-3 pr-5 lg:block"
           >
             {/* 곁칸이 화면(재생 막대가 뜨면 막대 위)보다 길면 곁칸 안에서만 내린다 */}
             <StickyPanel className="overflow-y-auto overscroll-contain">

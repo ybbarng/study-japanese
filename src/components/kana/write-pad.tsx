@@ -149,7 +149,7 @@ export function WritePad({
         </label>
       </div>
       {/* PC에서는 마우스로 크게 쓰도록 칸을 키운다(획 굵기는 칸 넓이에 맞춰 바뀐다) */}
-      <WriteBox className="max-w-[22rem] lg:max-w-[min(34rem,calc(100dvh-20rem))]">
+      <WriteBox className="max-w-[22rem] lg:max-w-[min(34rem,calc(100dvh-25rem-var(--bar,0px)))]">
         {guide.layout ? (
           <div
             className={cn(
@@ -182,8 +182,8 @@ export function WritePad({
             <Glyph
               className={cn(
                 char.length > 1
-                  ? "text-[9rem] lg:text-[min(13rem,calc((100dvh-20rem)*0.4))]"
-                  : "text-[15rem] lg:text-[min(23rem,calc((100dvh-20rem)*0.68))]",
+                  ? "text-[9rem] lg:text-[min(13rem,calc((100dvh-25rem-var(--bar,0px))*0.4))]"
+                  : "text-[15rem] lg:text-[min(23rem,calc((100dvh-25rem-var(--bar,0px))*0.68))]",
                 "font-medium",
                 result && s.pop,
               )}
@@ -282,7 +282,7 @@ export function WritePad({
           </div>
         )}
         {guide.layout && KANJIVG ? (
-          <SourceCredit source={KANJIVG} className="mt-1" />
+          <SourceCredit source={KANJIVG} compact className="mt-1" />
         ) : null}
       </div>
     </div>

@@ -18,7 +18,8 @@ export function MiniBar({
   return (
     <div
       data-player-bar
-      className="fixed inset-x-0 bottom-0 z-40 px-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
+      // 막대 둘레를 바탕색으로 덮는다. 비워 두면 뒤로 지나가는 글이 막대 아래 틈으로 잘린 채 비친다
+      className="fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-70% from-bg to-transparent px-3 pt-2 pb-[max(env(safe-area-inset-bottom),0.75rem)] lg:hidden"
     >
       <div className="mx-auto max-w-md overflow-hidden rounded-2xl border border-line bg-bg-raised/95 shadow-2xl backdrop-blur">
         <div className="h-0.5 bg-line">

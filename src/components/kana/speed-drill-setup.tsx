@@ -42,9 +42,9 @@ export function DrillSetup({
   const count = roundLength("count", short);
 
   return (
-    <div className="flex flex-1 flex-col gap-5 pt-2 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-10">
-      <div className="flex flex-col items-center gap-3 text-center lg:pt-6">
-        <Glyph className="rounded-full px-6 py-4 text-7xl text-accent">
+    <div className="flex flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start lg:gap-10 lg:pt-2">
+      <div className="flex flex-col items-center gap-2 text-center lg:gap-3 lg:pt-6">
+        <Glyph className="px-6 text-5xl text-accent lg:py-4 lg:text-7xl">
           速書
         </Glyph>
         <h2 className="text-2xl font-bold">빠르게 쓰기</h2>
@@ -56,7 +56,7 @@ export function DrillSetup({
         {best && <p className="text-sm text-ink-faint">{best}</p>}
       </div>
 
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4 lg:gap-5">
         <Field label="쓰는 방식">
           <Choice<DrillMode>
             value={prefs.mode}
@@ -156,7 +156,8 @@ export function DrillSetup({
               </p>
               <p
                 lang="ja"
-                className="pt-1 text-xl leading-relaxed tracking-wider"
+                // 폰은 두 줄까지만. 다 펼치면 "시작"이 화면 밖으로 밀린다
+                className="mt-1 line-clamp-2 text-xl leading-relaxed tracking-wider lg:line-clamp-none"
               >
                 {pool.slice(0, 40).map(cardChar).join(" ")}
                 {pool.length > 40 && " …"}

@@ -5,11 +5,40 @@ interface Props {
   source: Source;
   /** 출처를 닫아 두어 방문자에게 자료를 보이지 않는 중 */
   closed?: boolean;
+  /** 글자마다 되풀이해 보이는 좁은 자리(레슨 쓰기 단계)에서 한 줄로 */
+  compact?: boolean;
   className?: string;
 }
 
 /** 남의 자료를 보이는 화면에 붙이는 출처·저작권 표시 */
-export function SourceCredit({ source, closed, className }: Props) {
+export function SourceCredit({ source, closed, compact, className }: Props) {
+  if (compact)
+    return (
+      <p className={cn("text-center text-xs text-ink-faint", className)}>
+        자료: {source.title} · 저작권{" "}
+        <a
+          href={source.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2"
+        >
+          {source.rightsHolder}
+        </a>
+        {source.license ? (
+          <>
+            {" · "}
+            <a
+              href={source.license.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2"
+            >
+              {source.license.name}
+            </a>
+          </>
+        ) : null}
+      </p>
+    );
   return (
     <aside
       className={cn(

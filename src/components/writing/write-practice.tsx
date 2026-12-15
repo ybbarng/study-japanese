@@ -206,7 +206,7 @@ export function WritePractice({
           ))}
         </fieldset>
 
-        <WriteBox className="max-w-[22rem] lg:max-w-[min(38rem,calc(100dvh-21rem))]">
+        <WriteBox className="max-w-[22rem] lg:max-w-[min(38rem,calc(100dvh-21rem-var(--bar,0px)))]">
           {guide.layout ? (
             <div className="absolute inset-0 text-ink">
               <StrokeGuide

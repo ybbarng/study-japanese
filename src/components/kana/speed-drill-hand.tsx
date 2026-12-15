@@ -186,7 +186,7 @@ export function HandItem({
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <WriteBox className="max-w-[20rem] lg:max-w-[min(28rem,calc(100dvh-18rem))]">
+        <WriteBox className="max-w-[20rem] lg:max-w-[min(28rem,calc(100dvh-18rem-var(--bar,0px)))]">
           {guide.layout ? (
             <div className="absolute inset-0 text-ink">
               <StrokeGuide

@@ -201,7 +201,7 @@ function DictationItem({
         </p>
       </div>
       <div className="flex flex-col gap-3">
-        <WriteBox className="max-w-[22rem] lg:max-w-[min(30rem,calc(100dvh-16rem))]">
+        <WriteBox className="max-w-[22rem] lg:max-w-[min(30rem,calc(100dvh-16rem-var(--bar,0px)))]">
           {guide.layout ? (
             <div className="absolute inset-0 text-ink">
               <StrokeGuide
