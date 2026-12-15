@@ -65,5 +65,6 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 - [maps/resume.md](maps/resume.md) 이어 듣기: 멈춘 자리가 서버에 올라가 다른 기기 카드에 `m:ss부터 이어 듣기`, 그 자리 3초 앞부터 시작·"처음부터"로 0초, 끝 무렵까지 들으면 지움, 방문자는 자기 브라우저 안에서만
 - [maps/listen-history.md](maps/listen-history.md) 재생 기록: 이어 들은 회차를 한 번으로, 반복 재생은 n번, 잠깐 재생은 따로. 강 화면 칸·지도 "n번"·방문자·일문따 트랙과 과 단위 칸
 - [maps/stats.md](maps/stats.md) 통계 화면과 활동 기록: 강 화면 구역 시간이 서버에 쌓임, 요약·달력·시간대·강의 순위·가나·확인 문제 카드, 방문자도 같은 숫자
+- [maps/overlap.md](maps/overlap.md) 아래쪽 겹침: 재생 막대·붙박이 줄이 단추·글을 가리지 않음(화면 24개와 레슨 두 날, 폰·PC 높이 둘씩)
 
 새 기능을 지도에 더할 때: `maps/<기능>.md`를 같은 네 칸으로 쓰고, `flows/<기능>.ts`에 조작을 두고 `run.ts`의 `--flows`에 이름을 더한다. 판정 계산은 `judge.ts`의 순수 함수로 떼어 시험한다.
