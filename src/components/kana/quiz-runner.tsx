@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useChoiceKeys } from "@/components/keyboard/key-input";
 import { type CardId, cardChar, getSound, parseCardId } from "@/lib/kana/data";
+import { type StepPos, withRetries } from "@/lib/kana/lesson-draft";
 import type { Question } from "@/lib/kana/quiz";
 import { playSound } from "./audio";
 import s from "./kana.module.css";
@@ -25,6 +26,8 @@ export function QuizRunner({
   onDone,
   onProgress,
   retry = true,
+  start,
+  onPos,
 }: {
   questions: Question[];
   /** `picked`는 학습자가 고른 보기(헷갈린 짝 기록용) */
@@ -33,14 +36,26 @@ export function QuizRunner({
   retry?: boolean;
   onDone: (r: QuizResult) => void;
   onProgress?: (fraction: number) => void;
+  /** 멈췄던 자리(lesson-draft.ts). 있으면 그 문제부터 */
+  start?: StepPos;
+  /** 답할 때마다 다음에 할 자리. 답한 문제를 다시 풀지 않게 넘어가기 전에 부른다 */
+  onPos?: (pos: StepPos) => void;
 }) {
-  const [queue, setQueue] = useState(questions);
-  const [index, setIndex] = useState(0);
+  const [queue, setQueue] = useState(() =>
+    withRetries(questions, start?.retry ?? []),
+  );
+  const [index, setIndex] = useState(start?.i ?? 0);
   const [picked, setPicked] = useState<CardId | null>(null);
-  const [combo, setCombo] = useState(0);
+  const [combo, setCombo] = useState(start?.combo ?? 0);
   const [showText, setShowText] = useState(false);
-  const stats = useRef({ correct: 0, bestCombo: 0, missed: new Set<CardId>() });
-  const retried = useRef(new Set<number>());
+  const stats = useRef({
+    correct: start?.correct ?? 0,
+    bestCombo: start?.bestCombo ?? 0,
+    missed: new Set<CardId>(start?.missed),
+  });
+  /** 끝에 다시 내는 문제의 원래 차례. 줄의 questions.length번째부터 차례로 붙는다 */
+  const retries = useRef<number[]>([...(start?.retry ?? [])]);
+  const isRetry = index >= questions.length;
 
   const q = queue[index];
   const answered = picked !== null;
@@ -69,17 +84,29 @@ export function QuizRunner({
     if (answered && !isRight) nextRef.current?.focus({ preventScroll: true });
   }, [answered, isRight]);
 
+  const finish = () =>
+    onDone({
+      correct: stats.current.correct,
+      total: questions.length,
+      bestCombo: stats.current.bestCombo,
+      missed: [...stats.current.missed],
+    });
+
+  // 마지막 문제를 답하고 넘어가기 전에 닫았다가 이어 하면 더 낼 문제가 없다. 바로 다음 단계로
+  const nothingLeft = useRef(!q);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 그릴 때 한 번만
+  useEffect(() => {
+    if (!nothingLeft.current) return;
+    nothingLeft.current = false;
+    finish();
+  }, []);
+
   if (!q) return null;
   const { soundId } = parseCardId(q.answer);
 
   const next = () => {
     if (index + 1 >= queue.length) {
-      onDone({
-        correct: stats.current.correct,
-        total: questions.length,
-        bestCombo: stats.current.bestCombo,
-        missed: [...stats.current.missed],
-      });
+      finish();
       return;
     }
     setPicked(null);
@@ -91,25 +118,31 @@ export function QuizRunner({
     setPicked(c);
     const ok = c === q.answer;
     onAnswer(q.answer, ok, c);
+    const nextCombo = ok ? combo + 1 : 0;
+    setCombo(nextCombo);
     if (ok) {
       // 다시 낸 문제를 맞힌 것은 첫 시도 정답 수에 넣지 않는다
-      if (!retried.current.has(index)) stats.current.correct += 1;
-      const nc = combo + 1;
-      setCombo(nc);
-      stats.current.bestCombo = Math.max(stats.current.bestCombo, nc);
+      if (!isRetry) stats.current.correct += 1;
+      stats.current.bestCombo = Math.max(stats.current.bestCombo, nextCombo);
       if (q.kind === "char-to-sound") void playSound(soundId);
       setTimeout(next, 650);
     } else {
-      setCombo(0);
       stats.current.missed.add(q.answer);
       // 틀린 문제는 끝에 한 번 더(다시 낸 문제를 또 틀려도 더 붙이지 않는다. 그 글자는 복습에 먼저 나온다)
-      if (retry && !retried.current.has(index)) {
-        const again: Question = { ...q, choices: [...q.choices].reverse() };
-        retried.current.add(queue.length);
-        setQueue([...queue, again]);
+      if (retry && !isRetry) {
+        retries.current.push(index);
+        setQueue(withRetries(questions, retries.current));
       }
       void playSound(soundId);
     }
+    onPos?.({
+      i: index + 1,
+      correct: stats.current.correct,
+      combo: nextCombo,
+      bestCombo: stats.current.bestCombo,
+      missed: [...stats.current.missed],
+      retry: [...retries.current],
+    });
   };
 
   const choiceLabel = (c: CardId) => {
@@ -211,7 +244,7 @@ export function QuizRunner({
       <div className="h-20 pt-4">
         {answered && !isRight && (
           <PrimaryButton ref={nextRef} onClick={next}>
-            {!retry || retried.current.has(index)
+            {!retry || isRetry
               ? "다음 (복습에 먼저 나와요)"
               : "다음 (끝에 한 번 더 나와요)"}
           </PrimaryButton>

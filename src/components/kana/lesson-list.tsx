@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { PaceMark } from "@/components/schedule/pace-mark";
 import { isBridgeOpen, withBridges } from "@/lib/bridge/bridges";
+import { draftLabel, type LessonDrafts } from "@/lib/kana/lesson-draft";
 import { LESSON_BY_ID, LESSONS } from "@/lib/kana/lessons";
 import { kanaPlannedMs, kanaUnitPace } from "@/lib/kana/schedule";
 import { cn } from "./ui";
@@ -10,12 +11,15 @@ import { cn } from "./ui";
 /** 가나 레슨 목록. 첫 읽기(다리 레슨)는 열리는 레슨 바로 뒤에 끼운다 */
 export function LessonList({
   completed,
+  drafts,
   lessonDoneAt,
   nowMs,
   nextId,
 }: {
   /** 끝낸 레슨·다리 id */
   completed: ReadonlySet<string>;
+  /** 하다 멈춘 레슨·다리 id → 멈춘 자리 */
+  drafts: LessonDrafts;
   /** 레슨 id → 끝낸 시각(기대 일정 판정) */
   lessonDoneAt: Readonly<Record<string, number>>;
   nowMs: number;
@@ -46,9 +50,11 @@ export function LessonList({
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{b.title}</span>
                   <span className="block truncate text-xs text-ink-soft">
-                    {open
-                      ? "배운 글자로 교재 문장 읽기"
-                      : `${after?.title ?? b.after}까지 마치면 열림`}
+                    {!open
+                      ? `${after?.title ?? b.after}까지 마치면 열림`
+                      : drafts[b.id]
+                        ? `하던 중 · ${draftLabel(drafts[b.id])}`
+                        : "배운 글자로 교재 문장 읽기"}
                   </span>
                 </span>
               </>
@@ -104,6 +110,14 @@ export function LessonList({
                   >
                     {l.glyphs}
                   </span>
+                  {drafts[l.id] ? (
+                    <span
+                      data-lesson-draft={l.id}
+                      className="block truncate text-xs text-accent"
+                    >
+                      하던 중 · {draftLabel(drafts[l.id])}
+                    </span>
+                  ) : null}
                 </span>
                 {pace && plannedMs !== null ? (
                   <PaceMark plannedMs={plannedMs} pace={pace} />

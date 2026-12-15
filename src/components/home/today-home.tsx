@@ -110,7 +110,7 @@ export function TodayHome({ data }: { data: HomeData }) {
                   <MainCard
                     key={actionHref(a)}
                     action={a}
-                    text={actionText(a, data)}
+                    text={actionText(a, data, kana.drafts)}
                     primary={i === 0}
                     lesson={
                       a.kind === "ilmuta-listen" ? lessonOf(a.no) : undefined
@@ -125,7 +125,7 @@ export function TodayHome({ data }: { data: HomeData }) {
             <RestList
               items={today.rest.map((a) => ({
                 action: a,
-                text: actionText(a, data),
+                text: actionText(a, data, kana.drafts),
               }))}
             />
 

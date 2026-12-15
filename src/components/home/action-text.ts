@@ -1,5 +1,6 @@
 import { BRIDGE_BY_ID } from "@/lib/bridge/bridges";
 import { lessonLabel } from "@/lib/ilmuta/labels";
+import { draftLabel, type LessonDrafts } from "@/lib/kana/lesson-draft";
 import { LESSON_BY_ID } from "@/lib/kana/lessons";
 import type { TodayAction } from "@/lib/today/pick";
 import type { HomeData } from "@/lib/today/server-data";
@@ -14,7 +15,12 @@ export interface ActionText {
 }
 
 /** 오늘 할 것의 화면 글 */
-export function actionText(a: TodayAction, data: HomeData): ActionText {
+export function actionText(
+  a: TodayAction,
+  data: HomeData,
+  /** 하다 멈춘 가나 레슨 자리(있으면 어디서 이어 하는지 보인다) */
+  drafts: LessonDrafts = {},
+): ActionText {
   const ilmutaTitle = (no: number) =>
     data.ilmuta?.titles.find((t) => t.no === no);
   switch (a.kind) {
@@ -38,6 +44,14 @@ export function actionText(a: TodayAction, data: HomeData): ActionText {
     }
     case "kana-lesson": {
       const lesson = LESSON_BY_ID.get(a.lessonId);
+      const draft = drafts[a.lessonId];
+      if (draft)
+        return {
+          eyebrow: "가나 · 하던 레슨",
+          title: lesson?.title ?? a.lessonId,
+          ja: lesson?.glyphs,
+          sub: `${draftLabel(draft)}부터 이어서 해요`,
+        };
       return {
         eyebrow: a.first ? "가나 · 첫 레슨" : "가나 · 다음 레슨",
         title: lesson?.title ?? a.lessonId,

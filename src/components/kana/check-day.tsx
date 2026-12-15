@@ -11,8 +11,9 @@ import {
   type LectureWord,
   lectureReadable,
 } from "@/lib/kana/lecture-words";
+import type { LessonDraft, StepPos } from "@/lib/kana/lesson-draft";
 import { LESSONS, type Lesson, learnedThrough } from "@/lib/kana/lessons";
-import { makeQuiz, shuffle } from "@/lib/kana/quiz";
+import { makeQuiz, seededRng, shuffle } from "@/lib/kana/quiz";
 import { newCard } from "@/lib/kana/srs";
 import { emptyKanaData } from "@/lib/kana/state";
 import { useKanaStore } from "@/lib/kana/store";
@@ -25,9 +26,19 @@ import s from "./kana.module.css";
 import { QuizRunner } from "./quiz-runner";
 import { TrendChart } from "./trend-chart";
 import { cn, Glyph, PrimaryButton, Screen, SecondaryButton } from "./ui";
+import type { DraftHandle } from "./use-lesson-draft";
 import { WordsStep } from "./words-step";
 
 type Step = "ready" | "check" | "fix" | "fixquiz" | "words" | "done";
+
+/** 이어 할 단계. 점검 뒤 단계는 점검 결과가 있어야 그릴 수 있다(없으면 처음부터) */
+function resumeStep(draft: LessonDraft | null): Step {
+  const step = draft?.step;
+  if (step === "check") return draft?.questions ? step : "ready";
+  if (step === "fix" || step === "fixquiz" || step === "words")
+    return draft?.results.check ? step : "ready";
+  return "ready";
+}
 
 /**
  * 점검일(새 글자 없음): 그날까지 배운 글자 전체에서 시간 재는 점검 → 틀린 글자 되돌리기(다시 보고 맞힐 때까지)
@@ -37,25 +48,36 @@ type Step = "ready" | "check" | "fix" | "fixquiz" | "words" | "done";
 export function CheckDay({
   lesson,
   lectureWords,
+  resume,
 }: {
   lesson: Lesson;
   lectureWords: LectureWord[];
+  resume: DraftHandle;
 }) {
   const recordCheck = useKanaStore((st) => st.recordCheck);
-  const completeLesson = useKanaStore((st) => st.completeLesson);
   const answer = useKanaStore((st) => st.answer);
+  const { draft } = resume;
   const checks = useKanaStore((st) => st.checks);
   const learned = useMemo(() => learnedThrough(lesson.id), [lesson.id]);
   const lessonIndex = LESSONS.findIndex((l) => l.id === lesson.id);
-  const [step, setStep] = useState<Step>("ready");
+  const [step, setStep] = useState<Step>(() => resumeStep(draft));
+  /** 멈췄던 단계에서만 그 안의 자리를 준다 */
+  const startOf = (k: Step) => (draft?.step === k ? draft.pos : undefined);
   const [progress, setProgress] = useState(0);
-  const [result, setResult] = useState<CheckResult | null>(null);
+  const [result, setResult] = useState<CheckResult | null>(
+    draft?.results.check ?? null,
+  );
+  // 문제·낱말은 씨앗으로 만들어, 이어 할 때 멈추기 전과 같은 것이 같은 차례로 나오게 한다
+  const [seed] = useState(
+    () => draft?.seed ?? Math.floor(Math.random() * 2 ** 31),
+  );
   const [wordsRead, setWordsRead] = useState(0);
   useLessonActivity(lesson.id, step);
   const onProgress = useCallback((f: number) => setProgress(f), []);
 
   // 점검 문제: 그날까지 배운 글자 가운데 이 기기에서 익힌 카드(없으면 새 카드로)
   const [questions] = useState(() => {
+    if (draft?.step === "check" && draft.questions) return draft.questions;
     const all = useKanaStore.getState().cards;
     const base = emptyKanaData();
     const cards = Object.fromEntries(
@@ -73,7 +95,7 @@ export function CheckDay({
       stat,
       shuffle(
         wordsOfLessons(new Set(LESSONS.slice(0, lessonIndex).map((l) => l.id))),
-        Math.random,
+        seededRng(seed),
       ),
     ),
   );
@@ -82,9 +104,9 @@ export function CheckDay({
       makeQuiz(
         result?.missed ?? [],
         Math.max((result?.missed.length ?? 0) * 2, 4),
-        Math.random,
+        seededRng(seed + 1),
       ),
-    [result],
+    [result, seed],
   );
   const missed: CardId[] = result?.missed ?? [];
   const fixLesson: Lesson = useMemo(
@@ -120,8 +142,23 @@ export function CheckDay({
     </>
   );
 
+  /** 다음에 할 자리를 적어 둔다. 여기서 화면을 닫아도 이 자리부터 이어 한다 */
+  const keep = (k: Step, pos?: StepPos, r: CheckResult | null = result) =>
+    resume.save({
+      seed,
+      step: k,
+      pos,
+      results: r ? { check: r } : {},
+      questions: k === "check" ? questions : undefined,
+    });
+  const goto = (k: Step, r: CheckResult | null = result) => {
+    setResult(r);
+    setStep(k);
+    keep(k, undefined, r);
+  };
+
   const finish = () => {
-    completeLesson(lesson.id);
+    resume.complete();
     setStep("done");
   };
 
@@ -132,6 +169,7 @@ export function CheckDay({
       aside={aside}
       asideLabel="점검 점수 흐름"
     >
+      {resume.notice}
       {step === "ready" && (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
           <Glyph className="text-6xl">{lesson.glyphs}</Glyph>
@@ -142,7 +180,7 @@ export function CheckDay({
             <br />
             틀린 글자는 그 자리에서 되돌리고 복습 맨 앞으로 보내요.
           </p>
-          <PrimaryButton className="mt-4" onClick={() => setStep("check")}>
+          <PrimaryButton className="mt-4" onClick={() => goto("check")}>
             점검 시작
           </PrimaryButton>
         </div>
@@ -152,10 +190,11 @@ export function CheckDay({
         <CheckRunner
           questions={questions}
           onProgress={onProgress}
+          start={startOf("check")}
+          onPos={(pos) => keep("check", pos)}
           onDone={(r) => {
             recordCheck(r, weekKey(Date.now()));
-            setResult(r);
-            setStep(r.missed.length > 0 ? "fix" : "words");
+            goto(r.missed.length > 0 ? "fix" : "words", r);
           }}
         />
       )}
@@ -172,7 +211,9 @@ export function CheckDay({
           lesson={fixLesson}
           cards={missed}
           onProgress={onProgress}
-          onDone={() => setStep("fixquiz")}
+          start={startOf("fix")}
+          onPos={(pos) => keep("fix", pos)}
+          onDone={() => goto("fixquiz")}
         />
       )}
 
@@ -181,7 +222,9 @@ export function CheckDay({
           questions={fixQuiz}
           onAnswer={(id, ok, picked) => answer(id, ok, picked)}
           onProgress={onProgress}
-          onDone={() => setStep("words")}
+          start={startOf("fixquiz")}
+          onPos={(pos) => keep("fixquiz", pos)}
+          onDone={() => goto("words")}
         />
       )}
 
@@ -196,6 +239,8 @@ export function CheckDay({
             </p>
           }
           onProgress={onProgress}
+          start={startOf("words")}
+          onPos={(pos) => keep("words", pos)}
           onDone={(n) => {
             setWordsRead(n);
             finish();

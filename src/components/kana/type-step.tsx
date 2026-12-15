@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { recordAnswer } from "@/lib/activity/record";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import type { Word } from "@/lib/kana/lessons";
 import {
   kanaToRomaji,
@@ -38,20 +39,25 @@ export function TypeStep({
   hints,
   onDone,
   onProgress,
+  start,
+  onPos,
 }: {
   words: Word[];
   /** 낱말마다 힌트 단계. 없으면 늘 보인다 */
   hints?: TypeHint[];
   onDone: (result: TypeResult) => void;
   onProgress: (f: number) => void;
+  /** 멈췄던 낱말(lesson-draft.ts) */
+  start?: StepPos;
+  onPos?: (pos: StepPos) => void;
 }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(Math.min(start?.i ?? 0, words.length - 1));
   const [raw, setRaw] = useState("");
   const [keypad, setKeypad] = useState(false);
   const [state, setState] = useState<"typing" | "right" | "wrong">("typing");
   const [misses, setMisses] = useState(0);
   const [requested, setRequested] = useState(false);
-  const [correct, setCorrect] = useState(0);
+  const [correct, setCorrect] = useState(start?.correct ?? 0);
   const inputRef = useRef<HTMLInputElement>(null);
   const word = words[i];
   const script = scriptOf(word.kana);
@@ -77,6 +83,7 @@ export function TypeStep({
       return;
     }
     setI(i + 1);
+    onPos?.({ i: i + 1, correct: gotIt });
     setRaw("");
     setMisses(0);
     setRequested(false);

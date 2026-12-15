@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChoiceKeys } from "@/components/keyboard/key-input";
 import { type CardId, cardChar } from "@/lib/kana/data";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import { blankedUnits, type WordQuestion } from "@/lib/kana/words";
 import { playWord } from "./audio";
 import s from "./kana.module.css";
@@ -22,16 +23,31 @@ export function WordRound({
   onAnswer,
   onDone,
   onProgress,
+  start,
+  onPos,
 }: {
   questions: WordQuestion[];
   onAnswer?: (id: CardId, ok: boolean, picked: CardId) => void;
   onDone: (r: WordRoundResult) => void;
   onProgress?: (f: number) => void;
+  /** 멈췄던 자리(lesson-draft.ts) */
+  start?: StepPos;
+  /** 답할 때마다 다음에 할 자리 */
+  onPos?: (pos: StepPos) => void;
 }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(start?.i ?? 0);
   const [picked, setPicked] = useState<string | null>(null);
-  const [correct, setCorrect] = useState(0);
+  const [correct, setCorrect] = useState(start?.correct ?? 0);
   const q = questions[i];
+
+  // 마지막 문제를 답하고 넘어가기 전에 닫았다가 이어 하면 더 낼 문제가 없다. 바로 다음 단계로
+  const nothingLeft = useRef(!q);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 처음 그릴 때 한 번만
+  useEffect(() => {
+    if (!nothingLeft.current) return;
+    nothingLeft.current = false;
+    onDone({ correct, total: questions.length });
+  }, []);
 
   useEffect(
     () => onProgress?.(i / questions.length),
@@ -54,6 +70,7 @@ export function WordRound({
     setPicked(choice);
     const ok = choice === q.answer;
     if (q.kind === "fill") onAnswer?.(q.answer, ok, choice as CardId);
+    onPos?.({ i: i + 1, correct: correct + (ok ? 1 : 0) });
     void playWord(q.word.kana);
     setTimeout(() => next(ok), ok ? 900 : 1800);
   };

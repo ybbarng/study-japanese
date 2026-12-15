@@ -215,6 +215,7 @@ export function KanaHome() {
 
       <LessonList
         completed={completed}
+        drafts={data.drafts}
         lessonDoneAt={data.lessons}
         nowMs={now}
         nextId={

@@ -1,7 +1,9 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import { LESSONS, type Lesson } from "@/lib/kana/lessons";
+import type { Rng } from "@/lib/kana/quiz";
 import {
   pickTypeWords,
   rulesBefore,
@@ -30,17 +32,27 @@ const HINT_TEXT: Record<TypeHint, string> = {
 export function LessonTypeStep({
   lesson,
   day,
+  rng,
   onProgress,
   onDone,
+  start,
+  onPos,
 }: {
   lesson: Lesson;
   /** 과정의 날(1~25). 힌트를 줄이는 기준 */
   day: number;
   onProgress: (f: number) => void;
   onDone: (result: TypeResult) => void;
+  /** 낱말을 고르는 난수. 이어 할 때 같은 낱말이 나오게 레슨 씨앗으로 만든 것을 준다 */
+  rng: Rng;
+  /** 멈췄던 낱말(lesson-draft.ts). 있으면 규칙 화면을 건너뛴다 */
+  start?: StepPos;
+  onPos?: (pos: StepPos) => void;
 }) {
-  const [phase, setPhase] = useState<"rules" | "typing">("rules");
-  const [words] = useState(() => pickTypeWords(lesson, Math.random));
+  const [phase, setPhase] = useState<"rules" | "typing">(
+    start ? "typing" : "rules",
+  );
+  const [words] = useState(() => pickTypeWords(lesson, rng));
   const rules = useMemo(() => rulesOfLesson(lesson), [lesson]);
   const earlier = useMemo(() => rulesBefore(LESSONS, lesson.id), [lesson.id]);
   const hints = useMemo(
@@ -61,6 +73,8 @@ export function LessonTypeStep({
         hints={hints}
         onProgress={onProgress}
         onDone={onDone}
+        start={start}
+        onPos={onPos}
       />
     );
 
@@ -104,7 +118,12 @@ export function LessonTypeStep({
       )}
 
       <div className="mt-auto pt-2">
-        <PrimaryButton onClick={() => setPhase("typing")}>
+        <PrimaryButton
+          onClick={() => {
+            setPhase("typing");
+            onPos?.({ i: 0 });
+          }}
+        >
           쳐 보기
         </PrimaryButton>
       </div>

@@ -1,4 +1,5 @@
 import { drillPool } from "./drill";
+import { draftLabel } from "./lesson-draft";
 import { LESSON_BY_ID, LESSONS, nextLesson } from "./lessons";
 import { dailyReviewQueue, pickDictation } from "./maintain";
 import { pairQueue } from "./pairs";
@@ -102,8 +103,9 @@ export function todayFlow(data: KanaData, now: number): FlowStep[] {
         id: "lesson",
         href: `/kana/lesson/${l.id}`,
         title: lessonTitle(l.id),
-        sub:
-          l.kind === "check"
+        sub: data.drafts[l.id]
+          ? `하던 곳: ${draftLabel(data.drafts[l.id])}부터 이어서 해요`
+          : l.kind === "check"
             ? "새 글자 없이 시간 재는 점검 → 틀린 글자 되돌리기 → 낱말 읽기"
             : `일무따 ${l.lecture}강 듣고 → 새 글자 → 섞어 복습 → 게임 → 입력 → 강의 낱말 읽기`,
         // 새 글자 날은 입력 단계(낱말 3개)로 1~2분 늘어 14분, 점검일은 12분

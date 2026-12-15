@@ -10,6 +10,7 @@ import {
 import { recordActivity, recordAnswer } from "@/lib/activity/record";
 import type { CardId } from "./data";
 import { applyDrillResult, type DrillResult } from "./drill";
+import type { LessonDraft } from "./lesson-draft";
 import { migrateLessons } from "./lesson-migrate";
 import * as S from "./state";
 
@@ -18,6 +19,12 @@ interface KanaActions {
   /** 문제에 답했다. 틀렸을 때 고른 글자(`picked`)를 주면 헷갈린 짝도 적는다 */
   answer: (id: CardId, correct: boolean, picked?: CardId, now?: number) => void;
   completeLesson: (lessonId: string, now?: number) => void;
+  /** 레슨을 멈춘 자리를 적는다. null이면 지운다(state.ts `saveDraft`) */
+  saveDraft: (
+    lessonId: string,
+    draft: Omit<LessonDraft, "at"> | null,
+    now?: number,
+  ) => void;
   /** "오늘 할 것"의 한 단계를 끝냈다 */
   markDone: (step: string, now?: number) => void;
   /** 주간 점검을 끝냈다 */
@@ -88,6 +95,7 @@ const pickData = (s: KanaStore): S.KanaData => ({
   pairs: s.pairs,
   today: s.today,
   drills: s.drills,
+  drafts: s.drafts,
 });
 
 export const useKanaStore = create<KanaStore>()(
@@ -109,6 +117,8 @@ export const useKanaStore = create<KanaStore>()(
       },
       completeLesson: (lessonId, now = Date.now()) =>
         set(S.completeLesson(pickData(get()), lessonId, now)),
+      saveDraft: (lessonId, draft, now = Date.now()) =>
+        set(S.saveDraft(pickData(get()), lessonId, draft, now)),
       markDone: (step, now = Date.now()) =>
         set(S.markDone(pickData(get()), step, now)),
       recordCheck: (check, week, now = Date.now()) => {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSound } from "@/lib/kana/data";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import type { Word } from "@/lib/kana/lessons";
 import { kanaToRomaji, tokenize } from "@/lib/kana/text";
 import s from "./kana.module.css";
@@ -13,6 +14,8 @@ export function WordsStep({
   onDone,
   onProgress,
   intro,
+  start,
+  onPos,
 }: {
   /** `from`이 있으면(교재 낱말) 어디서 나온 낱말인지 작게 붙인다 */
   words: (Word & { from?: string })[];
@@ -20,10 +23,13 @@ export function WordsStep({
   onProgress: (f: number) => void;
   /** 위 안내 글을 바꾼다 */
   intro?: React.ReactNode;
+  /** 멈췄던 낱말(lesson-draft.ts). `correct`는 거기까지 읽은 낱말 수 */
+  start?: StepPos;
+  onPos?: (pos: StepPos) => void;
 }) {
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(Math.min(start?.i ?? 0, words.length - 1));
   const [shown, setShown] = useState(false);
-  const [read, setRead] = useState(0);
+  const [read, setRead] = useState(start?.correct ?? 0);
   const word = words[i];
 
   useEffect(() => onProgress(i / words.length), [i, words.length, onProgress]);
@@ -35,6 +41,7 @@ export function WordsStep({
     else {
       setI(i + 1);
       setShown(false);
+      onPos?.({ i: i + 1, correct: r });
     }
   };
 

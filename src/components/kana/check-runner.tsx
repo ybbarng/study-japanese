@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { CardId } from "@/lib/kana/data";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import type { Question } from "@/lib/kana/quiz";
 import { useKanaStore } from "@/lib/kana/store";
 import { type QuizResult, QuizRunner } from "./quiz-runner";
@@ -21,17 +22,23 @@ export function CheckRunner({
   questions,
   onDone,
   onProgress,
+  start,
+  onPos,
 }: {
   questions: Question[];
   onDone: (r: CheckResult) => void;
   onProgress?: (f: number) => void;
+  /** 멈췄던 문제(lesson-draft.ts). 시간은 멈춘 동안을 빼고 거기까지 걸린 시간에 이어 잰다 */
+  start?: StepPos;
+  onPos?: (pos: StepPos) => void;
 }) {
   const answer = useKanaStore((st) => st.answer);
-  const started = useRef(0);
-  const [sec, setSec] = useState(0);
+  const [before] = useState(start?.ms ?? 0);
+  const [mountedAt] = useState(() => Date.now());
+  const started = useRef(mountedAt - before);
+  const [sec, setSec] = useState(Math.floor(before / 1000));
 
   useEffect(() => {
-    started.current = Date.now();
     const t = setInterval(
       () => setSec(Math.floor((Date.now() - started.current) / 1000)),
       500,
@@ -50,6 +57,8 @@ export function CheckRunner({
         retry={false}
         onAnswer={(id, ok, picked) => answer(id, ok, picked)}
         onProgress={onProgress}
+        start={start}
+        onPos={(pos) => onPos?.({ ...pos, ms: Date.now() - started.current })}
         onDone={(r: QuizResult) =>
           onDone({
             total: r.total,

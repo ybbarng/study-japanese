@@ -5,6 +5,13 @@ import {
   readSrsCard,
 } from "@/lib/srs-shape";
 import { ALL_CARD_IDS, type CardId } from "./data";
+import {
+  dropDraft,
+  type LessonDraft,
+  type LessonDrafts,
+  putDraft,
+  readDrafts,
+} from "./lesson-draft";
 import { migrateLessons } from "./lesson-migrate";
 import { type CardState, newCard, review } from "./srs";
 
@@ -34,6 +41,8 @@ export interface KanaData {
   today: TodayDone;
   /** 빠르게 쓰기(소리 듣고 쓰기 드릴) 글자별 기록. 쓰는 방식마다 따로(손 쓰기와 자판은 걸리는 시간이 다르다, drill.ts) */
   drills: Record<DrillMode, Partial<Record<CardId, DrillStat>>>;
+  /** 하다 멈춘 레슨·첫 읽기 id → 멈춘 자리(lesson-draft.ts) */
+  drafts: LessonDrafts;
 }
 
 /** 빠르게 쓰기 방식: 손으로 그리기 / 자판(로마자) 입력 */
@@ -121,6 +130,7 @@ export function emptyKanaData(now = 0): KanaData {
     pairs: {},
     today: { day: "", done: [] },
     drills: { hand: {}, keys: {} },
+    drafts: {},
   };
 }
 
@@ -267,8 +277,31 @@ export function completeLesson(
   lessonId: string,
   now: number,
 ): KanaData {
-  if (data.lessons[lessonId]) return touch(data, now);
-  return touch({ ...data, lessons: { ...data.lessons, [lessonId]: now } }, now);
+  const drafts = dropDraft(data.drafts, lessonId);
+  if (data.lessons[lessonId]) return touch({ ...data, drafts }, now);
+  return touch(
+    { ...data, drafts, lessons: { ...data.lessons, [lessonId]: now } },
+    now,
+  );
+}
+
+/**
+ * 레슨을 멈춘 자리를 적는다. null이면 지운다("처음부터"). 장을 넘긴 것만으로 공부한 날이 되지 않게
+ * 공부한 날은 적지 않고 바뀐 시각만 올린다(서버와 맞추려고).
+ */
+export function saveDraft(
+  data: KanaData,
+  lessonId: string,
+  draft: Omit<LessonDraft, "at"> | null,
+  now: number,
+): KanaData {
+  return {
+    ...data,
+    updatedAt: now,
+    drafts: draft
+      ? putDraft(data.drafts, lessonId, { ...draft, at: now })
+      : dropDraft(data.drafts, lessonId),
+  };
 }
 
 /** 최고 기록. `higherIsBetter`가 거짓이면(걸린 시간 등) 작을수록 좋다. */
@@ -443,6 +476,7 @@ export function serializeKanaData(data: KanaData): string {
     pairs,
     today,
     drills,
+    drafts,
   } = data;
   return JSON.stringify({
     version,
@@ -457,6 +491,7 @@ export function serializeKanaData(data: KanaData): string {
     pairs,
     today,
     drills,
+    drafts,
   });
 }
 
@@ -486,5 +521,6 @@ export function parseKanaData(json: string): KanaData {
     pairs: raw.pairs === undefined ? {} : readNumbers(raw.pairs, "pairs"),
     today: readToday(raw.today),
     drills: readDrills(raw.drills),
+    drafts: readDrafts(raw.drafts),
   };
 }

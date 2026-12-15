@@ -12,6 +12,7 @@ import {
   parseCardId,
 } from "@/lib/kana/data";
 import { hintFor } from "@/lib/kana/hints";
+import type { StepPos } from "@/lib/kana/lesson-draft";
 import { introKeyAction } from "@/lib/kana/lesson-side";
 import type { Lesson } from "@/lib/kana/lessons";
 import { kanaToRomaji } from "@/lib/kana/text";
@@ -30,6 +31,8 @@ export function IntroStep({
   onDone,
   onProgress,
   onCard,
+  start,
+  onPos,
 }: {
   lesson: Lesson;
   cards: CardId[];
@@ -37,12 +40,15 @@ export function IntroStep({
   onProgress: (f: number) => void;
   /** 지금 보이는 글자(설명 장이면 null). PC 곁칸이 그 글자를 강조한다 */
   onCard?: (id: CardId | null) => void;
+  /** 멈췄던 장(lesson-draft.ts) */
+  start?: StepPos;
+  onPos?: (pos: StepPos) => void;
 }) {
   const pages: Page[] = [
     ...(lesson.notes ?? []).map((n) => ({ kind: "note" as const, ...n })),
     ...cards.map((id) => ({ kind: "card" as const, id })),
   ];
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(Math.min(start?.i ?? 0, pages.length - 1));
   const page = pages[i];
   const pageCard = page.kind === "card" ? page.id : null;
 
@@ -52,7 +58,10 @@ export function IntroStep({
   const go = (d: number) => {
     const n = i + d;
     if (n >= pages.length) onDone();
-    else if (n >= 0) setI(n);
+    else if (n >= 0) {
+      setI(n);
+      onPos?.({ i: n });
+    }
   };
 
   // PC 키보드: Enter 다음, Backspace 앞, 1 소리 다시 듣기

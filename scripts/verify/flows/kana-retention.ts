@@ -276,6 +276,53 @@ export async function kanaRetentionFlow(opts: {
     },
   );
 
+  // 6-1. 레슨을 입력 단계에서 멈추고 나갔다가 가나 홈에서 이어 끝까지
+  await inPage(
+    "멈춘 레슨을 멈춘 단계부터 이어 끝냄",
+    kanaThrough(DAY_TO_RUN - 1),
+    async (page) => {
+      await page.clock.install();
+      await page.goto(`/kana/lesson/${lesson.id}`);
+      const doneText = `${DAY_TO_RUN}일째 끝!`;
+      const leave = new Error("여기서 나감");
+      const first = await runLessonDay(page, doneText, {
+        onTypeScreen: async (screen) => {
+          if (screen === "word") throw leave;
+        },
+      }).catch((e: unknown) => e);
+      if (first !== leave) throw first;
+      const draft = (await kanaState(page)).drafts[lesson.id];
+      await page.goto("/kana");
+      const card = page.locator("[data-today-step=lesson]");
+      await card.waitFor();
+      const cardText = ((await card.textContent()) ?? "").trim();
+      await ev.shot(page, `${tag}-6-resume-home`);
+      await card.click();
+      const notice = page.locator("[data-lesson-resumed]");
+      await notice.waitFor();
+      const step = await notice.getAttribute("data-lesson-resumed");
+      const shot = await ev.shot(page, `${tag}-6-resume-lesson`);
+      const rest = await runLessonDay(page, doneText);
+      const st = await kanaState(page);
+      ev.check({
+        flow,
+        view,
+        name: "멈춘 레슨을 멈춘 단계부터 이어 끝냄",
+        ok:
+          draft?.step === "type" &&
+          cardText.includes("하던 곳: 입력") &&
+          step === "type" &&
+          // 규칙 화면은 이미 봤으므로 건너뛰고 낱말 치기부터(그래서 seen에 type이 없다)
+          rest.typed.length === 3 &&
+          rest.seen.join() === "words" &&
+          st.lessons[lesson.id] > 0 &&
+          !st.drafts[lesson.id],
+        detail: `멈춘 단계 ${draft?.step} · 이어 연 단계 ${step} · 그 뒤 친 낱말 ${rest.typed.length}개, 지난 단계 ${rest.seen.join("·")} · 끝난 뒤 남은 자리 ${st.drafts[lesson.id] ? "있음" : "없음"}`,
+        shot,
+      });
+    },
+  );
+
   // 7. 새 화면도 받아 두어 끊긴 채 열림
   await inPage("끊겨도 새 가나 화면이 열림", null, async (page) => {
     await page.goto("/kana");

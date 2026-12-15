@@ -16,6 +16,7 @@ import {
   type LectureWord,
   lectureReadable,
 } from "@/lib/kana/lecture-words";
+import type { DraftResults, StepPos } from "@/lib/kana/lesson-draft";
 import {
   chartViewFor,
   INTRO_KEY_HELP,
@@ -35,6 +36,7 @@ import {
   makeQuestion,
   makeQuiz,
   type Question,
+  seededRng,
   shuffle,
 } from "@/lib/kana/quiz";
 import { useKanaStore } from "@/lib/kana/store";
@@ -51,10 +53,10 @@ import {
   LessonProgressPanel,
 } from "./lesson-side";
 import { LessonTypeStep } from "./lesson-type-step";
-import { type QuizResult, QuizRunner } from "./quiz-runner";
-import type { TypeResult } from "./type-step";
+import { QuizRunner } from "./quiz-runner";
 import { cn, Glyph, Screen, SecondaryButton } from "./ui";
-import { WordRound, type WordRoundResult } from "./word-round";
+import { type DraftHandle, useLessonDraft } from "./use-lesson-draft";
+import { WordRound } from "./word-round";
 import { WordsStep } from "./words-step";
 import { WritePad } from "./write-pad";
 
@@ -126,21 +128,30 @@ export function LessonRunner({
 }) {
   const lesson = LESSON_BY_ID.get(lessonId);
   if (!lesson) throw new Error(`없는 레슨: ${lessonId}`);
-  if (lesson.kind === "check")
-    return <CheckDay lesson={lesson} lectureWords={lectureWords} />;
-  return <NewDay lesson={lesson} lectureWords={lectureWords} />;
+  const { key, ...resume } = useLessonDraft(lessonId);
+  const Day = lesson.kind === "check" ? CheckDay : NewDay;
+  return (
+    <Day
+      key={key}
+      lesson={lesson}
+      lectureWords={lectureWords}
+      resume={resume}
+    />
+  );
 }
 
 function NewDay({
   lesson,
   lectureWords,
+  resume,
 }: {
   lesson: Lesson;
   lectureWords: LectureWord[];
+  resume: DraftHandle;
 }) {
   const introduce = useKanaStore((st) => st.introduce);
   const answer = useKanaStore((st) => st.answer);
-  const completeLesson = useKanaStore((st) => st.completeLesson);
+  const { draft } = resume;
 
   const cards = useMemo(() => lessonCards(lesson), [lesson]);
   const withAudio = cards.some((c) => hasAudio(parseCardId(c).soundId));
@@ -149,25 +160,38 @@ function NewDay({
   const learned = useMemo(() => learnedThrough(lesson.id), [lesson.id]);
   const lessonIndex = LESSONS.findIndex((l) => l.id === lesson.id);
 
-  const [step, setStep] = useState<StepKey>("intro");
+  const [step, setStep] = useState<StepKey>(
+    () => STEPS.find((x) => x.key === draft?.step)?.key ?? "intro",
+  );
+  /** 멈췄던 단계에서만 그 안의 자리를 준다 */
+  const startOf = (k: StepKey) => (draft?.step === k ? draft.pos : undefined);
   const [sub, setSub] = useState(0);
-  const [quizResult, setQuizResult] = useState<QuizResult | null>(null);
-  const [mixResult, setMixResult] = useState<QuizResult | null>(null);
-  const [gameResult, setGameResult] = useState<WordRoundResult | null>(null);
-  const [typeResult, setTypeResult] = useState<TypeResult | null>(null);
+  const [results, setResults] = useState<DraftResults>(draft?.results ?? {});
   const [wordsRead, setWordsRead] = useState(0);
-  const [writeIndex, setWriteIndex] = useState(0);
+  const writing = useMemo(() => pickWriting(cards, isBasic), [cards, isBasic]);
+  const [writeIndex, setWriteIndex] = useState(() =>
+    Math.min(startOf("write")?.i ?? 0, writing.length - 1),
+  );
   useLessonActivity(lesson.id, step);
 
+  // 문제·낱말은 씨앗으로 만들어, 이어 할 때 멈추기 전과 같은 것이 같은 차례로 나오게 한다
+  const [seed] = useState(
+    () => draft?.seed ?? Math.floor(Math.random() * 2 ** 31),
+  );
   const quiz = useMemo(
     () =>
-      makeQuiz(cards, Math.min(cards.length * 2, 20), Math.random, withAudio),
-    [cards, withAudio],
+      makeQuiz(
+        cards,
+        Math.min(cards.length * 2, 20),
+        seededRng(seed),
+        withAudio,
+      ),
+    [cards, withAudio, seed],
   );
-  const writing = useMemo(() => pickWriting(cards, isBasic), [cards, isBasic]);
 
   // ② 섞어 복습: 앞날까지 배운 글자(오늘 글자 빼고)에서 잊을 때가 된 것 먼저
   const [mix] = useState<Question[]>(() => {
+    if (draft?.step === "mix" && draft.questions) return draft.questions;
     const all = useKanaStore.getState().cards;
     const today = new Set<string>(cards);
     const prior = Object.fromEntries(
@@ -193,10 +217,10 @@ function NewDay({
           new Set(LESSONS.slice(0, lessonIndex + 1).map((l) => l.id)),
         ),
         [...learned.cards],
-        Math.random,
+        seededRng(seed + 1),
         GAME_SIZE,
       ),
-    [lessonIndex, learned],
+    [lessonIndex, learned, seed],
   );
 
   // ④ 낱말 읽기: 방금 들은 강의 낱말 중 읽히는 것 → 레슨 낱말
@@ -205,19 +229,30 @@ function NewDay({
     [lectureWords, lesson.lecture, learned],
   );
   const [readWords] = useState(() =>
-    dayReadWords(lectureStat, shuffle(lesson.words, Math.random)),
+    dayReadWords(lectureStat, shuffle(lesson.words, seededRng(seed + 2))),
   );
 
   const stepIndex = STEPS.findIndex((x) => x.key === step);
   const progress =
     step === "done" ? 1 : (stepIndex + Math.min(sub, 0.99)) / STEPS.length;
   const onProgress = useCallback((f: number) => setSub(f), []);
-  const goto = (k: StepKey) => {
+  /** 다음에 할 자리를 적어 둔다. 여기서 화면을 닫아도 이 자리부터 이어 한다 */
+  const keep = (k: StepKey, pos?: StepPos, r: DraftResults = results) =>
+    resume.save({
+      seed,
+      step: k,
+      pos,
+      results: r,
+      questions: k === "mix" ? mix : undefined,
+    });
+  const goto = (k: StepKey, r: DraftResults = results) => {
     // 문제가 없는 단계(첫날의 섞어 복습 등)는 건너뛴다
-    if (k === "mix" && mix.length === 0) return goto("game");
-    if (k === "game" && game.length === 0) return goto("type");
+    if (k === "mix" && mix.length === 0) return goto("game", r);
+    if (k === "game" && game.length === 0) return goto("type", r);
     setSub(0);
+    setResults(r);
     setStep(k);
+    if (k !== "done") keep(k, undefined, r);
   };
 
   const nextWriting = () => {
@@ -225,10 +260,17 @@ function NewDay({
     else {
       setWriteIndex(writeIndex + 1);
       setSub((writeIndex + 1) / writing.length);
+      keep("write", { i: writeIndex + 1 });
     }
   };
 
   const nextLesson = LESSONS[lessonIndex + 1];
+  const {
+    quiz: quizResult,
+    mix: mixResult,
+    game: gameResult,
+    type: typeResult,
+  } = results;
 
   // PC 곁칸: 지금 글자, 퀴즈에서 푼 글자, 앞 레슨까지 배운 글자(비교할 짝 고르기)
   const [introCard, setIntroCard] = useState<CardId | null>(null);
@@ -325,6 +367,7 @@ function NewDay({
       <p className="pt-3 pb-2 text-center text-sm text-ink-faint">
         {lessonIndex + 1}일째 · {scriptName} · {lesson.title}
       </p>
+      {resume.notice}
 
       {step === "intro" && (
         <IntroStep
@@ -332,6 +375,8 @@ function NewDay({
           cards={cards}
           onProgress={onProgress}
           onCard={setIntroCard}
+          start={startOf("intro")}
+          onPos={(pos) => keep("intro", pos)}
           onDone={() => {
             introduce(cards);
             goto("quiz");
@@ -347,10 +392,11 @@ function NewDay({
             setAnswered((a) => [...a, { id, ok }]);
           }}
           onProgress={onProgress}
+          start={startOf("quiz")}
+          onPos={(pos) => keep("quiz", pos)}
           onDone={(r) => {
-            setQuizResult(r);
             setAnswered([]);
-            goto("write");
+            goto("write", { ...results, quiz: r });
           }}
         />
       )}
@@ -385,10 +431,14 @@ function NewDay({
               setAnswered((a) => [...a, { id, ok }]);
             }}
             onProgress={onProgress}
-            onDone={(r) => {
-              setMixResult(r);
-              goto("game");
-            }}
+            start={startOf("mix")}
+            onPos={(pos) => keep("mix", pos)}
+            onDone={(r) =>
+              goto("game", {
+                ...results,
+                mix: { correct: r.correct, total: r.total },
+              })
+            }
           />
         </>
       )}
@@ -402,10 +452,9 @@ function NewDay({
             questions={game}
             onProgress={onProgress}
             onAnswer={(id, ok, picked) => answer(id, ok, picked)}
-            onDone={(r) => {
-              setGameResult(r);
-              goto("type");
-            }}
+            start={startOf("game")}
+            onPos={(pos) => keep("game", pos)}
+            onDone={(r) => goto("type", { ...results, game: r })}
           />
         </>
       )}
@@ -414,11 +463,11 @@ function NewDay({
         <LessonTypeStep
           lesson={lesson}
           day={lessonIndex + 1}
+          rng={seededRng(seed + 3)}
           onProgress={onProgress}
-          onDone={(r) => {
-            setTypeResult(r);
-            goto("words");
-          }}
+          start={startOf("type")}
+          onPos={(pos) => keep("type", pos)}
+          onDone={(r) => goto("words", { ...results, type: r })}
         />
       )}
 
@@ -427,9 +476,11 @@ function NewDay({
           words={readWords}
           intro={lectureIntro}
           onProgress={onProgress}
+          start={startOf("words")}
+          onPos={(pos) => keep("words", pos)}
           onDone={(n) => {
             setWordsRead(n);
-            completeLesson(lesson.id);
+            resume.complete();
             goto("done");
           }}
         />

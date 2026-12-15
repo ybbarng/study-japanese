@@ -11,11 +11,11 @@ import { BRIDGE_KEY_HELP, bridgeKeyAction } from "@/lib/bridge/keys";
 import type { BridgeSentence as Sentence } from "@/lib/bridge/pick";
 import { lessonLabel } from "@/lib/ilmuta/labels";
 import { ilmutaMediaUrl } from "@/lib/ilmuta/media";
-import { useKanaStore } from "@/lib/kana/store";
 import type { Track } from "@/lib/player/queue";
 import { BridgeSentence } from "./bridge-sentence";
 import s from "./kana.module.css";
 import { cn, PrimaryButton, Screen, SecondaryButton } from "./ui";
+import { type DraftHandle, useLessonDraft } from "./use-lesson-draft";
 
 function exampleTrack(x: Sentence): Track {
   return {
@@ -36,18 +36,27 @@ function lessonsLabel(sentences: Sentence[]): string {
 
 const plainText = (x: Sentence) => x.pieces.map((p) => p.text).join("");
 
-/** 다리 레슨: 배운 글자로 일무따 예문을 한 줄씩 읽고, 다 읽으면 그 강으로 */
-export function BridgeReader({
+/** 다리 레슨: 배운 글자로 일무따 예문을 한 줄씩 읽고, 다 읽으면 그 강으로. 멈췄던 문장부터 이어 읽는다 */
+export function BridgeReader(props: { bridge: Bridge; sentences: Sentence[] }) {
+  const { key, ...resume } = useLessonDraft(props.bridge.id);
+  return <BridgeReading key={key} {...props} resume={resume} />;
+}
+
+function BridgeReading({
   bridge,
   sentences,
+  resume,
 }: {
   bridge: Bridge;
   sentences: Sentence[];
+  resume: DraftHandle;
 }) {
-  const [i, setI] = useState(-1); // -1: 들어가는 말
+  // -1: 들어가는 말
+  const [i, setI] = useState(() =>
+    Math.min(resume.draft?.pos?.i ?? -1, sentences.length - 1),
+  );
   const [meaning, setMeaning] = useState(false);
   const [sounds, setSounds] = useState(false);
-  const completeLesson = useKanaStore((st) => st.completeLesson);
   const play = usePlay();
   const now = useNowPlaying();
   const router = useRouter();
@@ -58,7 +67,8 @@ export function BridgeReader({
     setI(next);
     setMeaning(false);
     setSounds(false);
-    if (next >= sentences.length) completeLesson(bridge.id);
+    if (next >= sentences.length) resume.complete();
+    else resume.save({ seed: 0, step: "read", pos: { i: next }, results: {} });
   };
 
   // PC 키보드: Enter 다음, Backspace 앞, 1·2·3 한글 소리·듣기·뜻
@@ -270,6 +280,7 @@ export function BridgeReader({
       <p className="pt-2 text-center text-sm text-ink-soft">
         일무따 {lessonLabel(x.lessonNo)} · 소리 내어 읽어 보세요
       </p>
+      {resume.notice}
       <div
         key={i}
         className={cn(
