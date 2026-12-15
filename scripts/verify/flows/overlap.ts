@@ -123,6 +123,10 @@ export async function overlapFlow(opts: {
             shot ??= s;
           }
         });
+        // 여기서 넣은 가나 진도를 시험 서버에 올리지 않는다. 다음 화면(PC)의 다른 흐름이 빈 진도에서 시작한다
+        await page.route("**/api/state/**", (route) =>
+          route.request().method() === "GET" ? route.continue() : route.abort(),
+        );
         await seedKana(page, kanaThrough(doneDays));
         try {
           await fn(page);
