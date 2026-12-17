@@ -40,6 +40,12 @@ export const STROKE_RULES = {
   bendKeep: 0.15,
   /** 그은 획의 휨을 찾을 때 본보기 휨 자리 앞뒤로 볼 점 수(32점 기준) */
   bendWindow: 5,
+  /**
+   * 쓴 자리에 맞춰 볼 때(`judgeFreeStroke`) 쓴 글씨를 본보기 크기로 줄이고 늘리는 배율의 끝.
+   * 이보다 크거나 작게 쓴 것은 맞추지 않는다(점 같은 낙서가 획으로 부풀지 않게)
+   */
+  fitMin: 0.7,
+  fitMax: 2.5,
 };
 
 /** 이웃 점 평균으로 손떨림을 누그러뜨린다. 시작·끝 점은 그대로 둔다 */
@@ -196,6 +202,51 @@ export function judgeStroke(
     if (kept !== null && kept < rules.bendKeep) return { kind: "off" };
   }
   return { kind: "ok" };
+}
+
+/**
+ * 본보기 없이 쓰는 중에 방금 그은 획(`drawn`의 마지막)을 판정한다. 본보기 자리로 보고, 그것으로
+ * 틀렸으면 지금까지 쓴 획 묶음을 본보기의 같은 획들 상자에 맞춘 뒤 다시 본다. 본보기가 보이지 않아
+ * 작게 쓰거나 한쪽에 치우쳐 쓰기 쉬운데, 그 크기와 자리는 틀린 것으로 치지 않는다. 앞에 쓴 획과의
+ * 사이는 그대로 견주므로 획순·방향·모양이 틀린 것은 계속 잡는다.
+ */
+export function judgeFreeStroke(
+  drawn: readonly (readonly Pt[])[],
+  expected: readonly (readonly Pt[])[],
+  size: number,
+  rules = STROKE_RULES,
+): StrokeVerdict {
+  const index = drawn.length - 1;
+  const last = drawn[index];
+  if (!last || !expected[index]) return { kind: "off" };
+  const placed = judgeStroke(
+    last,
+    expected,
+    index,
+    size,
+    rules.nearFree,
+    rules,
+  );
+  if (placed.kind === "ok" && index === 0) return placed;
+  const to = boundsOf(expected.slice(0, index + 1));
+  const from = boundsOf(drawn);
+  const k = Math.max(to.w, to.h) / Math.max(from.w, from.h, 1e-6);
+  if (k < rules.fitMin || k > rules.fitMax) return placed;
+  const fitted = judgeStroke(
+    fitTo(drawn, to)[index],
+    expected,
+    index,
+    size,
+    rules.near,
+    rules,
+  );
+  if (fitted.kind === "ok") return fitted;
+  // 작게 쓴 획은 본보기의 다른 획 가까이에 놓이기도 한다. 앞에 쓴 획과 자리가 뒤바뀌었으면 순서가 틀렸다
+  const swapped = fitted.kind === "order" && fitted.matches < index;
+  if (placed.kind === "ok") return swapped ? fitted : placed;
+  // 틀린 까닭은 뚜렷한 쪽(방향·순서)으로 알려 준다. 첫 획은 견줄 앞 획이 없어, 맞추고 나면
+  // 몇 번째 획인지 알 수 없으므로 본보기 자리로 본 까닭을 쓴다
+  return index === 0 || fitted.kind === "off" ? placed : fitted;
 }
 
 export interface StrokeIssue {

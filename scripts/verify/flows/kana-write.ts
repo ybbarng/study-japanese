@@ -176,4 +176,33 @@ export async function kanaWriteFlow(opts: {
     detail: `안내: ${kiRight}`,
     shot: await ev.shot(page, `${tag}-7-ki-pass`),
   });
+
+  // 본보기가 안 보이면 작게·한쪽에 쓰기 쉽다. 크기와 자리는 틀린 것으로 치지 않는다(2026-12-17 사용자가 고름)
+  const small = (await guideStrokes(page)).map((st) =>
+    st.map(([x, y]): [number, number] => [0.08 + x * 0.5, 0.08 + y * 0.5]),
+  );
+  await clear();
+  for (const st of small) await drawStroke(page, pad, st);
+  const kiSmall = await read();
+  ev.check({
+    flow,
+    view,
+    name: "작게 치우쳐 쓴 き도 통과",
+    ok: kiSmall.startsWith("다 썼어요! 획순·방향 모두 맞았어요"),
+    detail: `안내: ${kiSmall}`,
+    shot: await ev.shot(page, `${tag}-8-ki-small`),
+  });
+
+  await clear();
+  await drawStroke(page, pad, small[1]);
+  await drawStroke(page, pad, small[0]);
+  const kiSwapped = await read();
+  ev.check({
+    flow,
+    view,
+    name: "작게 쓰면서 획순을 바꾸면 막힘",
+    ok: /그건 1번째 획이에요/.test(kiSwapped),
+    detail: `안내: ${kiSwapped}`,
+    shot: await ev.shot(page, `${tag}-9-ki-small-swapped`),
+  });
 }

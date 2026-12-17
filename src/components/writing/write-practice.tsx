@@ -20,7 +20,7 @@ import {
   strokeFeedback,
 } from "@/lib/writing/practice";
 import type { WritingItem, WritingSet } from "@/lib/writing/sets";
-import { judgeStroke, STROKE_RULES } from "@/lib/writing/stroke-check";
+import { judgeFreeStroke, judgeStroke } from "@/lib/writing/stroke-check";
 import { CharPicker, type ItemMark } from "./char-picker";
 import { InkCanvas, type InkHandle, toLayoutUnits } from "./ink-canvas";
 import { playDuration, StrokeGuide, StrokeSteps } from "./stroke-guide";
@@ -121,13 +121,16 @@ export function WritePractice({
     return () => window.removeEventListener("keydown", onKey);
   }, [goNext, reset]);
 
-  const onStroke = (stroke: { x: number; y: number }[]) => {
+  const onStroke = () => {
     const layout = guide.layout;
-    const box = ink.current?.box();
+    const pad = ink.current;
+    const box = pad?.box();
     if (!layout || !box || complete) return;
-    const [mine] = toLayoutUnits([stroke], box, layout.size);
-    const near = stage === 3 ? STROKE_RULES.nearFree : STROKE_RULES.near;
-    const v = judgeStroke(mine, guide.points, done, layout.size, near);
+    const written = toLayoutUnits(pad?.strokes() ?? [], box, layout.size);
+    const v =
+      stage === 3
+        ? judgeFreeStroke(written, guide.points, layout.size)
+        : judgeStroke(written[done], guide.points, done, layout.size);
     const f = strokeFeedback(v, done, total);
     setFeedback(f);
     if (!f.ok) {

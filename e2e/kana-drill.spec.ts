@@ -7,7 +7,7 @@ import {
   runLessonDay,
   seedKana,
 } from "./helpers/kana-day";
-import { traceGuide } from "./helpers/strokes";
+import { drawStroke, guideStrokes, traceGuide } from "./helpers/strokes";
 
 // 빠르게 쓰기(/kana/drill): 소리를 듣고 빨리 쓰는 유창성 연습. 배운 글자만, 자판·손 쓰기, 틀리면 다시 쓰기,
 // 범위 직접 고르기, 레슨 끝 "더 해 보기".
@@ -125,6 +125,36 @@ test("손으로 그리기: 본보기 없이 획순대로 쓰면 맞힌 것으로
   const st = await kanaState(page);
   expect(st.drills.hand[id]).toMatchObject({ n: 1, miss: 0 });
   expect(st.drills.keys).toEqual({});
+});
+
+test("손으로 그리기: 칸 구석에 절반 크기로 써도 획순과 모양이 맞으면 고쳐 쓴 획 없이 맞힌다", async ({
+  page,
+}) => {
+  await seedKana(page, kanaThrough(2));
+  await page.goto("/kana/drill");
+  await page.getByRole("button", { name: "손으로 그리기" }).click();
+  await page.getByRole("button", { name: "20문제" }).click();
+  await page.getByRole("button", { name: "시작" }).click();
+  const pad = page.getByLabel("빠르게 쓰기 칸");
+  await page
+    .locator("svg[data-stroke-guide] path[data-stroke]")
+    .first()
+    .waitFor({ state: "attached", timeout: 20_000 });
+  const id = await card(page);
+  for (const stroke of await guideStrokes(page))
+    await drawStroke(
+      page,
+      pad,
+      stroke.map(([x, y]) => [0.05 + x * 0.5, 0.05 + y * 0.5]),
+    );
+  await expect(page.locator(`[data-drill-card="${id}"]`)).toHaveAttribute(
+    "data-drill-phase",
+    "right",
+  );
+  expect((await kanaState(page)).drills.hand[id]).toMatchObject({
+    n: 1,
+    miss: 0,
+  });
 });
 
 test("범위를 직접 고르면 고른 글자만 나오고, 고른 범위와 방식은 다음에 열어도 남아 있다", async ({

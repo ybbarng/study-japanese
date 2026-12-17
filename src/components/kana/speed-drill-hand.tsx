@@ -19,7 +19,7 @@ import {
   speedOf,
 } from "@/lib/kana/drill";
 import { strokeFeedback } from "@/lib/writing/practice";
-import { judgeStroke, STROKE_RULES } from "@/lib/writing/stroke-check";
+import { judgeFreeStroke, judgeStroke } from "@/lib/writing/stroke-check";
 import {
   Correction,
   DrillSound,
@@ -110,13 +110,16 @@ export function HandItem({
     setReplay((n) => n + 1);
   };
 
-  const onStroke = (stroke: { x: number; y: number }[]) => {
+  const onStroke = () => {
     const layout = guide.layout;
-    const box = ink.current?.box();
+    const pad = ink.current;
+    const box = pad?.box();
     if (!layout || !box || phase === "right" || phase === "fixed") return;
-    const [mine] = toLayoutUnits([stroke], box, layout.size);
-    const near = phase === "fix" ? STROKE_RULES.near : STROKE_RULES.nearFree;
-    const v = judgeStroke(mine, guide.points, done, layout.size, near);
+    const written = toLayoutUnits(pad?.strokes() ?? [], box, layout.size);
+    const v =
+      phase === "fix"
+        ? judgeStroke(written[done], guide.points, done, layout.size)
+        : judgeFreeStroke(written, guide.points, layout.size);
     const f = strokeFeedback(v, done, total);
     if (!f.ok) {
       ink.current?.removeLast();

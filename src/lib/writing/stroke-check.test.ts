@@ -5,6 +5,7 @@ import { resample } from "./geometry";
 import { pathPoints } from "./path";
 import {
   issueText,
+  judgeFreeStroke,
   judgeStroke,
   judgeStrokes,
   STROKE_RULES,
@@ -182,7 +183,7 @@ function writeAlone(ch: string, drawn: Pt[][]): Outcome {
   const guide = guideOf(ch);
   for (const [i, s] of drawn.entries()) {
     if (i >= guide.length) break;
-    const v = judgeStroke(s, guide, i, CELL, STROKE_RULES.nearFree);
+    const v = judgeFreeStroke([...drawn.slice(0, i), s], guide, CELL);
     if (v.kind !== "ok") return { at: i, verdict: v };
   }
   return drawn.length >= guide.length ? "done" : "unfinished";
@@ -286,6 +287,17 @@ describe("가나 전체: 바른 획은 흔들리거나 크기·자리가 달라�
   it("오른쪽 아래로 조금 옮겨", () => {
     expect(failing((g) => shifted(g, 0.08 * CELL, 0.06 * CELL))).toEqual([]);
   });
+  it("절반 크기", () => {
+    expect(failing((g) => scaled(g, 0.5))).toEqual([]);
+  });
+  it.each([
+    ["왼쪽 위", -0.2, -0.2],
+    ["오른쪽 아래", 0.2, 0.2],
+  ])("60%% 크기로 %s에 치우쳐", (_, dx, dy) => {
+    expect(
+      failing((g) => shifted(scaled(g, 0.6), dx * CELL, dy * CELL)),
+    ).toEqual([]);
+  });
   it.each([1, 2, 3, 4, 5, 6, 7, 8])("점마다 흔들리게(무늬 %i)", (seed) => {
     expect(failing((g) => shaky(g, seed))).toEqual([]);
   });
@@ -335,11 +347,35 @@ describe("실제 가나로 혼자 쓰기: 지금 막는 것은 계속 막는다"
     });
   });
 
-  it("き의 첫 두 획 차례를 바꾸면 순서가 틀렸다", () => {
+  // 두 획이 닮아 첫 획만으로는 조금 낮게 쓴 것과 가릴 수 없다. 둘째 획이 그 위로 가면 안다
+  it("き의 첫 두 획 차례를 바꾸면 둘째 획에서 순서가 틀렸다", () => {
     const g = asDrawn(guideOf("き"));
     expect(writeAlone("き", [g[1], g[0], g[2], g[3]])).toEqual({
+      at: 1,
+      verdict: { kind: "order", matches: 0 },
+    });
+  });
+
+  it("き를 작게 쓰면서 첫 두 획 차례를 바꿔도 순서가 틀렸다", () => {
+    const g = scaled(guideOf("き"), 0.5);
+    expect(writeAlone("き", [g[1], g[0], g[2], g[3]])).toEqual({
+      at: 1,
+      verdict: { kind: "order", matches: 0 },
+    });
+  });
+
+  it("あ를 작게 쓰면서 마지막 획을 거꾸로 그으면 방향이 틀렸다", () => {
+    const g = scaled(guideOf("あ"), 0.5);
+    g[2] = [...g[2]].reverse();
+    expect(writeAlone("あ", g)).toEqual({
+      at: 2,
+      verdict: { kind: "reversed" },
+    });
+  });
+
+  it("칸에 점처럼 작게 그은 획은 본보기 크기로 부풀려 맞다고 하지 않는다", () => {
+    expect(writeAlone("き", scaled(guideOf("き"), 0.1))).toMatchObject({
       at: 0,
-      verdict: { kind: "order", matches: 1 },
     });
   });
 
