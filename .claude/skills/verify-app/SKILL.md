@@ -26,7 +26,7 @@ pnpm verify:app --flows lecture --book ilmunta --lesson 5
 pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 ```
 
-- `--flows`: `lecture`(재생·자막), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기), `kana-retention`(25일 과정 하루 레슨·오늘 할 것·주간 점검·헷갈리는 짝·받아쓰기·강 화면 가나 읽기), `kana-drill`(빠르게 쓰기: 배운 글자 범위, 자판 60초 판, 손 쓰기 한 문제, 실제 가나 소리, 레슨 끝 범위), `appendix`(특별 부록 화면과 45·51·52강 강의 속 길, 판정 이름 `appendix`·`lecture-aside`), `schedule`(기대 일정과 빠름·지연, 날짜는 `?now=`·clock으로), `buzz`(버즈챌린지 두 분기 화면, 날짜는 `?now=`로), `listen-history`(강 화면·지도·과 화면의 재생 기록), `resume`(이어 듣기: 다른 기기에서 멈춘 자리부터, 처음부터, 끝까지 들으면 지움, 방문자), `stats`(활동 기록이 쌓이는지와 통계 화면, 버즈·재생 기록 흐름 뒤에 돈다). 쉼표로 여럿.
+- `--flows`: `lecture`(재생·자막), `subtitle-fit`(실제 자막에서 가장 긴 줄이 폰·PC에서 잘리지 않는지), `pictures`(그림 비율, PC에서만), `kana-write`(써 보기), `kana-offline`(가나 받아 두기·끊긴 채 열기), `kana-retention`(25일 과정 하루 레슨·오늘 할 것·주간 점검·헷갈리는 짝·받아쓰기·강 화면 가나 읽기), `kana-drill`(빠르게 쓰기: 배운 글자 범위, 자판 60초 판, 손 쓰기 한 문제, 실제 가나 소리, 레슨 끝 범위), `appendix`(특별 부록 화면과 45·51·52강 강의 속 길, 판정 이름 `appendix`·`lecture-aside`), `schedule`(기대 일정과 빠름·지연, 날짜는 `?now=`·clock으로), `buzz`(버즈챌린지 두 분기 화면, 날짜는 `?now=`로), `listen-history`(강 화면·지도·과 화면의 재생 기록), `resume`(이어 듣기: 다른 기기에서 멈춘 자리부터, 처음부터, 끝까지 들으면 지움, 방문자), `stats`(활동 기록이 쌓이는지와 통계 화면, 버즈·재생 기록 흐름 뒤에 돈다). 쉼표로 여럿.
 - `--book`: 강의 흐름을 돌릴 책. `ilmuta`(일무따 강), `ilmunta`(일문따 과), 기본은 둘 다(`ilmuta,ilmunta`). 판정 이름은 일무따 `lecture`, 일문따 `lecture-ilmunta`. `pictures`는 일무따만 본다.
 - `--lesson`: 일무따 강·일문따 과 번호(기본 1, 두 책에 같이 쓴다). 고친 기능이 특정 강·과에 걸리면 그 번호로 돌린다.
 - 끝 코드 0이면 판정 전부 통과, 1이면 실패가 있거나 정리 뒤 증거가 사라졌거나 서버가 남았다.
@@ -54,6 +54,7 @@ pnpm verify:app --flows pictures --lesson 30 --min-picture-rate 0.5
 
 - [maps/lecture.md](maps/lecture.md) 일무따 강 화면 강의 재생: 재생 위치, 지금 하는 말 칸이 재생을 따라감
 - [maps/lecture-ilmunta.md](maps/lecture-ilmunta.md) 일문따 과 화면 강의 재생: 같은 판정을 과의 첫 강의(`L<과>-01`)로
+- [maps/subtitle-fit.md](maps/subtitle-fit.md) 자막이 잘리지 않음: 실제 자막에서 가장 긴 순간마다 글자가 화면에 다 그려졌는지, 접힌 재생기에서 읽던 글이 밀리지 않는지
 - [maps/pictures.md](maps/pictures.md) 낱말 그림 붙은 비율
 - [maps/kana-write.md](maps/kana-write.md) 가나 써 보기 채점
 - [maps/kana-offline.md](maps/kana-offline.md) 가나 화면 받아 두기: 저절로 받기, 끊겨도 가나 화면·소리·획 데이터, 받지 않았을 때 안내
