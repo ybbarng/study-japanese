@@ -4,14 +4,14 @@
  *   pnpm exec tsx scripts/context/apply-settled.ts <TSV 폴더> [--write]
  *
  * TSV 이름은 `<항목>.tsv`, 한 줄은 `시작초<탭>고친 글<탭>읽는 법<탭>뜻`. 고친 글이 `-`면 숨기고, `?`면 정하지 못한 줄이라 건너뛴다.
- * 고친 글에 한글이 있으면 한국어 줄이다. --write가 없으면 검사만 한다. 화면에 교재 글은 찍지 않는다(항목·시각·까닭만).
+ * 고친 글에 일본어가 없으면 한국어 줄이다. --write가 없으면 검사만 한다. 화면에 교재 글은 찍지 않는다(항목·시각·까닭만).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { rubyFromReading } from "@/lib/context/reading-ruby";
 import type { ReviewLine } from "@/lib/context/review";
 
-const HANGUL = /[가-힣]/u;
+const JAPANESE = /[ぁ-ゖァ-ヺ㐀-鿿々]/u;
 const KANJI = /[㐀-鿿々]/u;
 const READING = /^[ぁ-ゖァ-ヺー]+$/u;
 
@@ -46,7 +46,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
       continue;
     }
     const hidden = corrected === "-";
-    const korean = !hidden && HANGUL.test(corrected);
+    // 강사의 한국어 설명에 일본어 조사가 섞이기도 한다(「で로 연결」): 읽는 법도 뜻도 비워 둔 줄이다
+    const korean =
+      !hidden &&
+      (!JAPANESE.test(corrected) ||
+        (/[가-힣]/u.test(corrected) && reading === "" && ko === ""));
     if (!hidden && !korean) {
       if (ko === "") problems.push(`${at}: 뜻이 없음`);
       if (!READING.test(reading)) problems.push(`${at}: 읽는 법이 가나가 아님`);

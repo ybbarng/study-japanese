@@ -236,7 +236,8 @@ export function prepareReview<T extends Segment>(
     const corrected = line.corrected?.trim() ?? "";
     if (line.kind === "korean") {
       // 한국어 줄의 오타 고침: 고친 글에 한글이 있을 때만 바꾸고, 아니면 원래 줄 그대로
-      if (HANGUL.test(corrected)) {
+      // (짜임까지 보고 정한 줄은 "3." 같은 번호만 남기기도 한다)
+      if (HANGUL.test(corrected) || (line.settled && corrected !== "")) {
         out.koreanFixed++;
         next.push({ ...seg, text: corrected, lang: "ko" });
         // 「일본어 (뜻)」 꼴이면 일본어 카드로 올릴지도 본다(올리지 않으면 이 한국어 줄 그대로)
