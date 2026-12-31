@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
-import { STEP_LABEL, type StepId } from "@/lib/ilmuta/steps";
+import { type StepId, stepName } from "@/lib/ilmuta/steps";
 
 /** 학습 단계 표. 폰·좁은 PC는 가로로 흐르는 줄, 넓은 PC(xl)는 세로 목차(고정) */
 export function StepNav({
@@ -24,9 +24,7 @@ export function StepNav({
         className,
       )}
     >
-      <p className="hidden pb-2 text-xs text-ink-faint xl:block">
-        학습 단계 · {at + 1}/{steps.length}
-      </p>
+      <p className="hidden pb-2 text-xs text-ink-faint xl:block">학습 차례</p>
       {steps.map((s, i) => (
         <button
           key={s}
@@ -44,7 +42,7 @@ export function StepNav({
                 ),
           )}
         >
-          {i + 1}. {STEP_LABEL[s]}
+          {stepName(s)}
         </button>
       ))}
     </nav>

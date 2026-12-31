@@ -22,6 +22,19 @@ export const STEP_LABEL: Record<StepId, string> = {
   writing: "쓰기",
 };
 
+/** 책과 음성이 부르는 단계 번호("3단계 회화로 다지기"). 나머지는 이 사이트가 앞뒤에 붙인 구역이라 번호가 없다 */
+const BOOK_STAGE: Partial<Record<StepId, number>> = {
+  words: 1,
+  patterns: 2,
+  conversation: 3,
+};
+
+/** 단계 표에 적을 이름: 책에 있는 단계만 책의 번호를 단다 */
+export function stepName(step: StepId): string {
+  const stage = BOOK_STAGE[step];
+  return stage ? `${stage}단계 ${STEP_LABEL[step]}` : STEP_LABEL[step];
+}
+
 /** 글 없이 듣기만 하는 코너 */
 const LISTEN_ONLY: Example["kind"][] = ["dialogue", "exercise", "longReading"];
 

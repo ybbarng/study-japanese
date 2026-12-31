@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useDwell } from "@/components/activity/use-dwell";
 import { OfflineButton } from "@/components/offline/offline-button";
+import { useRefreshParts } from "@/components/player/use-refresh-parts";
 import { SectionQuiz } from "@/components/quiz/section-quiz";
 import { QuizSync } from "@/components/quiz/use-quiz-ready";
 import { PaceMark } from "@/components/schedule/pace-mark";
@@ -21,8 +22,8 @@ import { lessonLabel, registerLabel } from "@/lib/ilmuta/labels";
 import { ilmutaPlannedMs, ilmutaUnitPace } from "@/lib/ilmuta/schedule";
 import { currentSection } from "@/lib/ilmuta/sections";
 import type { LessonData } from "@/lib/ilmuta/server-data";
-import { STEP_LABEL, type StepId } from "@/lib/ilmuta/steps";
-import { lectureItem } from "@/lib/ilmuta/tracks";
+import { STEP_LABEL, type StepId, stepName } from "@/lib/ilmuta/steps";
+import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
 import { ilmutaPack } from "@/lib/offline/pack";
 import { isQuizStep } from "@/lib/quiz/build";
 import { LessonAside, LessonPlayerTop } from "./lesson-aside";
@@ -81,6 +82,7 @@ export function LessonFlow({
   // 지금 읽는 구역에 보이는 동안 머문 시간(활동 기록, 관리자만)
   useDwell("ilmuta", "step", `L${lesson.no}:${current}`);
   const listens = useListenIndex(data.listens);
+  useRefreshParts(() => lessonQueue(lesson));
   const register = registerLabel(lesson.register);
   // 기대 날짜와 상태. 강의를 끝까지 들으면 들은 기록을 다시 받아 바로 "빠름·제날"로 바뀐다
   const plannedMs = ilmutaPlannedMs(lesson.no);
@@ -239,7 +241,7 @@ export function LessonFlow({
         ) : null}
 
         <div className="lg:col-start-1 lg:row-start-3 xl:col-start-2 xl:row-start-2">
-          {steps.map((s, i) => {
+          {steps.map((s) => {
             const View = STEP_VIEW[s];
             return (
               <section
@@ -248,14 +250,14 @@ export function LessonFlow({
                 data-step-section={s}
                 aria-labelledby={`step-${s}-title`}
                 // 위에 붙은 재생기(폰)·여백(PC) 아래에 구역 머리가 오게
-                className="scroll-mt-24 pt-8 first:pt-5 lg:scroll-mt-6 lg:pt-12 lg:first:pt-6"
+                className="scroll-mt-32 pt-8 first:pt-5 lg:scroll-mt-6 lg:pt-12 lg:first:pt-6"
               >
                 {steps.length > 1 ? (
                   <h2
                     id={`step-${s}-title`}
                     className="mb-4 text-sm font-medium text-ink-faint"
                   >
-                    {i + 1}. {STEP_LABEL[s]}
+                    {stepName(s)}
                   </h2>
                 ) : (
                   <h2 id={`step-${s}-title`} className="sr-only">

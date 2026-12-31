@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeExample, fakeLesson } from "./__fixtures__/lesson";
-import { lessonSteps, listenOnlyExamples, parseStep } from "./steps";
+import { lessonSteps, listenOnlyExamples, parseStep, stepName } from "./steps";
 
 describe("강의 학습 단계", () => {
   it("글이 다 있는 강은 강의부터 쓰기까지 일곱 단계다", () => {
@@ -37,6 +37,20 @@ describe("강의 학습 단계", () => {
     expect(listenOnlyExamples(lesson).map((e) => e.id)).toEqual([
       "05-1",
       "05-6",
+    ]);
+  });
+});
+
+describe("단계 표의 이름", () => {
+  it("책과 음성이 부르는 번호를 단다: 단어 1단계, 문형 2단계, 회화 3단계(나머지는 번호 없이)", () => {
+    expect(lessonSteps(fakeLesson(1)).map(stepName)).toEqual([
+      "강의",
+      "1단계 단어",
+      "2단계 문형",
+      "3단계 회화",
+      "따라 말하기",
+      "더 듣기",
+      "쓰기",
     ]);
   });
 });
