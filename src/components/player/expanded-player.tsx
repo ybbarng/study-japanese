@@ -6,6 +6,8 @@ import { useTranscript } from "@/components/context/use-transcript";
 import { cn } from "@/lib/cn";
 import { usePlayer } from "@/lib/player/store";
 import { clock } from "@/lib/player/time";
+import { FinishedNotice } from "./finished-notice";
+import { PartProgress, partUnit } from "./part-progress";
 import { RateChips, RepeatToggle, ShadowGapToggle } from "./player-settings";
 import type { PlayerViewProps } from "./player-view";
 
@@ -42,8 +44,11 @@ export function ExpandedPlayer({
           <span className="lg:hidden">⌄</span>
           <span className="hidden lg:inline">✕</span>
         </button>
+        {/* 강에 딸린 파일은 아래 막대가 강 안에서 몇 번째인지 보인다. 두 숫자가 다르면 헷갈린다 */}
         <p className="text-sm text-ink-faint">
-          {p.index + 1} / {p.queueLength}
+          {p.track.part
+            ? `${p.track.part.index + 1} / ${p.track.part.secs.length}`
+            : `${p.index + 1} / ${p.queueLength}`}
         </p>
         <span className="w-8" />
       </div>
@@ -65,6 +70,7 @@ export function ExpandedPlayer({
         >
           {p.track.title}
         </h2>
+        <FinishedNotice className="mt-4 shrink-0" />
         {transcript && !p.gap ? (
           <>
             <div className="mt-6 short:mt-2 lg:hidden">
@@ -120,6 +126,14 @@ export function ExpandedPlayer({
           <span>{clock(p.pos)}</span>
           <span>{p.gap ? clock(p.gap) : clock(p.duration)}</span>
         </div>
+        {p.track.part ? (
+          <PartProgress
+            part={p.track.part}
+            pos={p.gap ? 0 : p.pos}
+            unit={partUnit(p.track.book)}
+            className="mt-2 short:mt-1"
+          />
+        ) : null}
 
         <div className="mt-6 flex items-center justify-between short:mt-1">
           <button

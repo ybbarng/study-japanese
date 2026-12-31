@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import { LectureContext } from "@/components/context/lecture-context";
 import { TranscriptList } from "@/components/context/transcript-list";
 import { InlinePlayer } from "@/components/player/inline-player";
@@ -42,8 +43,8 @@ function idleText(shown: LessonNow): string | undefined {
 }
 
 /**
- * 폰 강 화면 위에 붙는 재생기. 펼쳐 있으면 지금 하는 말(붙든 일본어 줄과 지금 말 한 줄)을 함께,
- * 내려 읽으면 한 줄로 접혀 교재를 가리지 않는다.
+ * 폰 강 화면 위에 붙는 재생기. 펼쳐 있으면 지금 하는 말(붙든 일본어 줄과 지금 말)을 함께,
+ * 내려 읽으면 조작 한 줄과 작은 자막만 남게 접혀 교재를 덜 가린다.
  */
 export function LessonPlayerTop({
   data,
@@ -53,11 +54,13 @@ export function LessonPlayerTop({
   className?: string;
 }) {
   const idle = useLessonIdle(data);
+  const tracks = useMemo(() => lessonQueue(data.lesson), [data.lesson]);
   const shown = useLessonNow(data);
   return (
     <InlinePlayer
       variant="top"
       idle={idle}
+      lessonTracks={tracks}
       className={className}
       collapsedChildren={
         <LectureContext
@@ -95,9 +98,10 @@ export function LessonAside({
   section: StepId;
 }) {
   const idle = useLessonIdle(data);
+  const tracks = useMemo(() => lessonQueue(data.lesson), [data.lesson]);
   return (
     <>
-      <InlinePlayer variant="panel" idle={idle} />
+      <InlinePlayer variant="panel" idle={idle} lessonTracks={tracks} />
       {/* 낱말 정보 창(PC)이 이 자리를 잠시 덮는다: 재생기 조작과 가운데 교재는 가리지 않는다 */}
       <div
         data-word-panel-slot

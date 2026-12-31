@@ -1,4 +1,5 @@
 import type { ListenEvent } from "@/lib/store/listen";
+import type { TrackPart } from "./part";
 
 export interface Track {
   /** 기록용 식별자: 책과 항목 */
@@ -10,6 +11,8 @@ export interface Track {
   subtitle?: string;
   /** 예문 글(있으면 재생 화면에 크게) */
   lines?: { ja: string; ko?: string }[];
+  /** 강(과)을 이루는 파일들 가운데 몇 번째인지. 강에 딸리지 않은 소리면 없다 */
+  part?: TrackPart;
 }
 
 export type RepeatMode = "off" | "one" | "all";

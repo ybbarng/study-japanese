@@ -200,8 +200,11 @@ test("폰에서 긴 자막은 줄임표 없이 끝까지 보이고, 접힌 재�
     await seekAudio(page, cue.start + 1);
     await expect(line).toHaveText(cue.text);
   };
-  /** 칸 너비를 넘어 잘린 글의 폭(px). 줄임표로 잘려도 글 내용은 그대로라 폭으로 본다 */
-  const hidden = () => line.evaluate((e) => e.scrollWidth - e.clientWidth);
+  /** 칸을 넘어 잘린 글의 폭·높이 합(px). 줄임표로 잘려도 글 내용은 그대로라 크기로 본다 */
+  const hidden = (at = line) =>
+    at.evaluate(
+      (e) => e.scrollWidth - e.clientWidth + e.scrollHeight - e.clientHeight,
+    );
 
   if (!long) throw new Error("긴 줄이 가짜 자막에 없다");
   await show(long);
@@ -222,6 +225,18 @@ test("폰에서 긴 자막은 줄임표 없이 끝까지 보이고, 접힌 재�
   const withLong = await height();
   await show(short);
   expect(await height()).toBe(withLong);
+
+  // 화면 전체 재생기에서도 끝까지
+  await show(long);
+  // 접은 직후 잠깐은 굴려도 펴지지 않으므로 펼치기 단추로 편다
+  await player.getByRole("button", { name: "재생기 펼치기" }).click();
+  await player.getByRole("button", { name: "재생 화면 펼치기" }).click();
+  const full = page
+    .getByRole("dialog", { name: "재생 화면" })
+    .locator("[data-current-cue]");
+  await expect(full).toHaveText(long.text);
+  await expect(full).toBeInViewport({ ratio: 1 });
+  expect(await hidden(full)).toBe(0);
 });
 
 test("이 문장 반복을 켜면 그 줄 끝에서 줄 처음으로 돌아가고, 다시 누르면 풀린다", async ({

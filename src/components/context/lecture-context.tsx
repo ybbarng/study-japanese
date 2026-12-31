@@ -23,6 +23,7 @@ import {
 } from "./cue-card";
 import { LectureAsideLink } from "./lecture-aside-link";
 import { LoopButton } from "./loop-button";
+import { SteadyBox } from "./steady-box";
 import { recentSeek, useCueActions } from "./use-cue-actions";
 
 interface Props {
@@ -69,6 +70,7 @@ export function LectureContext({
     () => (transcript ? transcriptCues(transcript) : []),
     [transcript],
   );
+  const usual = useMemo(() => usualLetters(cues), [cues]);
   const pos = usePositionOf(book, item);
   const loopPause = usePlaybackClock((s) => s.loopPause);
   const actions = useCueActions(book, item, cues);
@@ -96,7 +98,7 @@ export function LectureContext({
         : null;
     const aside = asidesAt(book, item, pos).length > 0;
     // 세 줄 자리를 늘 비워 두어 자막이 바뀌거나 잠깐 비어도 아래 교재 글이 밀리지 않는다. 더 긴 자막은
-    // 줄이지 않고, 자리는 그대로 둔 채 바탕을 깐 칸이 교재 위로 더 내려온다(실제 강의 시간의 3~9%).
+    // 줄이지 않고, 자리는 그대로 둔 채 바탕을 깐 칸이 교재 위로 더 내려온다(글자 폭 어림으로 강의 시간의 1~9%).
     // 칸은 재생기 바깥 여백(InlinePlayer top의 px-4 pb-2)과 아래 줄까지 덮어 재생기가 늘어난 것처럼 보인다
     return (
       <section
@@ -107,6 +109,7 @@ export function LectureContext({
       >
         <div className={aside ? "min-h-[4.25rem]" : "relative h-[4.25rem]"}>
           <div
+            data-lines-text
             className={cn(
               "break-words",
               // 아래에 교재로 가는 길 단추가 있을 때는 덮지 않게 자리를 차지하며 늘어난다
@@ -196,58 +199,81 @@ export function LectureContext({
   ) : null;
 
   // 폰: 자막 글(일본어 줄과 지금 말)을 위에 모으고 낱말·그림·단추는 그 아래에 둔다. 글이 길어도 줄이지 않고
-  // 줄을 바꾸며, 지금 말은 두 줄 자리를 늘 비워 두어 말이 바뀔 때마다 아래 단추가 오르내리지 않게 한다
+  // 줄을 바꾼다. 지금 말은 두 줄 자리를 늘 비워 두어, 두 줄까지는 말이 바뀌어도 아래 단추가 오르내리지 않는다
   if (compact || full)
     return (
       <section aria-live="polite" aria-label="지금 하는 말" className={frame}>
-        {heading}
-        {held ? (
-          <button
-            type="button"
-            data-held-cue
-            onClick={() => actions.seek(held)}
-            title="이 말부터 다시 듣기"
-            className="block w-full break-words text-left active:opacity-60"
-          >
-            <CueHeadline
-              cue={held}
-              size={full ? headlineSize(held, "full") : "list"}
-              detail
-            />
-          </button>
-        ) : null}
-        <div className={cn(held && "mt-1", full ? "min-h-13" : "min-h-10")}>
-          {current && !heldIsCurrent ? (
+        <SteadyBox>
+          {heading}
+          {held ? (
             <button
               type="button"
-              data-current-cue
-              onClick={() => actions.seek(current)}
+              data-held-cue
+              onClick={() => actions.seek(held)}
               title="이 말부터 다시 듣기"
-              className={cn(
-                "block w-full break-words text-left text-ink-soft",
-                full ? "leading-relaxed" : "text-sm",
-              )}
+              className="block w-full break-words text-left active:opacity-60"
             >
-              {cueText(current)}
+              <CueHeadline
+                cue={held}
+                size={full ? fullSize(held, usual) : "list"}
+                detail
+              />
             </button>
           ) : null}
-        </div>
-        {/* 큰 글은 "다시 듣기" 단추 안이라, 분석 있는 문장은 낱말 단추 줄을 따로 둔다 */}
-        {held && full ? <CueExtras cue={held} /> : null}
-        {held && !full ? (
-          <>
-            <CueWordTaps sentences={tapSentencesOf(held)} />
-            <CuePictureStrip cue={held} />
-          </>
-        ) : null}
-        {loopRow}
-        <LectureAsideLink book={book} item={item} pos={pos} className="mt-2" />
-        {full && prev ? (
-          <Dim cue={prev} tag="앞" onSeek={actions.seek} wrap />
-        ) : null}
-        {full && next ? (
-          <Dim cue={next} tag="다음" onSeek={actions.seek} wrap />
-        ) : null}
+          <div className={cn(held && "mt-1", full ? "min-h-13" : "min-h-10")}>
+            {current && !heldIsCurrent ? (
+              <button
+                type="button"
+                data-current-cue
+                onClick={() => actions.seek(current)}
+                title="이 말부터 다시 듣기"
+                className="block w-full break-words text-left text-sm text-ink-soft"
+              >
+                {full ? (
+                  // 한국어 말로 적힌 줄에도 소책자 문장이 맞은 것이 있어 읽는 법·뜻까지 그린다
+                  <CueHeadline cue={current} size="list" detail />
+                ) : (
+                  cueText(current)
+                )}
+              </button>
+            ) : null}
+          </div>
+          {full ? (
+            <>
+              {/* 잠깐만 뜨는 길이라 낱말·그림 아래로 밀리지 않게 자막 글 바로 밑에 */}
+              <LectureAsideLink
+                book={book}
+                item={item}
+                pos={pos}
+                className="mt-2"
+              />
+              {held ? <CueExtras cue={held} /> : null}
+              {current && !heldIsCurrent ? <CueExtras cue={current} /> : null}
+            </>
+          ) : null}
+          {/* 큰 글은 "다시 듣기" 단추 안이라, 분석 있는 문장은 낱말 단추 줄을 따로 둔다 */}
+          {held && !full ? (
+            <>
+              <CueWordTaps sentences={tapSentencesOf(held)} />
+              <CuePictureStrip cue={held} />
+            </>
+          ) : null}
+          {loopRow}
+          {full ? null : (
+            <LectureAsideLink
+              book={book}
+              item={item}
+              pos={pos}
+              className="mt-2"
+            />
+          )}
+          {full && prev ? (
+            <Dim cue={prev} tag="앞" onSeek={actions.seek} wrap />
+          ) : null}
+          {full && next ? (
+            <Dim cue={next} tag="다음" onSeek={actions.seek} wrap />
+          ) : null}
+        </SteadyBox>
       </section>
     );
 
@@ -338,10 +364,34 @@ function headlineSize(
   cue: ContextCue,
   place: keyof typeof HEADLINE_LIMIT,
 ): CueSize {
+  return sizeFor(headlineLetters(cue), place);
+}
+
+/**
+ * 폰 전체 화면의 크기. 줄마다 따로 정하면 글자가 자꾸 커졌다 작아져 어지럽다. 이 오디오에서 흔한 길이로
+ * 한 크기를 정해 두고, 그 크기로 다 안 들어가는 드문 줄만 작게 한다
+ */
+function fullSize(cue: ContextCue, usual: number): CueSize {
+  return sizeFor(Math.max(usual, headlineLetters(cue)), "full");
+}
+
+/** 일본어 줄 열에 아홉이 이 길이 안에 든다 */
+function usualLetters(cues: ContextCue[]): number {
+  const letters = cues
+    .filter((c) => c.lang === "ja")
+    .map(headlineLetters)
+    .sort((a, b) => a - b);
+  return letters[Math.floor(letters.length * 0.9)] ?? 0;
+}
+
+function headlineLetters(cue: ContextCue): number {
   const meaning = cue.card?.whole
     ? cue.card.sentences.map((s) => s.ko).join("")
     : "";
-  const letters = cueText(cue).length + meaning.length;
+  return cueText(cue).length + meaning.length;
+}
+
+function sizeFor(letters: number, place: keyof typeof HEADLINE_LIMIT): CueSize {
   const [stage, card, list] = HEADLINE_LIMIT[place];
   if (letters <= stage) return "stage";
   if (letters <= card) return "card";

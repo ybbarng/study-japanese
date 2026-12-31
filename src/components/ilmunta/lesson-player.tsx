@@ -7,6 +7,7 @@ import { ListenHistoryCard } from "@/components/listening/listen-history-card";
 import { useListenHistories } from "@/components/listening/use-listen-histories";
 import { InlinePlayer } from "@/components/player/inline-player";
 import { ResumeHint } from "@/components/player/resume-hint";
+import { useRefreshParts } from "@/components/player/use-refresh-parts";
 import { StickyPanel } from "@/components/shell/page-frame";
 import { WordTapProvider } from "@/components/word-tap/word-tap-provider";
 import { cn } from "@/lib/cn";
@@ -48,6 +49,7 @@ export function LessonPlayer({
   after?: ReactNode;
 }) {
   const tracks = useMemo(() => lessonTracks(lesson), [lesson]);
+  useRefreshParts(() => tracks);
   const wordTap = useMemo(() => emptyWordTap(lesson.no, "ilmunta"), [lesson]);
   const playing = usePlayer((s) => {
     const t = currentTrack(s);
@@ -156,6 +158,7 @@ export function LessonPlayer({
             <InlinePlayer
               variant="top"
               idle={idle}
+              lessonTracks={tracks}
               collapsedChildren={
                 shown && loaded === shown ? (
                   <LectureContext
@@ -280,7 +283,7 @@ export function LessonPlayer({
 
         <aside aria-label="강의 자막" className="hidden lg:block">
           <StickyPanel className="max-h-[calc(100dvh-4rem)]">
-            <InlinePlayer variant="panel" idle={idle} />
+            <InlinePlayer variant="panel" idle={idle} lessonTracks={tracks} />
             {shown && loaded === shown ? (
               <LectureContext
                 key={`ctx-${shown}`}

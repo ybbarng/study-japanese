@@ -11,7 +11,10 @@ export function covered(): { top: number; bottom: number } {
     if (position === "fixed" && r.bottom >= window.innerHeight - 1)
       bottom = Math.max(bottom, window.innerHeight - r.top);
     // 위에 붙어 있는(sticky가 걸린) 재생기
-    if (position === "sticky" && r.top <= 1) top = Math.max(top, r.bottom);
+    if (position !== "sticky" || r.top > 1) continue;
+    // 접힌 재생기의 긴 자막은 재생기 상자 밖으로 덮으며 내려온다(lecture-context.tsx)
+    const text = el.querySelector("[data-lines-text]")?.getBoundingClientRect();
+    top = Math.max(top, r.bottom, text?.bottom ?? 0);
   }
   return { top, bottom };
 }

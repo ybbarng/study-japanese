@@ -17,7 +17,13 @@ import {
   resetPosition,
   tick,
 } from "@/lib/player/listen-meter";
-import { nextIndex, prevAction, shadowGapSec } from "@/lib/player/queue";
+import { PreloadSlot, shouldPreload } from "@/lib/player/preload";
+import {
+  nextIndex,
+  prevAction,
+  shadowGapSec,
+  type Track,
+} from "@/lib/player/queue";
 import { silenceWav } from "@/lib/player/silence";
 import { currentTrack, usePlayer } from "@/lib/player/store";
 import { enqueue, flushQueue } from "@/lib/sync/listen-queue";
@@ -26,6 +32,10 @@ import { ResumeNotice } from "./resume-notice";
 import { ShortcutHelp } from "./shortcut-help";
 import { usePlayerShortcuts } from "./use-player-shortcuts";
 import { useResumeRecorder } from "./use-resume";
+import { useWakeLock } from "./use-wake-lock";
+
+/** 끊긴 소리를 다시 받기까지 기다리는 시간. 다 쓰면 멈춘 것으로 보인다 */
+const RECOVER_AFTER_MS = [500, 2000, 5000, 15_000, 30_000];
 
 type Phase = { kind: "track" } | { kind: "gap"; total: number };
 
@@ -46,14 +56,36 @@ export function GlobalPlayer() {
   const silenceUrl = useRef<string | null>(null);
   // src를 바꾸는 동안 브라우저가 보내는 멈춤 이벤트를 사용자 멈춤으로 보지 않는다
   const switching = useRef(false);
-  const setSrc = useCallback((a: HTMLAudioElement, src: string) => {
-    switching.current = true;
-    a.src = src;
+  // 미리 받아 둔 파일이면 이 기기 안의 주소(blob)로 튼다. 원래 주소는 data-src에 남긴다(use-resume이 견준다)
+  const blobUrl = useRef<string | null>(null);
+  const setSrc = useCallback(
+    (a: HTMLAudioElement, src: string, preloaded: string | null = null) => {
+      switching.current = true;
+      a.dataset.src = src;
+      a.src = preloaded ?? src;
+      if (blobUrl.current) URL.revokeObjectURL(blobUrl.current);
+      blobUrl.current = preloaded;
+    },
+    [],
+  );
+  const preload = useRef(new PreloadSlot());
+  // <audio>에 올린 트랙. 대기열의 지금 트랙은 "다음"을 누르는 순간 먼저 바뀌므로 들은 기록은 이것에 적는다
+  const loaded = useRef<{ token: number; track: Track } | null>(null);
+  // 화면이 꺼진 채 브라우저가 재생을 거절했다: 돌아오면 이어 튼다
+  const playOnReturn = useRef(false);
+  const playNow = useCallback((a: HTMLAudioElement) => {
+    const token = usePlayer.getState().loadToken;
+    a.play().catch(() => {
+      // 그사이 다른 트랙을 올렸으면 앞 트랙의 거절은 상관없다
+      if (usePlayer.getState().loadToken !== token) return;
+      if (document.visibilityState === "hidden") playOnReturn.current = true;
+      else usePlayer.getState().setPlaying(false);
+    });
   }, []);
 
   // 지금 트랙의 들은 시간을 기록 대기열에 넣는다
   const finalize = useCallback(() => {
-    const t = currentTrack(usePlayer.getState());
+    const t = loaded.current?.track ?? currentTrack(usePlayer.getState());
     const a = audioRef.current;
     const listened = meter.current.listenedSec;
     meter.current = newMeter();
@@ -83,28 +115,39 @@ export function GlobalPlayer() {
     setPlaybackClock({ loopPause: null });
   }, []);
 
-  // 트랙 불러오기 (loadToken이 바뀔 때마다)
-  // biome-ignore lint/correctness/useExhaustiveDependencies: loadToken·index가 바뀔 때만 새로 불러온다
-  useEffect(() => {
+  // 트랙 불러오기 (loadToken이 바뀔 때마다). 파일이 끝나 다음으로 넘어갈 때는 다시 그리기를 기다리지 않고
+  // 끝난 그 자리에서 부른다(advance): 화면이 꺼진 폰은 소리가 멎으면 곧 화면 일을 재운다
+  const dropSeekStart = useRef<() => void>(() => {});
+  const load = useCallback(() => {
     const a = audioRef.current;
-    if (!a || !track) return;
+    const st = usePlayer.getState();
+    const t = currentTrack(st);
+    if (!a || !t || loaded.current?.token === st.loadToken) return;
+    dropSeekStart.current();
     endLoopPause();
     finalize();
+    loaded.current = { token: st.loadToken, track: t };
+    playOnReturn.current = false;
     setPhase({ kind: "track" });
-    setSrc(a, track.src);
-    a.playbackRate = s.rate;
+    setSrc(a, t.src, preload.current.take(t.src));
+    a.playbackRate = st.rate;
     startedAt.current = Date.now();
     // 처음 자리가 있으면 새 파일의 길이를 안 뒤 옮긴다(불러오기 전에 옮기면 무시될 수 있다)
-    const startAt = usePlayer.getState().startAt;
-    const from = startAt?.token === s.loadToken ? startAt.sec : null;
-    const seekStart = () => {
-      if (from !== null) a.currentTime = from;
-    };
-    if (from !== null)
+    const from = st.startAt?.token === st.loadToken ? st.startAt.sec : null;
+    if (from !== null) {
+      const seekStart = () => {
+        a.currentTime = from;
+      };
       a.addEventListener("loadedmetadata", seekStart, { once: true });
-    if (s.wantPlaying)
-      a.play().catch(() => usePlayer.getState().setPlaying(false));
-    return () => a.removeEventListener("loadedmetadata", seekStart);
+      dropSeekStart.current = () =>
+        a.removeEventListener("loadedmetadata", seekStart);
+    }
+    if (st.wantPlaying) playNow(a);
+  }, [endLoopPause, finalize, setSrc, playNow]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: loadToken·index가 바뀔 때만 새로 불러온다
+  useEffect(() => {
+    // 처음 열었을 때(loadToken 0)는 남아 있던 대기열을 올리기만 한다
+    load();
   }, [s.loadToken, s.index]);
 
   // 재생/멈춤 요청 맞추기
@@ -118,11 +161,11 @@ export function GlobalPlayer() {
         st.jump(st.index);
         return;
       }
-      a.play().catch(() => usePlayer.getState().setPlaying(false));
+      playNow(a);
     } else if (!s.wantPlaying && !a.paused) {
       a.pause();
     }
-  }, [s.wantPlaying, track]);
+  }, [s.wantPlaying, track, playNow]);
 
   useEffect(() => {
     if (audioRef.current && phase.kind === "track")
@@ -154,13 +197,14 @@ export function GlobalPlayer() {
     const st = usePlayer.getState();
     const n = nextIndex(st.index, st.queue.length, st.repeat);
     if (n === null) {
-      st.setPlaying(false);
+      st.finish();
       setPhase({ kind: "track" });
       return;
     }
     if (n === st.index) st.restart();
     else st.jump(n);
-  }, []);
+    load();
+  }, [load]);
 
   const onEnded = useCallback(() => {
     const a = audioRef.current;
@@ -186,6 +230,48 @@ export function GlobalPlayer() {
     }
     advance();
   }, [phase.kind, advance, finalize, setSrc]);
+
+  // 자막을 보며 듣는 동안 화면이 저절로 꺼지지 않게
+  useWakeLock(!!track && !paused);
+
+  // 받다가 끊기면(통신이 잠깐 나감) 소리가 말없이 멎는다. 듣던 자리부터 다시 받아 잇는다
+  const lastPos = useRef(0);
+  const recovery = useRef<{ tries: number; timer: number | null }>({
+    tries: 0,
+    timer: null,
+  });
+  const onError = useCallback(() => {
+    const r = recovery.current;
+    const token = usePlayer.getState().loadToken;
+    if (phaseRef.current.kind !== "track" || r.timer !== null) return;
+    if (!usePlayer.getState().wantPlaying) return;
+    if (r.tries >= RECOVER_AFTER_MS.length) {
+      r.tries = 0;
+      usePlayer.getState().setPlaying(false);
+      return;
+    }
+    const at = lastPos.current;
+    r.timer = window.setTimeout(() => {
+      r.timer = null;
+      const a = audioRef.current;
+      const st = usePlayer.getState();
+      const t = currentTrack(st);
+      // 기다리는 사이 멈췄거나 다른 트랙으로 갔으면 그만둔다
+      if (!a || !t || !st.wantPlaying || st.loadToken !== token) return;
+      setSrc(a, t.src);
+      a.playbackRate = st.rate;
+      a.addEventListener(
+        "loadedmetadata",
+        () => {
+          a.currentTime = at;
+        },
+        { once: true },
+      );
+      // 또 실패하면 error가 다시 와서 다음 차례를 잡는다
+      a.play().catch(() => {});
+    }, RECOVER_AFTER_MS[r.tries]);
+    r.tries += 1;
+  }, [setSrc]);
 
   /** 자막·맥락 화면이 읽는 재생 위치. 따라 말하기 간격 중에는 트랙을 비운다 */
   const publishClock = useCallback(
@@ -352,6 +438,11 @@ export function GlobalPlayer() {
         if (audioRef.current?.paused) finalize();
         void flushQueue();
       } else {
+        const a = audioRef.current;
+        if (playOnReturn.current && a?.paused) {
+          playOnReturn.current = false;
+          if (usePlayer.getState().wantPlaying) playNow(a);
+        }
         // 화면이 꺼진 채 다시 연결되면 online 이벤트를 놓칠 수 있어, 돌아올 때도 보낸다
         void flushQueue();
       }
@@ -366,7 +457,7 @@ export function GlobalPlayer() {
       window.removeEventListener("pagehide", finalize);
       window.removeEventListener("online", onOnline);
     };
-  }, [finalize]);
+  }, [finalize, playNow]);
 
   // 화면 안 재생기(강 화면 위에 붙은 것)에 손잡이를 빌려준다. 손잡이는 한 번만 내주고
   // 부를 때마다 지금 그린 차례의 함수로 이어 준다(재생 위치가 바뀔 때마다 새로 내주지 않게)
@@ -445,6 +536,7 @@ export function GlobalPlayer() {
           meter.current = resetPosition(meter.current);
         }}
         onEnded={onEnded}
+        onError={onError}
         onLoadedMetadata={(e) => {
           setDuration(e.currentTarget.duration);
           if (phase.kind === "track")
@@ -454,6 +546,20 @@ export function GlobalPlayer() {
         onTimeUpdate={(e) => {
           const t = e.currentTarget.currentTime;
           setPos(t);
+          // 다시 받는 동안(0초)이 아니라 실제로 나아간 자리만 이어 들을 자리로 남긴다
+          if (!e.currentTarget.paused && !e.currentTarget.seeking && t > 0) {
+            lastPos.current = t;
+            recovery.current.tries = 0;
+          }
+          if (
+            phase.kind === "track" &&
+            shouldPreload(t, e.currentTarget.duration)
+          ) {
+            const st = usePlayer.getState();
+            const n = nextIndex(st.index, st.queue.length, st.repeat);
+            if (n !== null && n !== st.index)
+              preload.current.start(st.queue[n].src);
+          }
           publishClock(t);
           if (phase.kind === "track") meter.current = tick(meter.current, t);
           followLoop(e.currentTarget, t);

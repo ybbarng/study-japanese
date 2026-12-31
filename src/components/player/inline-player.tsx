@@ -9,11 +9,15 @@ import {
 } from "react";
 import { useCachedAudio } from "@/components/offline/use-cached-audio";
 import { cn } from "@/lib/cn";
+import { isAutoScrolling } from "@/lib/player/auto-scroll";
 import { usePlaybackClock } from "@/lib/player/clock";
 import { type CollapseState, nextCollapse } from "@/lib/player/collapse";
 import { usePlayerControls } from "@/lib/player/controls";
+import type { Track } from "@/lib/player/queue";
 import { currentTrack, usePlayer } from "@/lib/player/store";
 import { clock } from "@/lib/player/time";
+import { FinishedNotice } from "./finished-notice";
+import { PartBar, PartProgress, partUnit } from "./part-progress";
 
 interface Props {
   /** 재생기에 아무것도 없을 때 큰 단추가 할 일(예: 이 강 강의부터 틀기) */
@@ -22,8 +26,10 @@ interface Props {
   variant: "top" | "panel";
   /** 펼쳤을 때 조작 아래에 붙일 것(폰: 지금 하는 말과 문장 카드) */
   children?: ReactNode;
-  /** 한 줄로 접혔을 때도 아래에 붙일 것(폰: 지금 하는 말 한두 줄. 재생 중 자막이 늘 보이게) */
+  /** 한 줄로 접혔을 때도 아래에 붙일 것(폰: 작은 글의 지금 하는 말. 재생 중 자막이 늘 보이게) */
   collapsedChildren?: ReactNode;
+  /** 이 강의 파일 전부. 다 들은 뒤 이어 들을 것을 정한다 */
+  lessonTracks?: Track[];
   className?: string;
 }
 
@@ -63,7 +69,13 @@ function useCollapsed(enabled: boolean): [boolean, () => void] {
         state.current = { ...state.current, anchorY: y };
         return;
       }
-      apply(nextCollapse(state.current, y));
+      const next = nextCollapse(state.current, y);
+      // 소리를 따라 저절로 위로 굴러간 것이면 펴지 않는다(문장이 바뀔 때마다 커졌다 작아졌다 한다)
+      if (state.current.collapsed && !next.collapsed && isAutoScrolling()) {
+        state.current = { ...state.current, anchorY: y };
+        return;
+      }
+      apply(next);
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
@@ -89,10 +101,12 @@ export function InlinePlayer({
   variant,
   children,
   collapsedChildren,
+  lessonTracks,
   className,
 }: Props) {
   useHost();
   const track = usePlayer((s) => currentTrack(s));
+  const finished = usePlayer((s) => s.finished) && !!track?.part;
   const index = usePlayer((s) => s.index);
   const queueLength = usePlayer((s) => s.queue.length);
   const setExpanded = usePlayer((s) => s.setExpanded);
@@ -171,6 +185,15 @@ export function InlinePlayer({
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
           >
             <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {track?.part ? (
+                <span
+                  data-part-no
+                  className="mr-1.5 text-accent tabular-nums"
+                  title="이 강 오디오 가운데 몇 번째인지"
+                >
+                  {track.part.index + 1}/{track.part.secs.length}
+                </span>
+              ) : null}
               {track?.title ?? idle.label}
             </span>
             {time}
@@ -219,6 +242,14 @@ export function InlinePlayer({
             />
             {time}
           </div>
+          {track?.part ? (
+            <PartProgress
+              part={track.part}
+              pos={gap ? 0 : pos}
+              unit={partUnit(track.book)}
+              className="mt-2"
+            />
+          ) : null}
           <div className="mt-2 flex flex-wrap items-center gap-1">
             <Small
               label="5초 뒤로"
@@ -277,10 +308,20 @@ export function InlinePlayer({
               </Chip>
             ) : null}
           </div>
-          {children}
+          {finished ? (
+            <FinishedNotice lessonTracks={lessonTracks} className="mt-3" />
+          ) : (
+            children
+          )}
         </>
       )}
-      {collapsed ? (
+      {collapsed && track?.part ? (
+        <PartBar
+          part={track.part}
+          pos={gap ? 0 : pos}
+          className="mt-1.5 h-0.5"
+        />
+      ) : collapsed ? (
         <div className="mt-1.5 h-0.5 bg-line">
           <div
             className="h-full bg-accent"
@@ -288,7 +329,11 @@ export function InlinePlayer({
           />
         </div>
       ) : null}
-      {collapsed ? collapsedChildren : null}
+      {collapsed && finished ? (
+        <FinishedNotice lessonTracks={lessonTracks} className="mt-2" />
+      ) : collapsed ? (
+        collapsedChildren
+      ) : null}
     </div>
   );
 }

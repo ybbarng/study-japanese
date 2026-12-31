@@ -1,3 +1,4 @@
+import type { TrackPart } from "@/lib/player/part";
 import type { Track } from "@/lib/player/queue";
 import type { Example, IlmutaLesson, Sentence } from "@/lib/textbook/schema";
 import { KIND_LABEL, lessonLabel } from "./labels";
@@ -11,6 +12,25 @@ export function lectureItem(no: number): string {
 
 function subtitle(lesson: IlmutaLesson): string {
   return lesson.title ? `일무따 · ${lesson.title}` : "일무따";
+}
+
+/** 책의 마지막 강 */
+const LAST_LESSON = 60;
+
+/** 이 강 파일들 가운데 몇 번째인지. lessonQueue와 같은 차례(강의 다음에 예문) */
+function partOf(lesson: IlmutaLesson, index: number): TrackPart {
+  const next = lesson.no + 1;
+  return {
+    index,
+    secs: [
+      lesson.lecture.durationSec,
+      ...lesson.examples.map((e) => e.durationSec),
+    ],
+    lesson: lessonLabel(lesson.no),
+    ...(next <= LAST_LESSON
+      ? { next: { label: lessonLabel(next), href: `/ilmuta/${next}` } }
+      : {}),
+  };
 }
 
 /** 재생 화면에 크게 띄울 줄. 단어는 읽는 법을 괄호로 붙인다. */
@@ -27,6 +47,7 @@ export function lectureTrack(lesson: IlmutaLesson): Track {
     src: ilmutaMediaUrl(lesson.lecture.file),
     title: `${lessonLabel(lesson.no)} 강의`,
     subtitle: subtitle(lesson),
+    part: partOf(lesson, 0),
   };
 }
 
@@ -39,6 +60,8 @@ export function exampleTrack(lesson: IlmutaLesson, example: Example): Track {
     title: `${lessonLabel(lesson.no)} ${KIND_LABEL[example.kind]}`,
     subtitle: subtitle(lesson),
   };
+  const at = lesson.examples.findIndex((e) => e.id === example.id);
+  if (at >= 0) track.part = partOf(lesson, at + 1);
   if (example.sentences.length > 0)
     track.lines = example.sentences.map(sentenceLine);
   return track;

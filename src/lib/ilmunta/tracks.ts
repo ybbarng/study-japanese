@@ -12,13 +12,19 @@ export function exampleLabel(kind: string): string {
   return EXAMPLE_LABEL[kind] ?? "예문";
 }
 
+/** 책의 마지막 과 */
+const LAST_LESSON = 56;
+
 /** 과 하나를 재생기 대기열로: 강의들 → 예문들 */
 export function lessonTracks(lesson: IlmuntaLesson): Track[] {
   const subtitle = lesson.title
     ? `일문따 ${lesson.no}과 · ${lesson.title}`
     : `일문따 ${lesson.no}과`;
   const n = lesson.lectures.length;
-  return [
+  const secs = [...lesson.lectures, ...lesson.examples].map(
+    (f) => f.durationSec,
+  );
+  const tracks: Track[] = [
     ...lesson.lectures.map(
       (l, i): Track => ({
         book: "ilmunta",
@@ -40,4 +46,13 @@ export function lessonTracks(lesson: IlmuntaLesson): Track[] {
       }),
     ),
   ];
+  const next = lesson.no + 1;
+  const place = {
+    secs,
+    lesson: `${lesson.no}과`,
+    ...(next <= LAST_LESSON
+      ? { next: { label: `${next}과`, href: `/ilmunta/${next}` } }
+      : {}),
+  };
+  return tracks.map((t, index) => ({ ...t, part: { index, ...place } }));
 }

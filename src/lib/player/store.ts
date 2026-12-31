@@ -41,6 +41,9 @@ interface PlayerState {
   jump: (index: number) => void;
   restart: () => void;
   setPlaying: (playing: boolean) => void;
+  /** 대기열 끝까지 다 들어 저절로 멈췄는지(저장하지 않는다). 사용자가 멈춘 것과 갈라 "듣기 끝"을 알린다 */
+  finished: boolean;
+  finish: () => void;
   setRate: (rate: number) => void;
   setRepeat: (repeat: RepeatMode) => void;
   setShadowGap: (on: boolean) => void;
@@ -77,6 +80,7 @@ export const usePlayer = create<PlayerState>()(
             at: Date.now(),
           },
           wantPlaying: true,
+          finished: false,
         })),
 
       // 자리를 정하지 않고 트랙을 열면(재생 카드·다음 트랙) 멈췄던 자리에서 이어 튼다(이어 듣기)
@@ -85,6 +89,7 @@ export const usePlayer = create<PlayerState>()(
           queue: tracks,
           index: start,
           wantPlaying: true,
+          finished: false,
           loadToken: s.loadToken + 1,
           startAt:
             fromSec !== undefined
@@ -97,18 +102,32 @@ export const usePlayer = create<PlayerState>()(
         set((s) => ({
           index,
           wantPlaying: true,
+          finished: false,
           loadToken: s.loadToken + 1,
           startAt: resumeAt(s.queue[index], s.loadToken + 1),
         })),
       restart: () =>
-        set((s) => ({ wantPlaying: true, loadToken: s.loadToken + 1 })),
-      setPlaying: (wantPlaying) => set({ wantPlaying }),
+        set((s) => ({
+          wantPlaying: true,
+          finished: false,
+          loadToken: s.loadToken + 1,
+        })),
+      finished: false,
+      finish: () => set({ wantPlaying: false, finished: true }),
+      setPlaying: (wantPlaying) =>
+        set(wantPlaying ? { wantPlaying, finished: false } : { wantPlaying }),
       setRate: (rate) => set({ rate }),
       setRepeat: (repeat) => set({ repeat }),
       setShadowGap: (shadowGap) => set({ shadowGap }),
       setExpanded: (expanded) => set({ expanded }),
       stop: () =>
-        set({ queue: [], index: 0, wantPlaying: false, expanded: false }),
+        set({
+          queue: [],
+          index: 0,
+          wantPlaying: false,
+          finished: false,
+          expanded: false,
+        }),
     }),
     {
       name: "sj-player",

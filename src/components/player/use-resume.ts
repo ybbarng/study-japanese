@@ -19,12 +19,8 @@ const SYNC_DEBOUNCE_MS = 4000;
 
 /** <audio>에 지금 이 트랙이 올라 있는지(따라 말하기 무음·트랙을 바꾸는 중이면 아니다) */
 function playsTrack(a: HTMLAudioElement, t: Track | undefined): t is Track {
-  if (!t || !a.src) return false;
-  try {
-    return a.src === new URL(t.src, window.location.href).href;
-  } catch {
-    return false;
-  }
+  // 미리 받아 둔 파일은 src가 이 기기 안의 주소라, 원래 주소를 적어 둔 data-src로 견준다
+  return !!t && !!a.src && a.dataset.src === t.src;
 }
 
 function recordNow(a: HTMLAudioElement, t: Track | undefined) {

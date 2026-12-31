@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { covered } from "@/components/context/covered";
 import { InlineKey } from "@/components/keyboard/key-help";
 import { toKeyInput } from "@/components/keyboard/key-input";
 import { cn } from "@/lib/cn";
@@ -31,23 +32,6 @@ export interface ClipControl {
 /** 맞힌 뒤 다음 문제로 넘어가기까지 */
 const NEXT_AFTER_RIGHT_MS = 900;
 
-/** 위에 붙은 재생기가 가리는 높이 */
-function coveredTop(): number {
-  let top = 0;
-  for (const el of document.querySelectorAll<HTMLElement>(
-    "[data-player-bar]",
-  )) {
-    const r = el.getBoundingClientRect();
-    if (
-      r.height > 0 &&
-      getComputedStyle(el).position === "sticky" &&
-      r.top <= 1
-    )
-      top = Math.max(top, r.bottom);
-  }
-  return top;
-}
-
 /** 화면의 확인 문제 묶음 중 이것이 키를 받을 차례인지 */
 function isActive(el: HTMLElement | null): boolean {
   if (!el) return false;
@@ -63,7 +47,7 @@ function isActive(el: HTMLElement | null): boolean {
   });
   const i = activeQuiz(boxes, {
     height: window.innerHeight,
-    coveredTop: coveredTop(),
+    coveredTop: covered().top,
   });
   return i >= 0 && all[i] === el;
 }
