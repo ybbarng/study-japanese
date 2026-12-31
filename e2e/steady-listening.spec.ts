@@ -72,13 +72,52 @@ test("소리를 받다가 끊기면 듣던 자리부터 다시 이어진다", as
     if (a) a.currentTime = 6;
   });
   await expect.poll(time).toBeGreaterThan(6.3);
-  // 통신이 끊긴 것처럼 소리를 못 쓰게 만든다(없는 주소 → error 이벤트)
+  // 전송이 끊기면 브라우저는 error 바로 뒤에 pause도 보낸다. 그 pause를 사용자가 멈춘 것으로 보면 안 된다
   await page.evaluate(() => {
     const a = document.querySelector("audio");
-    if (a) a.src = "/media/없는-파일.mp3";
+    if (!a) return;
+    a.addEventListener("error", () => a.dispatchEvent(new Event("pause")), {
+      once: true,
+    });
+    a.src = "/media/없는-파일.mp3";
   });
   await expect.poll(() => audioIsPlaying(page)).toBe(true);
   await expect.poll(time).toBeGreaterThan(6);
+});
+
+test("다음 파일을 받지 못하면 앞 파일 자리가 아니라 처음부터 다시 받는다", async ({
+  page,
+}) => {
+  await login(page, LESSON);
+  // 미리 받기도 실패하게 트는 것보다 먼저 막는다
+  let broken = true;
+  await page
+    .context()
+    .route("**/03-1.mp3", (r) => (broken ? r.abort() : r.continue()));
+  await player(page).getByRole("button", { name: "강의 듣기" }).click();
+  await expect.poll(() => audioIsPlaying(page)).toBe(true);
+  await page.evaluate((s) => {
+    const a = document.querySelector("audio");
+    if (a) a.currentTime = s;
+  }, LONG_LECTURE.seconds - 1);
+  await expect(player(page)).toContainText("기본 회화 듣기");
+  await page.waitForFunction(() => !!document.querySelector("audio")?.error);
+  broken = false;
+  await expect.poll(() => audioIsPlaying(page)).toBe(true);
+  // 앞 파일 자리(39초)로 옮기면 3초짜리 이 파일은 곧바로 끝나 다음으로 넘어가 버린다
+  await expect(player(page)).toContainText("기본 회화 듣기");
+  expect(
+    await page.evaluate(() => document.querySelector("audio")?.currentTime),
+  ).toBeLessThan(2.5);
+});
+
+test("마지막 파일을 듣다가 다음을 눌러 멈추면 다 들었다고 하지 않는다", async ({
+  page,
+}) => {
+  await startPatterns(page);
+  await page.keyboard.press("Shift+ArrowRight");
+  await expect.poll(() => audioIsPlaying(page)).toBe(false);
+  await expect(page.locator("[data-finished]")).toHaveCount(0);
 });
 
 test("다음 파일은 미리 받아 두어, 파일이 끝날 때 통신이 안 되어도 이어진다", async ({
@@ -128,6 +167,10 @@ test("강의 마지막 파일이 끝나면 강이 끝났다고 알리고 다음 
     "href",
     `/ilmuta/${LONG_LECTURE.no + 1}`,
   );
+  // 다음 강으로 가면 앞 강의 끝 안내는 거둔다
+  await notice.getByRole("link", { name: /^다음/ }).click();
+  await page.waitForURL(`**/ilmuta/${LONG_LECTURE.no + 1}`);
+  await expect(page.locator("[data-finished]")).toHaveCount(0);
 });
 
 test("몇 번째 오디오인지와 강 전체에서 지금 시각이 보인다", async ({
