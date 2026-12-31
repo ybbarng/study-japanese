@@ -11,20 +11,24 @@ import { type ContextCue, cueText, cueUnsure } from "@/lib/context/cues";
 // (CueExtras). 맞춘 것이 없는 일본어 줄은 받아쓰기라 흐리게 보이고 "정확하지 않을 수 있음"을 붙인다.
 // 일문따는 소책자 대신 예문 자막에서 찾은 짝을 쓰므로(origin transcript) "교재와 다를 수 있음"을 작게 붙인다.
 
-export type CueSize = "list" | "card" | "stage";
+/** small은 여러 문장이 한꺼번에 뜨는 긴 줄을 작은 폰 화면에 다 넣을 때만 */
+export type CueSize = "small" | "list" | "card" | "stage";
 
 const JA_SIZE: Record<CueSize, string> = {
+  small: "text-base",
   list: "text-xl",
   card: "text-3xl",
   stage: "text-4xl",
 };
 /** 소책자 문장은 읽는 법·뜻이 함께 붙어 길어지므로 한 단계 작게 */
 const LEAD_SIZE: Record<CueSize, string> = {
+  small: "text-base",
   list: "text-xl",
   card: "text-2xl",
   stage: "text-3xl",
 };
 const KO_SIZE: Record<CueSize, string> = {
+  small: "text-sm",
   list: "text-base",
   card: "text-xl",
   stage: "text-2xl",

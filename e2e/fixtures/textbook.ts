@@ -30,13 +30,17 @@ export const LONG_LECTURE_CUES = [
  * 가나만의 줄은 강사의 한국어 말을 받아 적은 것으로 보고 서버가 거른다(misheard.ts koreanKanaIndexes).
  */
 export const TALK_LECTURE = { no: 0, seconds: 80 } as const;
+/** 실제 강의에서 가장 긴 설명 줄(90자 안팎)만 한 가짜 줄. 폰 너비에서 네 줄쯤 된다 */
+export const TALK_LECTURE_LONG_LINE =
+  "시험 설명이 아주 길게 이어지는 줄입니다. 강사가 쉬지 않고 말하면 받아 적은 자막도 이렇게 길어지는데, 폰에서도 줄임표 없이 맨 끝에 있는 이 말까지 모두 읽을 수 있어야 합니다.";
 export const TALK_LECTURE_CUES = [
   { start: 0, end: 4, text: "시험 오리엔테이션 첫 줄입니다.", lang: "ko" },
   { start: 5, end: 7, text: "テストの音。", lang: "ja" },
   ...Array.from({ length: 18 }, (_, i) => ({
     start: 8 + i * 4,
     end: 11.5 + i * 4,
-    text: `시험 설명 ${i + 1}번째 줄입니다.`,
+    text:
+      i === 14 ? TALK_LECTURE_LONG_LINE : `시험 설명 ${i + 1}번째 줄입니다.`,
     lang: "ko" as const,
   })),
 ];

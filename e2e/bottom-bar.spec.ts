@@ -68,9 +68,9 @@ test("폰 강 화면은 재생기가 위에 붙어, 내려 읽으면 한 줄로 
       );
     })
     .toBe(true);
-  // 접힌 재생기는 한 줄(재생·시간·진행) + 지금 하는 말 한두 줄만 차지한다
+  // 접힌 재생기는 한 줄(재생·시간·진행) + 지금 하는 말 세 줄 자리만 차지한다(자막 길이가 달라져도 그대로)
   const collapsed = await topLayout(page);
-  expect(collapsed && collapsed.bottom - collapsed.top).toBeLessThan(130);
+  expect(collapsed && collapsed.bottom - collapsed.top).toBeLessThan(145);
   await expect(
     page
       .locator("[data-inline-player] [data-player-time]")

@@ -48,18 +48,32 @@ export function ExpandedPlayer({
         <span className="w-8" />
       </div>
 
-      {/* 글이 길어 넘치면 가운데가 아니라 위부터 놓는다(safe center). 아니면 제목이 위로 잘린다 */}
-      <div className="flex min-h-0 flex-1 flex-col justify-center-safe overflow-y-auto px-7 lg:justify-start lg:overflow-hidden lg:px-5">
+      {/* 글이 길어 넘치면 가운데가 아니라 위부터 놓는다(safe center). 아니면 제목이 위로 잘린다.
+          자막이 따라 바뀌는 트랙은 늘 위부터: 가운데에 맞추면 자막 길이가 바뀔 때마다 화면 전체가 오르내린다 */}
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col overflow-y-auto px-7 short:px-5 lg:justify-start lg:overflow-hidden lg:px-5",
+          !transcript && "justify-center-safe",
+        )}
+      >
         <p className="text-sm text-ink-soft">{p.track.subtitle}</p>
-        <h2 className="mt-1 text-3xl font-bold lg:text-2xl">{p.track.title}</h2>
+        <h2
+          className={cn(
+            "mt-1 text-3xl font-bold lg:text-2xl",
+            transcript && "short:mt-0 short:text-lg",
+          )}
+        >
+          {p.track.title}
+        </h2>
         {transcript && !p.gap ? (
           <>
-            <div className="mt-8 lg:hidden">
+            <div className="mt-6 short:mt-2 lg:hidden">
               <LectureContext
                 transcript={transcript}
                 book={p.track.book}
                 item={p.track.item}
-                size="stage"
+                size="full"
+                className="p-4"
               />
             </div>
             <TranscriptList
@@ -107,7 +121,7 @@ export function ExpandedPlayer({
           <span>{p.gap ? clock(p.gap) : clock(p.duration)}</span>
         </div>
 
-        <div className="mt-6 flex items-center justify-between">
+        <div className="mt-6 flex items-center justify-between short:mt-1">
           <button
             type="button"
             onClick={p.onPrev}
@@ -127,7 +141,7 @@ export function ExpandedPlayer({
           <button
             type="button"
             onClick={p.onToggle}
-            className="grid h-20 w-20 place-items-center rounded-full bg-accent text-3xl text-white"
+            className="grid h-20 w-20 place-items-center rounded-full bg-accent text-3xl text-white short:h-14 short:w-14 short:text-2xl"
             aria-label={p.paused ? "재생" : "멈춤"}
           >
             {p.paused ? "▶" : "❚❚"}
@@ -150,10 +164,10 @@ export function ExpandedPlayer({
           </button>
         </div>
 
-        <div className="mt-6">
+        <div className="mt-6 short:mt-1">
           <RateChips />
         </div>
-        <div className="mt-3 flex justify-center gap-2 text-sm">
+        <div className="mt-3 flex justify-center gap-2 text-sm short:mt-1">
           <ShadowGapToggle />
           <RepeatToggle />
         </div>
@@ -165,7 +179,7 @@ export function ExpandedPlayer({
       </div>
 
       {queue.length > 1 ? (
-        <details className="mt-4 px-7 text-sm lg:mt-2 lg:px-5">
+        <details className="mt-4 px-7 text-sm short:mt-1 lg:mt-2 lg:px-5">
           <summary className="cursor-pointer text-center text-ink-faint lg:text-left">
             목록
           </summary>

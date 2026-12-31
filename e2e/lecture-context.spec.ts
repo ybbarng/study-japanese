@@ -11,6 +11,7 @@ import {
   REVIEWED_LINE,
   TALK_LECTURE,
   TALK_LECTURE_CUES,
+  TALK_LECTURE_LONG_LINE,
 } from "./fixtures/textbook";
 import { login } from "./helpers/auth";
 import { audioIsPlaying } from "./helpers/listen";
@@ -176,6 +177,51 @@ test("긴 한국어 설명 뒤에는 오래된 일본어 줄이 지금 칸에 �
   expect(await audioTime(page)).toBeLessThan(talk.end + 2);
   await loop.click();
   await expect(loop).toHaveAttribute("aria-pressed", "false");
+});
+
+test("폰에서 긴 자막은 줄임표 없이 끝까지 보이고, 접힌 재생기는 자막 길이가 달라도 아래 글을 밀지 않는다", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "폰 배치");
+  await login(page, `/ilmuta/${TALK_LECTURE.no}`);
+  await page
+    .getByRole("button", { name: /강의 듣기/ })
+    .first()
+    .click();
+  await expect.poll(() => audioIsPlaying(page)).toBe(true);
+  const player = page.locator("[data-inline-player]").locator("visible=true");
+  const line = player.locator("[data-current-cue]");
+  const long = TALK_LECTURE_CUES.find((c) => c.text === TALK_LECTURE_LONG_LINE);
+  const short = TALK_LECTURE_CUES[12];
+  /** 그 줄로 옮겨 멈춘다 */
+  const show = async (cue: { start: number; text: string }) => {
+    await page.evaluate(() => document.querySelector("audio")?.pause());
+    await seekAudio(page, cue.start + 1);
+    await expect(line).toHaveText(cue.text);
+  };
+  /** 칸 너비를 넘어 잘린 글의 폭(px). 줄임표로 잘려도 글 내용은 그대로라 폭으로 본다 */
+  const hidden = () => line.evaluate((e) => e.scrollWidth - e.clientWidth);
+
+  if (!long) throw new Error("긴 줄이 가짜 자막에 없다");
+  await show(long);
+  expect(await hidden()).toBe(0);
+
+  // 내려 읽어 접는다(접히며 스크롤이 끊기므로 볼 때마다 다시 옮긴다)
+  await expect
+    .poll(async () => {
+      await page.evaluate(() =>
+        window.scrollTo({ top: 1200, behavior: "instant" }),
+      );
+      return player.getAttribute("data-collapsed");
+    })
+    .toBe("");
+  await expect(line).toHaveText(long.text);
+  expect(await hidden()).toBe(0);
+  const height = () => player.evaluate((e) => (e as HTMLElement).offsetHeight);
+  const withLong = await height();
+  await show(short);
+  expect(await height()).toBe(withLong);
 });
 
 test("이 문장 반복을 켜면 그 줄 끝에서 줄 처음으로 돌아가고, 다시 누르면 풀린다", async ({

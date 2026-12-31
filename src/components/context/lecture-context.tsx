@@ -10,6 +10,7 @@ import {
   type Transcript,
   transcriptCues,
 } from "@/lib/context/cues";
+import { asidesAt } from "@/lib/ilmuta/lecture-asides";
 import { usePlaybackClock, usePositionOf } from "@/lib/player/clock";
 import { resolveLoopCue } from "@/lib/player/cue-loop";
 import { stageLoops, stageView } from "@/lib/player/follow";
@@ -17,6 +18,7 @@ import {
   CueExtras,
   CueHeadline,
   CuePictureStrip,
+  type CueSize,
   tapSentencesOf,
 } from "./cue-card";
 import { LectureAsideLink } from "./lecture-aside-link";
@@ -28,20 +30,20 @@ interface Props {
   /** 이 자막의 오디오(재생기에 올라 있을 때만 따라 움직인다) */
   book: string;
   item: string;
-  /** 폰 카드는 card, PC 가운데 칸처럼 넓은 곳은 stage */
-  size?: "card" | "stage";
+  /** PC 곁칸은 card, PC 가운데 칸처럼 넓은 곳은 stage, 폰 전체 화면 재생기는 full */
+  size?: "card" | "stage" | "full";
   /** 맨 위에 붙일 머리(지금 무엇을 듣는지) */
   heading?: ReactNode;
   /** 아직 이 오디오가 재생기에 없을 때 보일 안내 */
   idle?: string;
   /**
-   * 폰 위에 붙은 재생기 안처럼 좁은 곳: 붙든 일본어 줄(읽는 법·뜻)과 지금 한국어 말 한 줄만.
+   * 폰 위에 붙은 재생기 안처럼 좁은 곳: 붙든 일본어 줄(읽는 법·뜻)과 지금 한국어 말만.
    * 낱말 칩·앞뒤 말·안내 글은 뺀다(교재를 가리지 않게)
    */
   compact?: boolean;
   /**
    * 폰 재생기가 한 줄로 접혔을 때: 붙든 일본어 줄(뜻을 맞췄으면 뜻까지)과 지금 한국어 말을
-   * 한 줄씩만. 읽어 내려가는 동안에도 지금 무슨 말이 나오는지 늘 보이게 한다
+   * 작은 글로. 읽어 내려가는 동안에도 지금 무슨 말이 나오는지 늘 보이게 한다
    */
   lines?: boolean;
   className?: string;
@@ -72,11 +74,12 @@ export function LectureContext({
   const actions = useCueActions(book, item, cues);
   if (cues.length === 0) return null;
 
+  const full = size === "full";
   const frame = cn(
     "rounded-2xl",
     compact
       ? "bg-bg-sunken px-3 py-2"
-      : size === "card"
+      : full || size === "card"
         ? "bg-bg-sunken p-5"
         : "bg-bg-sunken p-6 xl:p-8",
     className,
@@ -91,7 +94,10 @@ export function LectureContext({
       held?.card?.whole && held.card.sentences.length > 0
         ? held.card.sentences.map((s) => s.ko).join(" ")
         : null;
-    if (!held && !now) return null;
+    const aside = asidesAt(book, item, pos).length > 0;
+    // 세 줄 자리를 늘 비워 두어 자막이 바뀌거나 잠깐 비어도 아래 교재 글이 밀리지 않는다. 더 긴 자막은
+    // 줄이지 않고, 자리는 그대로 둔 채 바탕을 깐 칸이 교재 위로 더 내려온다(실제 강의 시간의 3~9%).
+    // 칸은 재생기 바깥 여백(InlinePlayer top의 px-4 pb-2)과 아래 줄까지 덮어 재생기가 늘어난 것처럼 보인다
     return (
       <section
         aria-live="polite"
@@ -99,21 +105,36 @@ export function LectureContext({
         data-lines
         className={cn("text-sm leading-snug", className)}
       >
-        {held ? (
-          <p className="truncate">
-            <span lang="ja" className="font-ja-serif text-base text-accent">
-              {/* 접혀도 지금 줄의 낱말을 눌러 볼 수 있게(구간 전체를 소책자 문장과 맞춘 줄만: 그때 글이 같다) */}
-              <CueTapLine
-                sentences={meaning ? tapSentencesOf(held) : []}
-                fallback={cueText(held)}
-              />
-            </span>
-            {meaning ? (
-              <span className="ml-2 text-ink-soft">{meaning}</span>
+        <div className={aside ? "min-h-[4.25rem]" : "relative h-[4.25rem]"}>
+          <div
+            className={cn(
+              "break-words",
+              // 아래에 교재로 가는 길 단추가 있을 때는 덮지 않게 자리를 차지하며 늘어난다
+              !aside &&
+                "absolute inset-x-[-1rem] top-0 min-h-[calc(100%+0.5rem+1px)] border-b border-line bg-bg px-4 pb-2",
+            )}
+          >
+            {held ? (
+              <p data-held-cue>
+                <span lang="ja" className="font-ja-serif text-base text-accent">
+                  {/* 접혀도 지금 줄의 낱말을 눌러 볼 수 있게(구간 전체를 소책자 문장과 맞춘 줄만: 그때 글이 같다) */}
+                  <CueTapLine
+                    sentences={meaning ? tapSentencesOf(held) : []}
+                    fallback={cueText(held)}
+                  />
+                </span>
+                {meaning ? (
+                  <span className="ml-2 text-ink-soft">{meaning}</span>
+                ) : null}
+              </p>
             ) : null}
-          </p>
-        ) : null}
-        {now ? <p className="truncate text-ink-soft">{cueText(now)}</p> : null}
+            {now ? (
+              <p data-current-cue className="text-ink-soft">
+                {cueText(now)}
+              </p>
+            ) : null}
+          </div>
+        </div>
         <LectureAsideLink book={book} item={item} pos={pos} className="mt-1" />
       </section>
     );
@@ -160,7 +181,7 @@ export function LectureContext({
     ) : null;
   const loopRow = focus ? (
     <div className="mt-3 flex flex-wrap items-center gap-2">
-      {compact ? heldLoop : null}
+      {compact || full ? heldLoop : null}
       <LoopButton
         label={loops.hereLabel}
         active={
@@ -174,7 +195,9 @@ export function LectureContext({
     </div>
   ) : null;
 
-  if (compact)
+  // 폰: 자막 글(일본어 줄과 지금 말)을 위에 모으고 낱말·그림·단추는 그 아래에 둔다. 글이 길어도 줄이지 않고
+  // 줄을 바꾸며, 지금 말은 두 줄 자리를 늘 비워 두어 말이 바뀔 때마다 아래 단추가 오르내리지 않게 한다
+  if (compact || full)
     return (
       <section aria-live="polite" aria-label="지금 하는 말" className={frame}>
         {heading}
@@ -184,29 +207,47 @@ export function LectureContext({
             data-held-cue
             onClick={() => actions.seek(held)}
             title="이 말부터 다시 듣기"
-            className="block w-full text-left active:opacity-60"
+            className="block w-full break-words text-left active:opacity-60"
           >
-            <CueHeadline cue={held} size="list" detail />
+            <CueHeadline
+              cue={held}
+              size={full ? headlineSize(held, "full") : "list"}
+              detail
+            />
           </button>
         ) : null}
+        <div className={cn(held && "mt-1", full ? "min-h-13" : "min-h-10")}>
+          {current && !heldIsCurrent ? (
+            <button
+              type="button"
+              data-current-cue
+              onClick={() => actions.seek(current)}
+              title="이 말부터 다시 듣기"
+              className={cn(
+                "block w-full break-words text-left text-ink-soft",
+                full ? "leading-relaxed" : "text-sm",
+              )}
+            >
+              {cueText(current)}
+            </button>
+          ) : null}
+        </div>
         {/* 큰 글은 "다시 듣기" 단추 안이라, 분석 있는 문장은 낱말 단추 줄을 따로 둔다 */}
-        {held ? <CueWordTaps sentences={tapSentencesOf(held)} /> : null}
-        {held ? <CuePictureStrip cue={held} /> : null}
-        {current && !heldIsCurrent ? (
-          <button
-            type="button"
-            data-current-cue
-            onClick={() => actions.seek(current)}
-            className={cn(
-              "block w-full truncate text-left text-sm text-ink-soft",
-              held && "mt-1",
-            )}
-          >
-            {cueText(current)}
-          </button>
+        {held && full ? <CueExtras cue={held} /> : null}
+        {held && !full ? (
+          <>
+            <CueWordTaps sentences={tapSentencesOf(held)} />
+            <CuePictureStrip cue={held} />
+          </>
         ) : null}
         {loopRow}
         <LectureAsideLink book={book} item={item} pos={pos} className="mt-2" />
+        {full && prev ? (
+          <Dim cue={prev} tag="앞" onSeek={actions.seek} wrap />
+        ) : null}
+        {full && next ? (
+          <Dim cue={next} tag="다음" onSeek={actions.seek} wrap />
+        ) : null}
       </section>
     );
 
@@ -229,7 +270,11 @@ export function LectureContext({
             title="이 말부터 다시 듣기"
             className="block w-full text-left active:opacity-60"
           >
-            <CueHeadline cue={held} size={size} detail />
+            <CueHeadline
+              cue={held}
+              size={size === "stage" ? headlineSize(held, "stage") : size}
+              detail
+            />
           </button>
           <CueExtras cue={held} />
           {heldLoop ? <div className="mt-3">{heldLoop}</div> : null}
@@ -277,15 +322,44 @@ export function LectureContext({
   );
 }
 
+/** 붙든 일본어 줄을 [stage, card, list]로 보일 가장 긴 글자 수(뜻까지). 넘으면 한 단계씩 작게 */
+const HEADLINE_LIMIT = {
+  /** 폰 전체 화면 */
+  full: [20, 34, 70],
+  /** PC 가운데 칸 */
+  stage: [60, 110, Number.POSITIVE_INFINITY],
+} as const;
+
+/**
+ * 큰 칸의 일본어 줄 크기. 긴 줄은 작게 적어 스크롤 없이 다 보이게 한다.
+ * 지금 말의 길이는 보지 않는다: 설명이 바뀔 때마다 붙든 일본어 줄 크기가 바뀌면 안 된다
+ */
+function headlineSize(
+  cue: ContextCue,
+  place: keyof typeof HEADLINE_LIMIT,
+): CueSize {
+  const meaning = cue.card?.whole
+    ? cue.card.sentences.map((s) => s.ko).join("")
+    : "";
+  const letters = cueText(cue).length + meaning.length;
+  const [stage, card, list] = HEADLINE_LIMIT[place];
+  if (letters <= stage) return "stage";
+  if (letters <= card) return "card";
+  return letters <= list ? "list" : "small";
+}
+
 function Dim({
   cue,
   tag,
   onSeek,
+  wrap = false,
 }: {
   cue: ContextCue;
   /** 앞 줄인지 다음 줄인지 */
   tag: "앞" | "다음";
   onSeek: (cue: ContextCue) => void;
+  /** 줄이지 않고 줄을 바꿔 다 보일지(폰 전체 화면: 자막 전체 목록이 곁에 없다) */
+  wrap?: boolean;
 }) {
   return (
     <button
@@ -298,7 +372,7 @@ function Dim({
       <span className="w-8 shrink-0 rounded bg-bg-raised px-1 text-center text-[11px] leading-5">
         {tag}
       </span>
-      <span lang={cue.lang} className="min-w-0 truncate">
+      <span lang={cue.lang} className={cn("min-w-0", !wrap && "truncate")}>
         {cueText(cue)}
       </span>
     </button>

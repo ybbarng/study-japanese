@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* 주소 막대가 보이거나 작은 폰: 화면 전체 재생기가 조작 단추 여백을 줄여 자막 자리를 넓힌다 */
+@custom-variant short (@media (max-height: 760px) and (max-width: 1023px));
+
 /* 밤에 걸으며 보는 화면: 어두운 남색 바탕, 주홍 포인트, 큰 글자. */
 :root {
   --bg: #0e1220;

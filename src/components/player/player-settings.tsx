@@ -23,7 +23,8 @@ export function RateChips() {
   const rate = usePlayer((s) => s.rate);
   const setRate = usePlayer((s) => s.setRate);
   return (
-    <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+    // 좁은 폰에서도 다섯 단계가 한 줄에: 두 줄이 되면 그만큼 자막 자리가 준다
+    <div className="flex flex-wrap items-center justify-center gap-x-0 gap-y-1 text-sm min-[400px]:gap-x-2">
       {RATES.map((r) => (
         <button
           key={r}
