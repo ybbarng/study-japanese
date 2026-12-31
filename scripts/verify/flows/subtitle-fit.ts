@@ -215,7 +215,11 @@ const scrollUntil = (page: Page, collapsed: boolean) =>
       const now = !!document.querySelector(
         "[data-inline-player][data-collapsed]",
       );
-      if (now !== want) scrollBy({ top: want ? 40 : -40, behavior: "instant" });
+      if (now !== want) {
+        // 손가락으로 굴린다는 신호. 없으면 화면이 소리를 따라 저절로 굴러간 것으로 읽고 펴지 않는다
+        dispatchEvent(new Event("touchmove"));
+        scrollBy({ top: want ? 40 : -40, behavior: "instant" });
+      }
       return now === want;
     },
     collapsed,

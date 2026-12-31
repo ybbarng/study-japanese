@@ -70,8 +70,14 @@ function useCollapsed(enabled: boolean): [boolean, () => void] {
         return;
       }
       const next = nextCollapse(state.current, y);
-      // 소리를 따라 저절로 위로 굴러간 것이면 펴지 않는다(문장이 바뀔 때마다 커졌다 작아졌다 한다)
-      if (state.current.collapsed && !next.collapsed && isAutoScrolling()) {
+      // 소리를 따라 저절로 위로 굴러간 것이면 펴지 않는다(문장이 바뀔 때마다 커졌다 작아졌다 한다).
+      // 맨 위까지 올라왔으면 편다(더 올릴 수 없어 접힌 채 남는다)
+      if (
+        state.current.collapsed &&
+        !next.collapsed &&
+        y > 0 &&
+        isAutoScrolling()
+      ) {
         state.current = { ...state.current, anchorY: y };
         return;
       }
@@ -164,6 +170,9 @@ export function InlinePlayer({
     </span>
   );
 
+  // PC 곁칸은 아래 자막 칸이 화면 안에 다 들어오게 줄 사이를 좁힌다
+  const gapY = variant === "panel" ? "mt-1" : "mt-2";
+
   return (
     <div
       data-player-bar
@@ -228,7 +237,7 @@ export function InlinePlayer({
             </button>
             {bigButton}
           </div>
-          <div className="mt-2 flex items-center gap-2">
+          <div className={cn(gapY, "flex items-center gap-2")}>
             <input
               type="range"
               min={0}
@@ -247,10 +256,10 @@ export function InlinePlayer({
               part={track.part}
               pos={gap ? 0 : pos}
               unit={partUnit(track.book)}
-              className="mt-2"
+              className={gapY}
             />
           ) : null}
-          <div className="mt-2 flex flex-wrap items-center gap-1">
+          <div className={cn(gapY, "flex flex-wrap items-center gap-1")}>
             <Small
               label="5초 뒤로"
               title="5초 뒤로 (←)"
