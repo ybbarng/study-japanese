@@ -1,5 +1,11 @@
-import { type ContextCue, cueIndexAt, cueUnsure } from "@/lib/context/cues";
+import {
+  type ContextCue,
+  cueIndexAt,
+  cueText,
+  cueUnsure,
+} from "@/lib/context/cues";
 import { normalizeJa } from "@/lib/context/match";
+import { type AlignSentence, alignSentences } from "./align-sentences";
 
 // 화면이 소리를 따라가게 하는 순수 함수들. 재생 위치(초)와 자막 큐만 보고 정한다(DOM은 모른다).
 
@@ -12,28 +18,54 @@ export interface TimedSentence {
 }
 
 /**
- * 예문 자막에서 서버가 소책자 문장과 맞춘 줄(카드)을 화면 문장의 차례로 바꾼다.
- * 같은 문장이 여러 번(일본어 → 뜻 → 다시 일본어) 나오면 그만큼 구간이 생긴다. 시작 시각 차례.
+ * 예문 자막의 일본어 줄이 화면의 몇 번째 문장인지(alignSentences). 소리 구간을 다시 트는 데 쓴다.
+ * 같은 문장이 여러 번(일본어 → 뜻 → 다시 일본어) 나오면 그만큼 구간이 생기고, 받아쓰기가 한 문장을
+ * 쪼갠 조각들은 한 구간으로 잇는다. 시작 시각 차례.
  */
 export function sentenceTimeline(
   cues: ContextCue[],
-  sentences: { ja: string }[],
+  sentences: AlignSentence[],
 ): TimedSentence[] {
-  const byText = new Map<string, number>();
-  sentences.forEach((s, i) => {
-    const key = normalizeJa(s.ja);
-    if (key !== "" && !byText.has(key)) byText.set(key, i);
-  });
+  const sorted = [...cues].sort((a, b) => a.start - b.start);
+  const at = alignSentences(sorted, sentences);
   const out: TimedSentence[] = [];
-  for (const cue of cues) {
-    for (const s of cue.card?.sentences ?? []) {
-      const index = byText.get(normalizeJa(s.ja));
-      if (index === undefined) continue;
-      out.push({ start: cue.start, end: cue.end, index });
-      break;
-    }
-  }
-  return out.sort((a, b) => a.start - b.start);
+  let before = -1;
+  sorted.forEach((cue, i) => {
+    if (at[i] < 0 || cue.lang === "ko") return;
+    const last = out[out.length - 1];
+    if (
+      last &&
+      before === i - 1 &&
+      last.index === at[i] &&
+      cue.start - last.end < SPLIT_GAP_SEC &&
+      isPiece(cue, sentences[at[i]])
+    )
+      last.end = cue.end;
+    else out.push({ start: cue.start, end: cue.end, index: at[i] });
+    before = i;
+  });
+  return out;
+}
+
+/** 한 문장이 두 줄로 쪼개졌다고 볼 틈. 같은 문장을 다시 읽을 때는 이보다 길게 쉰다 */
+const SPLIT_GAP_SEC = 1;
+
+function isPiece(cue: ContextCue, s: AlignSentence): boolean {
+  return normalizeJa(cueText(cue)).length < normalizeJa(s.ja).length;
+}
+
+/**
+ * 화면 강조가 따라갈 시각표. 일본어를 놓친 문장도 뜻을 읽는 한국어 줄로 찾아, 표시가 앞 문장에
+ * 머물러 있지 않게 한다.
+ */
+export function followTimeline(
+  cues: ContextCue[],
+  sentences: AlignSentence[],
+): TimedSentence[] {
+  const sorted = [...cues].sort((a, b) => a.start - b.start);
+  return alignSentences(sorted, sentences).flatMap((index, i) =>
+    index < 0 ? [] : [{ start: sorted[i].start, end: sorted[i].end, index }],
+  );
 }
 
 /**

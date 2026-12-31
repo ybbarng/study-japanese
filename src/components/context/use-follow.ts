@@ -2,12 +2,13 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { transcriptCues } from "@/lib/context/cues";
+import { endAutoScroll, markAutoScroll } from "@/lib/player/auto-scroll";
 import { usePlaybackClock } from "@/lib/player/clock";
 import {
   FOLLOW_HOLD_MS,
   followIndexAt,
+  followTimeline,
   needsScroll,
-  sentenceTimeline,
 } from "@/lib/player/follow";
 import { covered } from "./covered";
 import { useTranscript } from "./use-transcript";
@@ -20,7 +21,7 @@ import { useTranscript } from "./use-transcript";
 export function useFollowIndex(
   book: string,
   items: string[],
-  sentences: { ja: string }[],
+  sentences: { ja: string; ko?: string }[],
 ): number {
   const playing = usePlaybackClock((s) =>
     s.book === book && s.item && items.includes(s.item) ? s.item : null,
@@ -32,7 +33,7 @@ export function useFollowIndex(
   const timeline = useMemo(
     () =>
       transcript && transcript.item === playing
-        ? sentenceTimeline(transcriptCues(transcript), sentences)
+        ? followTimeline(transcriptCues(transcript), sentences)
         : [],
     [transcript, playing, sentences],
   );
@@ -51,6 +52,7 @@ export function useFollowScroll(key: string | null, selector: string) {
   useEffect(() => {
     const hold = () => {
       heldUntil.current = Date.now() + FOLLOW_HOLD_MS;
+      endAutoScroll();
     };
     const onKey = (e: KeyboardEvent) => {
       if (
@@ -89,6 +91,7 @@ export function useFollowScroll(key: string | null, selector: string) {
       cov.top + Math.max(16, (band - r.height) / 3),
     );
     const top = window.scrollY + r.top - offset;
+    markAutoScroll();
     window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
   }, [key, selector]);
 }
