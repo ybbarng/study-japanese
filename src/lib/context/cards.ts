@@ -765,7 +765,8 @@ function sliceRuby(
  * - 소책자 항목 통째(여럿이면 항목마다 한 줄)와 같으면 소책자 카드로 보인다(의심 표시 없음)
  * - 항목 조각과 같으면 "교재 문장과 같은 글"로 보이고(bookText), 항목이 바뀌는 자리(사람이 바뀌는 자리)에서 줄을 나눈다
  * chips는 낱말 칩 뜻을 그 줄 문맥의 뜻으로 바꾼다(교정 파일의 chips).
- * 칩을 다시 두지 않은 낱말의 그림은 문장 그림으로 남긴다(withSentencePictures)
+ * 칩을 다시 두지 않은 낱말의 그림은 문장 그림으로 남긴다(withSentencePictures).
+ * settled면 고친 글·뜻을 그대로 쓴다: 소책자와 견줄 때 부호를 보지 않아 물음이 평서문으로 바뀔 수 있다
  */
 export function reviewedCard(
   text: string,
@@ -773,9 +774,10 @@ export function reviewedCard(
   ko: string,
   source: CardSource,
   chips?: Readonly<Record<string, string>> | null,
+  settled = false,
 ): CueCard {
   return withSentencePictures(
-    reviewedCardOf(text, reading, ko, source, chips),
+    reviewedCardOf(text, reading, ko, source, chips, settled),
     source,
   );
 }
@@ -785,10 +787,11 @@ function reviewedCardOf(
   reading: string | null | undefined,
   ko: string,
   source: CardSource,
-  chips?: Readonly<Record<string, string>> | null,
+  chips: Readonly<Record<string, string>> | null | undefined,
+  settled: boolean,
 ): CueCard {
   const groups =
-    source.origin === "transcript"
+    settled || source.origin === "transcript"
       ? null
       : bookGroups(text, uniqueSentences(source.sentences));
   if (groups?.every((g) => g.whole)) {

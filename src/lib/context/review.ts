@@ -91,6 +91,11 @@ const reviewLineObject = z.object({
    * 대표 뜻 하나로 카드 뜻과 어긋날 때 적는다
    */
   chips: z.record(z.string(), z.string()).nullish(),
+  /**
+   * 문제·대답의 짜임까지 보고 글과 뜻을 정한 줄(연습 문제). 소리 확인 점수를 보지 않고 올리며,
+   * 소책자 문장과 맞은 줄이어도 이 글을 쓴다. 소책자에는 연습 문제 원문이 없어 물음과 대답이 뒤바뀐 비슷한 문장이 붙는다
+   */
+  settled: z.boolean().nullish(),
 });
 export const reviewLineSchema = z.preprocess(
   withJapaneseSide,
@@ -500,6 +505,7 @@ export function promotable(
   if (line.confidence !== "high") return false;
   const corrected = line.corrected?.trim() ?? "";
   if (!JAPANESE.test(corrected) || HANGUL.test(corrected)) return false;
+  if (line.settled) return true;
   if (ANSWER_WORDS.has(normalizeJa(corrected))) return false;
   if (heardAsKorean) return known.has(plainForm(corrected));
   const verified = line.audioVerified === true;
@@ -576,6 +582,8 @@ export interface Promotion {
   end: number;
   text: string;
   card: CueCard;
+  /** 소책자 문장과 맞은 줄이어도 이것으로 바꾼다(교정 파일의 settled) */
+  settled?: boolean;
 }
 
 /**
@@ -616,7 +624,7 @@ export function promoteSegments<T extends Segment>(
       (r) => sameTime(r.seg.start, p.start) && sameTime(r.seg.end, p.end),
     );
     if (row) {
-      if (bookletWhole(row.card, p.text)) continue;
+      if (!p.settled && bookletWhole(row.card, p.text)) continue;
       row.seg = { ...row.seg, text: p.text, lang: "ja" };
       row.card = p.card;
       continue;

@@ -48,6 +48,14 @@ describe("교정 카드를 소책자 문장과 견주어 보이기", () => {
     ],
   };
 
+  it("짜임까지 보고 정한 물음은 부호만 다른 소책자 평서문으로 바뀌지 않는다", () => {
+    const statement = { ...source, sentences: [{ ja: "山。", ko: "산이야." }] };
+    const card = reviewedCard("山？", "やま", "산이야?", statement, null, true);
+    expect(card.sentences.map((s) => [s.ja, s.ko])).toEqual([
+      ["山？", "산이야?"],
+    ]);
+  });
+
   it("소책자 항목 통째와 같으면 교정 표시 없이 소책자 카드로 보인다", () => {
     const card = reviewedCard(
       "山は高いですか",

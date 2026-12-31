@@ -252,6 +252,7 @@ function reviewPromotions(
         start: c.start,
         end: c.end,
         text,
+        settled: c.line.settled === true,
         card: withoutOtherReadings(
           reviewedCard(
             text,
@@ -259,6 +260,7 @@ function reviewPromotions(
             c.line.ko ?? "",
             source,
             c.line.chips,
+            c.line.settled === true,
           ),
           text,
           c.line.reading,
