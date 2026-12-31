@@ -163,7 +163,10 @@ async function measureWhenShown(page: Page, texts: string[]) {
 }
 
 /** 강 화면을 그 곡이 올라 있는 재생기로 열고, 한 번 튼 뒤 그 자리에 멈춰 세운다 */
-async function openAt(page: Page, c: Case) {
+export async function openAt(
+  page: Page,
+  c: Pick<Case, "book" | "lesson" | "queue" | "index" | "at">,
+) {
   await page.addInitScript(
     (state) => {
       localStorage.setItem("sj-player", JSON.stringify({ state, version: 0 }));
@@ -194,7 +197,7 @@ async function openAt(page: Page, c: Case) {
   await seekPaused(page, c.at);
 }
 
-const seekPaused = (page: Page, sec: number) =>
+export const seekPaused = (page: Page, sec: number) =>
   page.evaluate((s) => {
     const a = document.querySelector("audio");
     if (!a) return;
@@ -259,6 +262,9 @@ async function shiftWhileReading(page: Page, starts: number[]) {
       ),
     );
   }
+  // 못 찾은 것을 0으로 세면 "변화 없음"으로 헛통과한다
+  if (heights.length === 0 || heights.includes(0))
+    throw new Error("접힌 재생기를 찾지 못해 높이를 재지 못함");
   return Math.max(...heights) - Math.min(...heights);
 }
 
@@ -331,7 +337,7 @@ export async function subtitleFitFlow(opts: {
             path.join(DATA_ROOT, "content"),
           );
           const starts = (t ? transcriptCues(t) : []).map((q) => q.start);
-          const here = starts.findIndex((s) => s > c.at) - 1;
+          const here = starts.findLastIndex((s) => s <= c.at);
           const i = Math.max(0, here - 6);
           const near = starts.filter((_, k) => k >= i && k < i + 12);
           const shift = await shiftWhileReading(page, near);

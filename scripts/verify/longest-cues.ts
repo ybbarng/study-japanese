@@ -63,7 +63,10 @@ export function longestMoments(
       };
       for (const key of ["now", "held", "both"] as const) {
         if (widths[key] <= (best[key]?.width ?? 0)) continue;
-        const texts = [held, now].flatMap((c) => (c ? shownTexts(c) : []));
+        const texts = [
+          ...(held ? shownTexts(held) : []),
+          ...(now ? [cueText(now)] : []),
+        ];
         best[key] = {
           width: widths[key],
           moment: { item, at, texts, why: WHY[key] },

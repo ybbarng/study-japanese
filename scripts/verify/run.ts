@@ -1,7 +1,7 @@
 /**
  * 앱 확인: 로컬에 실제 교재로 앱을 띄워 사람처럼 조작하고 그림·로그 증거를 남긴다.
  *
- *   pnpm verify:app [--flows lecture,subtitle-fit,pictures,kana-write,kana-offline,kana-retention,kana-drill,appendix,schedule,buzz,listen-history,resume,stats,overlap][--book ilmuta,ilmunta] [--lesson 1]
+ *   pnpm verify:app [--flows lecture,steady,subtitle-fit,pictures,kana-write,kana-offline,kana-retention,kana-drill,appendix,schedule,buzz,listen-history,resume,stats,overlap] [--book ilmuta,ilmunta] [--lesson 1]
  *                   [--views phone,desktop] [--no-build] [--min-picture-rate 0.5]
  *
  * 왜: "끝났다"고 했다가 학습자 화면에서 틀린 일이 되풀이됐다(운영 오디오 404, 그림이 낱말 30%에만).
@@ -33,6 +33,7 @@ import { overlapFlow } from "./flows/overlap";
 import { resumeFlow } from "./flows/resume";
 import { scheduleFlow } from "./flows/schedule";
 import { statsFlow } from "./flows/stats";
+import { steadyFlow } from "./flows/steady";
 import { subtitleFitFlow } from "./flows/subtitle-fit";
 import {
   assertLocal,
@@ -49,7 +50,7 @@ const { values } = parseArgs({
     flows: {
       type: "string",
       default:
-        "lecture,subtitle-fit,pictures,kana-write,kana-offline,kana-retention,kana-drill,appendix,schedule,buzz,listen-history,resume,stats,overlap",
+        "lecture,steady,subtitle-fit,pictures,kana-write,kana-offline,kana-retention,kana-drill,appendix,schedule,buzz,listen-history,resume,stats,overlap",
     },
     lesson: { type: "string", default: "1" },
     book: { type: "string", default: "ilmuta,ilmunta" },
@@ -193,6 +194,22 @@ async function main() {
             password: inst?.password ?? "",
           }),
         );
+    if (flows.has("steady"))
+      await step("steady", () =>
+        steadyFlow({
+          browser: browser as Browser,
+          contextOptions: {
+            ...vp,
+            baseURL: base,
+            locale: "ko-KR",
+            timezoneId: "Asia/Seoul",
+          },
+          ev,
+          view,
+          lesson: Number(values.lesson),
+          password: inst?.password ?? "",
+        }),
+      );
     if (flows.has("subtitle-fit"))
       // 자막 잘림: 가장 긴 자막마다 새 칸에서
       await step("subtitle-fit", () =>
