@@ -6,5 +6,7 @@ export const CHIME = "♪";
 const MAX_SEC = 1.3;
 
 export function isChime(s: { start: number; end: number; text: string }) {
-  return /^아[.\s]*$/u.test(s.text.trim()) && s.end - s.start <= MAX_SEC;
+  return (
+    /^아(?:\s+아)?[.\s]*$/u.test(s.text.trim()) && s.end - s.start <= MAX_SEC
+  );
 }

@@ -22,6 +22,7 @@ const shown = (text: string, sec: number) => {
 describe("알림 소리", () => {
   it("1초짜리 「아」는 말이 아니라 알림 소리라 음표로 보인다", () => {
     expect(shown("아", 1)).toEqual(["♪"]);
+    expect(shown("아 아", 1)).toEqual(["♪"]);
   });
 
   it("길게 말한 「아」와 다른 대답은 그대로 둔다", () => {

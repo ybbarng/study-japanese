@@ -67,7 +67,7 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
       );
       if (bare) problems.push(`${at}: 읽는 법이 글과 맞지 않음`);
       // 「？」·「か。」와 뜻의 물음표가 함께 가야 한다
-      const asks = /[？?]$|か[。]?$/u.test(corrected);
+      const asks = /[？?][！!]?$|か[。]?$/u.test(corrected);
       if (asks !== /[?？]/u.test(ko))
         problems.push(`${at}: 글과 뜻의 물음이 서로 다름`);
     }
