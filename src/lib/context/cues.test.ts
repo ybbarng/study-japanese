@@ -31,6 +31,28 @@ describe("자막을 큐로", () => {
       [12, "やあ", "ja"],
     ]);
   });
+
+  const spans = (...segments: [number, number][]) =>
+    transcriptCues({
+      ...transcript,
+      segments: segments.map(([start, end]) => ({
+        start,
+        end,
+        text: "시험 줄입니다.",
+        lang: "ko" as const,
+      })),
+    }).map((c) => [c.start, c.end]);
+
+  it("받아쓰기가 앞줄을 아주 짧게 한 번 더 적은 줄은 앞줄에 합친다", () => {
+    expect(spans([5, 8], [8, 8.3])).toEqual([[5, 8.3]]);
+  });
+
+  it("쉬었다가 다시 말한 같은 글은 따로 둔다", () => {
+    expect(spans([5, 5.4], [6, 6.4])).toEqual([
+      [5, 5.4],
+      [6, 6.4],
+    ]);
+  });
 });
 
 describe("맥락 카드 붙이기", () => {

@@ -18,9 +18,11 @@ import {
   kanaOf,
   reviewedCard,
 } from "./cards";
+import { CHIME, isChime } from "./chime";
 import { conjugatedReadings } from "./conjugations";
 import type { Transcript } from "./cues";
 import { answerOf } from "./fixed-cards";
+import { withGrammarTerms } from "./grammar-terms";
 import type { KoreanVocab } from "./korean-vocab";
 import { harmonizeMeanings } from "./meaning-lines";
 import {
@@ -104,7 +106,12 @@ export function contextTranscript(
   // (돌린 줄이 한국어 줄로 세어져야 그 사이 줄을 바르게 가른다)
   let relabeled = false;
   const labeled = withoutNoise(transcript.segments).map((s) => {
-    if (s.lang !== "ja") return s;
+    if (s.lang !== "ja") {
+      const text = isChime(s) ? CHIME : withGrammarTerms(s.text);
+      if (text === s.text) return s;
+      relabeled = true;
+      return { ...s, text };
+    }
     const text =
       placeholderText(s.text, book === "ilmunta") ??
       (isKoreanMixed(s.text) ? s.text : null);

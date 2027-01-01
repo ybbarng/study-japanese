@@ -35,7 +35,26 @@ export function transcriptCues(t: Transcript): ContextCue[] {
       };
     })
     .filter((c): c is ContextCue => c !== null)
-    .sort((a, b) => a.start - b.start);
+    .sort((a, b) => a.start - b.start)
+    .reduce<ContextCue[]>((cues, c) => {
+      const before = cues.at(-1);
+      if (before && isEcho(before, c))
+        cues[cues.length - 1] = { ...before, end: Math.max(before.end, c.end) };
+      else cues.push(c);
+      return cues;
+    }, []);
+}
+
+/** 이보다 짧게 되풀이된 줄은 다시 말한 것이 아니다(초) */
+const ECHO_SEC = 0.5;
+
+/** 받아쓰기가 앞줄의 끝자락을 같은 글로 한 번 더 적은 줄인가(쉬는 틈 없이 붙어 있고 아주 짧다) */
+function isEcho(before: ContextCue, c: ContextCue): boolean {
+  return (
+    c.start - before.end < 0.05 &&
+    c.end - c.start < ECHO_SEC &&
+    cueText(c) === cueText(before)
+  );
 }
 
 /** 구간 전체를 교재 문장(또는 짝)과 맞췄는지 */
