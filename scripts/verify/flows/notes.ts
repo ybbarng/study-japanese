@@ -184,7 +184,7 @@ const walk = (page: Page, moments: Moment[]) =>
         ].filter(seen);
         if (regions.length === 0) return "지금 하는 말 칸이 없음";
         if (!regions.some((r) => m.texts.every((t) => textOf(r).includes(t))))
-          return "지금 하는 말이 그 자리 자막과 다름";
+          return `지금 하는 말이 그 자리 자막과 다름(재생 위치 ${a.currentTime.toFixed(2)}초, 옮기는 중 ${a.seeking}, 준비 ${a.readyState}, 보인 글 ${regions.map(textOf).join("|").slice(0, 80) || "없음"})`;
       }
       return null;
     };
