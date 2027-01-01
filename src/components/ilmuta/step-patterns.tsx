@@ -1,18 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
-import {
-  useFollowIndex,
-  useFollowScroll,
-} from "@/components/context/use-follow";
 import { cn } from "@/lib/cn";
 import { KIND_LABEL } from "@/lib/ilmuta/labels";
+import { headNote, sentenceNote } from "@/lib/ilmuta/note-marks";
 import { groupByPattern } from "@/lib/ilmuta/patterns";
 import type { Glossary } from "@/lib/ilmuta/ruby";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { exampleTrack } from "@/lib/ilmuta/tracks";
 import type { Example } from "@/lib/textbook/schema";
 import type { StepProps } from "./lesson-types";
+import { useNote } from "./note-follow";
 import { PlayCard } from "./play-card";
 import {
   type Display,
@@ -54,7 +51,7 @@ export function StepPatterns({ data, listens }: StepProps) {
   );
 }
 
-/** 문형별 예문 묶음. 예문 오디오를 틀면 지금 소리 나는 예문이 강조되고 화면이 그 예문을 따라간다 */
+/** 문형별 예문 묶음. 강의나 예문 오디오가 지금 읽는 예문을, 강의가 문형을 설명하는 동안은 그 머리를 강조한다 */
 function PatternGroups({
   example,
   glossary,
@@ -68,12 +65,7 @@ function PatternGroups({
   isRevealed: (key: string) => boolean;
   reveal: (key: string) => void;
 }) {
-  const items = useMemo(() => [example.id], [example.id]);
-  const current = useFollowIndex("ilmuta", items, example.sentences);
-  useFollowScroll(
-    current >= 0 ? `${example.id}-${current}` : null,
-    `[data-follow="${example.id}"] [aria-current="true"]`,
-  );
+  const { target } = useNote();
   return (
     <div data-follow={example.id} className="space-y-5">
       {groupByPattern(example).map((g) => (
@@ -82,7 +74,17 @@ function PatternGroups({
           className="rounded-2xl bg-bg-raised p-4 lg:p-6"
         >
           {g.head ? (
-            <header className="border-b border-line pb-3">
+            <header
+              data-note={headNote(example.id, g.head.no)}
+              aria-current={
+                target === headNote(example.id, g.head.no) ? "true" : undefined
+              }
+              className={cn(
+                "-mx-2 rounded-xl border-b border-line px-2 pb-3 transition-colors lg:-mx-3 lg:px-3",
+                target === headNote(example.id, g.head.no) &&
+                  "bg-accent-soft ring-1 ring-accent",
+              )}
+            >
               <p className="text-xs text-accent">문형 {g.head.no}</p>
               <p lang="ja" className="mt-1 font-ja-serif text-2xl lg:text-4xl">
                 {g.head.ja}
@@ -93,10 +95,15 @@ function PatternGroups({
           <ul className="mt-3 space-y-2">
             {g.sentences.map((s, i) => {
               const key = `${example.id}-${g.head?.no ?? 0}-${i}`;
-              const isCurrent = example.sentences.indexOf(s) === current;
+              const note = sentenceNote(
+                example.id,
+                example.sentences.indexOf(s),
+              );
+              const isCurrent = target === note;
               return (
                 <li
                   key={key}
+                  data-note={note}
                   aria-current={isCurrent ? "true" : undefined}
                   className={cn(
                     "-mx-2 rounded-xl px-2 py-1 transition-colors lg:-mx-3 lg:px-3",

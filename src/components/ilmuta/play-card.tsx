@@ -32,6 +32,7 @@ export function PlayCard({
     <button
       type="button"
       onClick={onPress}
+      data-play-card
       aria-pressed={playing}
       className={cn(
         "flex w-full items-center gap-4 rounded-2xl text-left active:opacity-80",

@@ -1,10 +1,6 @@
 "use client";
 
-import { type ReactNode, useMemo } from "react";
-import {
-  useFollowIndex,
-  useFollowScroll,
-} from "@/components/context/use-follow";
+import type { ReactNode } from "react";
 import { ScenePicture } from "@/components/pictures/scene-picture";
 import { WordPicture } from "@/components/pictures/word-picture";
 import { useWordTap } from "@/components/word-tap/word-tap-provider";
@@ -14,10 +10,12 @@ import {
   type Script,
   speakerSides,
 } from "@/lib/ilmuta/conversation";
+import { sentenceNote, wordNote } from "@/lib/ilmuta/note-marks";
 import { exampleTrack } from "@/lib/ilmuta/tracks";
 import type { Example, Sentence } from "@/lib/textbook/schema";
 import { speakerRuby } from "@/lib/word-tap/speaker";
 import type { StepProps } from "./lesson-types";
+import { NoteTag, PartSteps, useNote } from "./note-follow";
 import { PlayCard } from "./play-card";
 import { RubyText } from "./ruby-text";
 import { SentenceView, useSentenceDisplay } from "./sentence-display";
@@ -48,50 +46,70 @@ export function StepConversation({ data, listens }: StepProps) {
           <section key={script.examples[0].id} className="space-y-4">
             <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0">
               {script.examples.map((e) => (
-                <PlayCard
-                  key={e.id}
-                  title={
-                    e.kind === "conversationBasic"
-                      ? "회화 Basic"
-                      : "회화 Advanced"
-                  }
-                  note={AUDIO_NOTE[e.kind]}
-                  durationSec={e.durationSec}
-                  count={listens[e.id]}
-                  playing={now.item === e.id && now.playing}
-                  onPress={() => play([exampleTrack(lesson, e)])}
-                />
+                <div key={e.id} className="space-y-2">
+                  <PlayCard
+                    title={
+                      e.kind === "conversationBasic"
+                        ? "회화 Basic"
+                        : "회화 Advanced"
+                    }
+                    note={AUDIO_NOTE[e.kind]}
+                    durationSec={e.durationSec}
+                    count={listens[e.id]}
+                    playing={now.item === e.id && now.playing}
+                    onPress={() => play([exampleTrack(lesson, e)])}
+                  />
+                  <PartSteps example={e} />
+                </div>
               ))}
             </div>
+            {si === 0 && lesson.conversationWords?.length ? (
+              <ConversationWords
+                id={script.examples[0].id}
+                words={lesson.conversationWords}
+              />
+            ) : null}
             {si === 0 ? chips : null}
             <ScriptBubbles
               script={script}
-              render={(s, i, isCurrent) => {
-                const key = `${script.examples[0].id}-${i}`;
+              render={(s, i, turn) => {
+                const key = sentenceNote(script.examples[0].id, i);
                 const side = s.speaker ? sides.get(s.speaker) : "left";
                 return (
                   <li
                     key={key}
-                    aria-current={isCurrent ? "true" : undefined}
+                    data-note={key}
+                    aria-current={turn ? "true" : undefined}
                     className={cn(
                       "flex flex-col",
                       side === "right" ? "items-end" : "items-start",
                     )}
                   >
-                    {s.speaker ? (
-                      <SpeakerTag
-                        speaker={s.speaker}
-                        sentences={script.sentences}
-                        showReading={display.reading}
-                      />
-                    ) : null}
+                    {/* 표는 이름 줄 안에 넣는다. 줄을 따로 두면 대사가 바뀔 때마다 아래 글이 들썩인다 */}
+                    <div
+                      className={cn(
+                        "flex items-center",
+                        side === "right" && "flex-row-reverse",
+                      )}
+                    >
+                      {s.speaker ? (
+                        <SpeakerTag
+                          speaker={s.speaker}
+                          sentences={script.sentences}
+                          showReading={display.reading}
+                        />
+                      ) : null}
+                      {turn ? <NoteTag /> : null}
+                    </div>
                     <div
                       className={cn(
                         "max-w-[85%] rounded-2xl px-4 py-3 transition-shadow lg:max-w-[75%] lg:px-6 lg:py-4",
                         side === "right"
                           ? "rounded-tr-sm bg-accent-soft"
                           : "rounded-tl-sm bg-bg-raised",
-                        isCurrent && "ring-2 ring-accent",
+                        turn === "heard" && "ring-2 ring-accent",
+                        turn === "mine" &&
+                          "outline-2 outline-accent outline-dashed",
                       )}
                     >
                       <SentenceView
@@ -110,29 +128,6 @@ export function StepConversation({ data, listens }: StepProps) {
           </section>
         );
       })}
-
-      {lesson.conversationWords?.length ? (
-        <section>
-          <h2 className="text-sm text-ink-faint">회화에 나온 낱말</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {lesson.conversationWords.map((w) => (
-              <li
-                key={w.ja}
-                data-word={w.ja}
-                className="rounded-xl bg-bg-raised px-3 py-2 text-center"
-              >
-                <WordPicture ja={w.ja} size={40} className="mx-auto block" />
-                <RubyText
-                  text={w.ja}
-                  reading={w.reading}
-                  className="block text-lg leading-loose"
-                />
-                <span className="block text-xs text-ink-soft">{w.ko}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
     </div>
   );
 }
@@ -170,28 +165,67 @@ function SpeakerTag({
   );
 }
 
-/**
- * 대본 말풍선 목록. 이 대본을 읽는 오디오(Basic·Advanced)를 틀면 지금 대사가 강조되고
- * 화면이 그 대사를 따라간다.
- */
+/** 대본 말풍선 목록. 이 대본을 읽는 오디오(Basic·Advanced)를 틀면 지금 대사가 강조된다 */
 function ScriptBubbles({
   script,
   render,
 }: {
   script: Script;
-  render: (s: Sentence, i: number, isCurrent: boolean) => ReactNode;
+  render: (
+    s: Sentence,
+    i: number,
+    /** 지금 대사인지, 학습자가 말할 차례인지 */
+    now: "heard" | "mine" | null,
+  ) => ReactNode;
 }) {
-  const ids = script.examples.map((e) => e.id).join(",");
-  const items = useMemo(() => ids.split(","), [ids]);
-  const current = useFollowIndex("ilmuta", items, script.sentences);
+  const { target, mine } = useNote();
   const id = script.examples[0].id;
-  useFollowScroll(
-    current >= 0 ? `${id}-${current}` : null,
-    `[data-follow="${id}"] > [aria-current="true"]`,
-  );
   return (
     <ol data-follow={id} className="space-y-3">
-      {script.sentences.map((s, i) => render(s, i, i === current))}
+      {script.sentences.map((s, i) =>
+        render(
+          s,
+          i,
+          target === sentenceNote(id, i) ? (mine ? "mine" : "heard") : null,
+        ),
+      )}
     </ol>
+  );
+}
+
+/** 회화 오디오가 맨 먼저 읽어 주는 새 낱말. 읽는 동안 그 낱말을 강조한다 */
+function ConversationWords({ id, words }: { id: string; words: Sentence[] }) {
+  const { target } = useNote();
+  return (
+    <section>
+      <h3 className="text-sm text-ink-faint">회화에 나온 낱말</h3>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {words.map((w, i) => {
+          const isCurrent = target === wordNote(id, i);
+          return (
+            <li
+              key={w.ja}
+              data-word={w.ja}
+              data-note={wordNote(id, i)}
+              aria-current={isCurrent ? "true" : undefined}
+              className={cn(
+                "rounded-xl px-3 py-2 text-center transition-colors",
+                isCurrent
+                  ? "bg-accent-soft ring-2 ring-accent"
+                  : "bg-bg-raised",
+              )}
+            >
+              <WordPicture ja={w.ja} size={40} className="mx-auto block" />
+              <RubyText
+                text={w.ja}
+                reading={w.reading}
+                className="block text-lg leading-loose"
+              />
+              <span className="block text-xs text-ink-soft">{w.ko}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import type { TextRange } from "@/lib/context/spoken-part";
 import { TapSentence } from "./tap-sentence";
 import { useWordTap } from "./word-tap-provider";
 
@@ -10,9 +11,12 @@ import { useWordTap } from "./word-tap-provider";
  */
 export function CueTapLine({
   sentences,
+  part,
   fallback,
 }: {
   sentences: readonly string[];
+  /** 문장의 한 조각만 읽는 줄이면 그 자리(나머지는 흐리게) */
+  part: TextRange | null;
   fallback: ReactNode;
 }) {
   const tap = useWordTap();
@@ -27,7 +31,7 @@ export function CueTapLine({
       {sentences.map((ja, i) => (
         <span key={ja}>
           {i > 0 ? " " : null}
-          <TapSentence ja={ja} showReading={false} fallback={ja} />
+          <TapSentence ja={ja} showReading={false} part={part} fallback={ja} />
         </span>
       ))}
     </span>

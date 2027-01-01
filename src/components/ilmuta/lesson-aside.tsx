@@ -8,6 +8,7 @@ import type { LessonData } from "@/lib/ilmuta/server-data";
 import type { StepId } from "@/lib/ilmuta/steps";
 import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
 import { useLectureStage } from "./lecture-stage";
+import { usePartText } from "./note-follow";
 import { type LessonNow, useLessonNow } from "./use-lesson-now";
 import { usePlay } from "./use-player-bridge";
 import { WritingReference } from "./writing-reference";
@@ -23,6 +24,7 @@ function useLessonIdle(data: LessonData) {
 
 /** 지금 무엇을 듣는지(강의가 끝나 예문이 이어지면 그 예문) */
 function NowHeading({ shown }: { shown: LessonNow }) {
+  const part = usePartText();
   if (!shown.exampleLabel) return null;
   return (
     <p className="mb-2 flex items-center gap-2 text-sm">
@@ -30,7 +32,10 @@ function NowHeading({ shown }: { shown: LessonNow }) {
         지금
       </span>
       <span className="truncate text-ink-soft">
-        강의 다음 예문 · {shown.exampleLabel}
+        {/* 회화는 같은 대본을 되풀이하므로 몇째 바퀴인지를 앞세운다 */}
+        {part ? "" : "강의 다음 예문 · "}
+        {shown.exampleLabel}
+        {part ? ` · ${part}` : ""}
       </span>
     </p>
   );

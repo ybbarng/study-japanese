@@ -69,14 +69,14 @@ export function followTimeline(
 }
 
 /**
- * 지금 강조할 문장의 차례. 마지막으로 소리 난 문장을 다음 문장이 나올 때까지 붙든다
- * (그 사이 한국어 풀이를 들으며 그 문장을 보고 있으니). 첫 문장 전이면 -1.
+ * 시각표(시작 시각 차례)에서 pos에 맞는 자리. 다음 것이 시작할 때까지 앞 것을 붙든다
+ * (그 사이 한국어 풀이를 들으며 그 글을 보고 있으니). 첫 자리 전이면 -1.
  */
-export function followIndexAt(timeline: TimedSentence[], pos: number): number {
+export function indexAt(list: { start: number }[], pos: number): number {
   let found = -1;
-  for (const t of timeline) {
-    if (t.start <= pos + 0.05) found = t.index;
-    else break;
+  for (const [i, x] of list.entries()) {
+    if (x.start > pos + 0.05) break;
+    found = i;
   }
   return found;
 }

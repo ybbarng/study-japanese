@@ -28,6 +28,7 @@ import { ilmutaPack } from "@/lib/offline/pack";
 import { isQuizStep } from "@/lib/quiz/build";
 import { LessonAside, LessonPlayerTop } from "./lesson-aside";
 import type { StepProps } from "./lesson-types";
+import { NoteFollow } from "./note-follow";
 import { StepConversation } from "./step-conversation";
 import { StepLecture } from "./step-lecture";
 import { StepListen } from "./step-listen";
@@ -175,130 +176,132 @@ export function LessonFlow({
 
   return (
     <WordTapProvider data={data.wordTap}>
-      <main className="mx-auto max-w-md px-5 pt-[max(env(safe-area-inset-top),1.25rem)] lg:grid lg:max-w-[100rem] lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:px-10 lg:pt-8 xl:grid-cols-[8.5rem_minmax(0,1fr)_26rem] xl:grid-rows-[auto_1fr] 2xl:grid-cols-[9rem_minmax(0,1fr)_30rem]">
-        <header className="lg:col-start-1 lg:row-start-1 xl:col-start-2">
-          <Link href="/ilmuta" className="text-sm text-ink-faint lg:hidden">
-            ← 60강 지도
-          </Link>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft lg:mt-0">
-            <Link href="/ilmuta" className="hidden text-ink-faint lg:inline">
-              60강 지도 /
+      <NoteFollow data={data} current={current}>
+        <main className="mx-auto max-w-md px-5 pt-[max(env(safe-area-inset-top),1.25rem)] lg:grid lg:max-w-[100rem] lg:grid-cols-[minmax(0,1fr)_24rem] lg:grid-rows-[auto_auto_1fr] lg:gap-x-8 lg:px-10 lg:pt-8 xl:grid-cols-[8.5rem_minmax(0,1fr)_26rem] xl:grid-rows-[auto_1fr] 2xl:grid-cols-[9rem_minmax(0,1fr)_30rem]">
+          <header className="lg:col-start-1 lg:row-start-1 xl:col-start-2">
+            <Link href="/ilmuta" className="text-sm text-ink-faint lg:hidden">
+              ← 60강 지도
             </Link>
-            <span className="text-accent">{lessonLabel(lesson.no)}</span>
-            {register ? (
-              <span className="rounded-full border border-line px-1.5 text-xs text-ink-faint">
-                {register}
-              </span>
-            ) : null}
-            {pace && plannedMs !== null ? (
-              <PaceMark
-                plannedMs={plannedMs}
-                pace={pace}
-                layout="inline"
-                className="ml-1"
-              />
-            ) : null}
-          </p>
-          <div className="2xl:flex 2xl:items-end 2xl:justify-between 2xl:gap-6">
-            <div className="min-w-0">
-              {lesson.title ? (
-                <h1
-                  lang="ja"
-                  className="mt-1 font-ja-serif text-4xl leading-tight font-bold lg:text-5xl"
-                >
-                  {lesson.title}
-                </h1>
-              ) : (
-                <h1 className="mt-1 text-3xl font-bold">
-                  일본어 무작정 따라하기
-                </h1>
-              )}
-              {lesson.titleKo ? (
-                <p className="mt-1 text-ink-soft lg:text-lg">
-                  {lesson.titleKo}
-                </p>
+            <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-soft lg:mt-0">
+              <Link href="/ilmuta" className="hidden text-ink-faint lg:inline">
+                60강 지도 /
+              </Link>
+              <span className="text-accent">{lessonLabel(lesson.no)}</span>
+              {register ? (
+                <span className="rounded-full border border-line px-1.5 text-xs text-ink-faint">
+                  {register}
+                </span>
               ) : null}
-            </div>
-            <OfflineButton
-              pack={ilmutaPack(lesson)}
-              className="mt-4 lg:max-w-xl 2xl:w-80 2xl:shrink-0"
-            />
-          </div>
-        </header>
-
-        {/* 폰: 재생기를 화면 위에 붙인다. 내려 읽으면 한 줄로 접힌다 */}
-        <div className="contents lg:hidden">
-          <LessonPlayerTop data={data} className="mt-4" />
-        </div>
-
-        {steps.length > 1 ? (
-          <StepNav
-            steps={steps}
-            current={current}
-            onGo={(s) => go(s)}
-            className="lg:col-start-1 lg:row-start-2 xl:row-span-2 xl:row-start-1"
-          />
-        ) : null}
-
-        <div className="lg:col-start-1 lg:row-start-3 xl:col-start-2 xl:row-start-2">
-          {steps.map((s) => {
-            const View = STEP_VIEW[s];
-            return (
-              <section
-                key={s}
-                id={`step-${s}`}
-                data-step-section={s}
-                aria-labelledby={`step-${s}-title`}
-                // 위에 붙은 재생기(폰)·여백(PC) 아래에 구역 머리가 오게
-                className="scroll-mt-32 pt-8 first:pt-5 lg:scroll-mt-6 lg:pt-12 lg:first:pt-6"
-              >
-                {steps.length > 1 ? (
-                  <h2
-                    id={`step-${s}-title`}
-                    className="mb-4 text-sm font-medium text-ink-faint"
+              {pace && plannedMs !== null ? (
+                <PaceMark
+                  plannedMs={plannedMs}
+                  pace={pace}
+                  layout="inline"
+                  className="ml-1"
+                />
+              ) : null}
+            </p>
+            <div className="2xl:flex 2xl:items-end 2xl:justify-between 2xl:gap-6">
+              <div className="min-w-0">
+                {lesson.title ? (
+                  <h1
+                    lang="ja"
+                    className="mt-1 font-ja-serif text-4xl leading-tight font-bold lg:text-5xl"
                   >
-                    {stepName(s)}
-                  </h2>
+                    {lesson.title}
+                  </h1>
                 ) : (
-                  <h2 id={`step-${s}-title`} className="sr-only">
-                    {STEP_LABEL[s]}
-                  </h2>
+                  <h1 className="mt-1 text-3xl font-bold">
+                    일본어 무작정 따라하기
+                  </h1>
                 )}
-                <View data={data} listens={listens} />
-                {/* 구역 끝 확인 문제: 읽고 들은 것을 그 자리에서 꺼내 본다 */}
-                {isQuizStep(s) ? <SectionQuiz data={data} step={s} /> : null}
-              </section>
-            );
-          })}
+                {lesson.titleKo ? (
+                  <p className="mt-1 text-ink-soft lg:text-lg">
+                    {lesson.titleKo}
+                  </p>
+                ) : null}
+              </div>
+              <OfflineButton
+                pack={ilmutaPack(lesson)}
+                className="mt-4 lg:max-w-xl 2xl:w-80 2xl:shrink-0"
+              />
+            </div>
+          </header>
 
-          <nav aria-label="다음 강" className="mt-12 mb-10">
-            {data.nextNo !== null ? (
-              <Link
-                href={`/ilmuta/${data.nextNo}`}
-                className="grid h-14 place-items-center rounded-2xl border border-line bg-bg-raised text-lg lg:hover:border-accent"
-              >
-                다음 강: {lessonLabel(data.nextNo)} →
-              </Link>
-            ) : (
-              <Link
-                href="/ilmuta"
-                className="grid h-14 place-items-center rounded-2xl border border-line bg-bg-raised text-lg"
-              >
-                지도로
-              </Link>
-            )}
-          </nav>
-        </div>
+          {/* 폰: 재생기를 화면 위에 붙인다. 내려 읽으면 한 줄로 접힌다 */}
+          <div className="contents lg:hidden">
+            <LessonPlayerTop data={data} className="mt-4" />
+          </div>
 
-        <aside
-          aria-label={current === "writing" ? "쓰기 참고" : "강의와 자막"}
-          className="hidden lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block xl:col-start-3 xl:row-span-2"
-        >
-          <StickyPanel className="top-8 max-h-[calc(100dvh-4rem)]">
-            <LessonAside data={data} section={current} />
-          </StickyPanel>
-        </aside>
-      </main>
+          {steps.length > 1 ? (
+            <StepNav
+              steps={steps}
+              current={current}
+              onGo={(s) => go(s)}
+              className="lg:col-start-1 lg:row-start-2 xl:row-span-2 xl:row-start-1"
+            />
+          ) : null}
+
+          <div className="lg:col-start-1 lg:row-start-3 xl:col-start-2 xl:row-start-2">
+            {steps.map((s) => {
+              const View = STEP_VIEW[s];
+              return (
+                <section
+                  key={s}
+                  id={`step-${s}`}
+                  data-step-section={s}
+                  aria-labelledby={`step-${s}-title`}
+                  // 위에 붙은 재생기(폰)·여백(PC) 아래에 구역 머리가 오게
+                  className="scroll-mt-32 pt-8 first:pt-5 lg:scroll-mt-6 lg:pt-12 lg:first:pt-6"
+                >
+                  {steps.length > 1 ? (
+                    <h2
+                      id={`step-${s}-title`}
+                      className="mb-4 text-sm font-medium text-ink-faint"
+                    >
+                      {stepName(s)}
+                    </h2>
+                  ) : (
+                    <h2 id={`step-${s}-title`} className="sr-only">
+                      {STEP_LABEL[s]}
+                    </h2>
+                  )}
+                  <View data={data} listens={listens} />
+                  {/* 구역 끝 확인 문제: 읽고 들은 것을 그 자리에서 꺼내 본다 */}
+                  {isQuizStep(s) ? <SectionQuiz data={data} step={s} /> : null}
+                </section>
+              );
+            })}
+
+            <nav aria-label="다음 강" className="mt-12 mb-10">
+              {data.nextNo !== null ? (
+                <Link
+                  href={`/ilmuta/${data.nextNo}`}
+                  className="grid h-14 place-items-center rounded-2xl border border-line bg-bg-raised text-lg lg:hover:border-accent"
+                >
+                  다음 강: {lessonLabel(data.nextNo)} →
+                </Link>
+              ) : (
+                <Link
+                  href="/ilmuta"
+                  className="grid h-14 place-items-center rounded-2xl border border-line bg-bg-raised text-lg"
+                >
+                  지도로
+                </Link>
+              )}
+            </nav>
+          </div>
+
+          <aside
+            aria-label={current === "writing" ? "쓰기 참고" : "강의와 자막"}
+            className="hidden lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block xl:col-start-3 xl:row-span-2"
+          >
+            <StickyPanel className="top-8 max-h-[calc(100dvh-4rem)]">
+              <LessonAside data={data} section={current} />
+            </StickyPanel>
+          </aside>
+        </main>
+      </NoteFollow>
       {footer}
       <QuizSync />
     </WordTapProvider>

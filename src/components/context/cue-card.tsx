@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import type { CueSentence } from "@/lib/context/cards";
 import { cuePictureWords } from "@/lib/context/cue-pictures";
 import { type ContextCue, cueText, cueUnsure } from "@/lib/context/cues";
+import { outside, spokenPart, type TextRange } from "@/lib/context/spoken-part";
 
 // 자막 구간 하나를 그리는 조각. 소책자 문장과 구간 전체를 맞췄으면 받아 적은 글 대신 정확한 소책자 글을
 // 읽는 법·뜻과 함께 크게 보이고(CueHeadline), 일부만 맞췄으면 받아 적은 글 아래에 소책자 문장을 붙인다
@@ -83,22 +84,55 @@ function TranscriptNote({ cue }: { cue: ContextCue }) {
   return <span className="mt-1 block text-xs text-ink-faint">{note}</span>;
 }
 
-/** 한자 위에 읽는 법을 단 일본어 글 */
-function Ruby({ s }: { s: CueSentence }) {
+/** 지금 읽지 않는 조각을 흐리게 */
+export const UNSPOKEN = "opacity-40";
+
+/** 한자 위에 읽는 법을 단 일본어 글. 이 줄이 문장의 한 조각만 읽으면(part) 나머지는 흐리게 */
+function Ruby({ s, part = null }: { s: CueSentence; part?: TextRange | null }) {
+  let at = 0;
   return (
     <span lang="ja" className="[&_rt]:text-[0.45em]">
-      {s.ruby.map((seg, i) =>
-        seg.reading ? (
-          // biome-ignore lint/suspicious/noArrayIndexKey: 글 조각 차례가 곧 열쇠다
-          <ruby key={i}>
+      {s.ruby.map((seg, i) => {
+        const from = at;
+        at += seg.text.length;
+        return seg.reading ? (
+          <ruby
+            // biome-ignore lint/suspicious/noArrayIndexKey: 글 조각 차례가 곧 열쇠다
+            key={i}
+            className={outside(part, from, at) ? UNSPOKEN : undefined}
+          >
             {seg.text}
             <rt className="text-ink-soft">{seg.reading}</rt>
           </ruby>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: 글 조각 차례가 곧 열쇠다
-          <span key={i}>{seg.text}</span>
-        ),
-      )}
+          <SpokenText key={i} text={seg.text} part={part} from={from} />
+        );
+      })}
+    </span>
+  );
+}
+
+/** 읽는 법 없는 글. from은 이 글이 문장의 몇째 글자부터인지 */
+export function SpokenText({
+  text,
+  part,
+  from = 0,
+}: {
+  text: string;
+  part: TextRange | null;
+  from?: number;
+}) {
+  if (!part) return <span>{text}</span>;
+  const a = Math.min(text.length, Math.max(0, part.start - from));
+  const b = Math.min(text.length, Math.max(a, part.end - from));
+  return (
+    <span>
+      {a > 0 ? <span className={UNSPOKEN}>{text.slice(0, a)}</span> : null}
+      {text.slice(a, b)}
+      {b < text.length ? (
+        <span className={UNSPOKEN}>{text.slice(b)}</span>
+      ) : null}
     </span>
   );
 }
@@ -128,7 +162,7 @@ export function CueHeadline({
                 LEAD_SIZE[size],
               )}
             >
-              <Ruby s={s} />
+              <Ruby s={s} part={spokenPart(cue)} />
             </span>
             {s.ko ? (
               <span className={cn("block text-ink-soft", KO_SIZE[size])}>
@@ -176,7 +210,7 @@ export function CueHeadline({
         ja && detail && "text-accent",
       )}
     >
-      {cueText(cue)}
+      <SpokenText text={cueText(cue)} part={spokenPart(cue)} />
     </span>
   );
 }

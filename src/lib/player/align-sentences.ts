@@ -44,8 +44,8 @@ function jaScore(a: string, b: string): number {
   return score > 0 && score < 1 && !compatible(a, b) ? 0 : score;
 }
 
-/** 줄 하나가 문장마다 얼마나 맞는지 */
-function scoresOf(
+/** 줄 하나가 문장마다 얼마나 맞는지. 문장은 normalizeJa를 거친 글 */
+export function scoresOf(
   cue: ContextCue,
   sentences: { ja: string; ko: string }[],
 ): number[] {

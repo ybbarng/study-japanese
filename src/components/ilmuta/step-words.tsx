@@ -1,18 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  useFollowIndex,
-  useFollowScroll,
-} from "@/components/context/use-follow";
+import { useState } from "react";
 import { WordPicture } from "@/components/pictures/word-picture";
 import { cn } from "@/lib/cn";
 import { KIND_LABEL } from "@/lib/ilmuta/labels";
+import { sentenceNote } from "@/lib/ilmuta/note-marks";
 import { examplesOf } from "@/lib/ilmuta/steps";
 import { exampleTrack } from "@/lib/ilmuta/tracks";
 import type { Sentence } from "@/lib/textbook/schema";
 import { KanaReadPractice } from "./kana-read-practice";
 import type { StepProps } from "./lesson-types";
+import { useNote } from "./note-follow";
 import { PlayCard } from "./play-card";
 import { RubyText } from "./ruby-text";
 import { ToggleChips } from "./toggle-chips";
@@ -81,7 +79,7 @@ export function StepWords({ data, listens }: StepProps) {
   );
 }
 
-/** 단어 카드 묶음. 단어 오디오를 틀면 지금 소리 나는 낱말이 강조되고 화면이 그 낱말을 따라간다 */
+/** 단어 카드 묶음. 강의나 단어 오디오가 지금 읽는 낱말을 강조한다(따라 굴리기는 NoteFollow) */
 function WordGrid({
   id,
   words,
@@ -93,22 +91,17 @@ function WordGrid({
   showMeaning: (w: Sentence) => boolean;
   onPress: (w: Sentence) => void;
 }) {
-  const items = useMemo(() => [id], [id]);
-  const current = useFollowIndex("ilmuta", items, words);
-  useFollowScroll(
-    current >= 0 ? `${id}-${current}` : null,
-    `[data-follow="${id}"] [aria-current="true"]`,
-  );
+  const { target } = useNote();
   return (
     <ul
       data-follow={id}
       className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-4"
     >
       {words.map((w, i) => (
-        <li key={w.ja}>
+        <li key={w.ja} data-note={sentenceNote(id, i)}>
           <WordCard
             word={w}
-            current={i === current}
+            current={target === sentenceNote(id, i)}
             showMeaning={showMeaning(w)}
             onPress={() => onPress(w)}
           />
@@ -133,6 +126,7 @@ function WordCard({
     <button
       type="button"
       onClick={onPress}
+      data-play-card
       aria-current={current ? "true" : undefined}
       className={cn(
         "flex h-full min-h-32 w-full flex-col items-center justify-center rounded-2xl px-2 py-4 text-center transition-colors active:bg-bg-sunken lg:min-h-40",

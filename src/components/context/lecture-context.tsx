@@ -10,6 +10,7 @@ import {
   type Transcript,
   transcriptCues,
 } from "@/lib/context/cues";
+import { spokenPart } from "@/lib/context/spoken-part";
 import { asidesAt } from "@/lib/ilmuta/lecture-asides";
 import { usePlaybackClock, usePositionOf } from "@/lib/player/clock";
 import { resolveLoopCue } from "@/lib/player/cue-loop";
@@ -19,6 +20,7 @@ import {
   CueHeadline,
   CuePictureStrip,
   type CueSize,
+  SpokenText,
   tapSentencesOf,
 } from "./cue-card";
 import { LectureAsideLink } from "./lecture-aside-link";
@@ -123,7 +125,13 @@ export function LectureContext({
                   {/* 접혀도 지금 줄의 낱말을 눌러 볼 수 있게(구간 전체를 소책자 문장과 맞춘 줄만: 그때 글이 같다) */}
                   <CueTapLine
                     sentences={meaning ? tapSentencesOf(held) : []}
-                    fallback={cueText(held)}
+                    part={spokenPart(held)}
+                    fallback={
+                      <SpokenText
+                        text={cueText(held)}
+                        part={spokenPart(held)}
+                      />
+                    }
                   />
                 </span>
                 {meaning ? (

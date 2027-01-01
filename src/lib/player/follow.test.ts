@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { ContextCue } from "@/lib/context/cues";
 import { resolveLoopCue } from "./cue-loop";
 import {
-  followIndexAt,
+  followTimeline,
+  indexAt,
   needsScroll,
   sentenceTimeline,
   stageLoops,
@@ -70,20 +71,21 @@ describe("예문 문장 시각표", () => {
 });
 
 describe("지금 강조할 문장", () => {
-  const timeline = sentenceTimeline(EXAMPLE_CUES, SENTENCES);
+  const timeline = followTimeline(EXAMPLE_CUES, SENTENCES);
+  const at = (pos: number) => timeline[indexAt(timeline, pos)]?.index;
 
   it("첫 문장이 나오기 전에는 없다", () => {
-    expect(followIndexAt(timeline, 1)).toBe(-1);
+    expect(at(1)).toBeUndefined();
   });
 
   it("한국어 풀이 중에도 방금 나온 문장을 붙든다", () => {
-    expect(followIndexAt(timeline, 5)).toBe(0);
+    expect(at(5)).toBe(0);
   });
 
   it("다음 문장이 나오면 옮겨 간다(짝 없는 줄에서는 앞 문장을 그대로)", () => {
-    expect(followIndexAt(timeline, 9.2)).toBe(1);
-    expect(followIndexAt(timeline, 11.5)).toBe(1);
-    expect(followIndexAt(timeline, 13.5)).toBe(2);
+    expect(at(9.2)).toBe(1);
+    expect(at(11.5)).toBe(1);
+    expect(at(13.5)).toBe(2);
   });
 });
 

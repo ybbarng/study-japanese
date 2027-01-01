@@ -67,6 +67,47 @@ export const FOLLOW_EXAMPLE_CUES = [
 ] as const;
 
 /**
+ * 1강 회화 Basic(01-4-1): 실제 회화 음성처럼 새 낱말 → 상황 설명 → 대본 네 바퀴(이어서, 뜻과 함께, 따라 말하기,
+ * 다시 이어서)를 읽는다. 같은 대본으로 되돌아갈 때 몇째 바퀴인지 화면이 알려 주는지 본다.
+ */
+export const NOTE_TALK = {
+  lesson: 1,
+  id: "01-4-1",
+  seconds: 34,
+  word: { ja: "花", ko: "꽃", reading: "はな" },
+  lines: [
+    { ja: "山は高い？", ko: "산은 높아?", speaker: "A" },
+    { ja: "うん、とても高い。", ko: "응, 아주 높아.", speaker: "B" },
+  ],
+} as const;
+const [ASK, ANSWER] = NOTE_TALK.lines;
+export const NOTE_TALK_CUES = (
+  [
+    [NOTE_TALK.word.ja, "ja"],
+    ["두 사람이 산을 바라보고 있습니다.", "ko"],
+    [ASK.ja, "ja"],
+    [ANSWER.ja, "ja"],
+    ["아", "ko"],
+    [ASK.ja, "ja"],
+    [ASK.ko, "ko"],
+    [ASK.ja, "ja"],
+    [ANSWER.ja, "ja"],
+    [ANSWER.ko, "ko"],
+    [ANSWER.ja, "ja"],
+    [ASK.ja, "ja"],
+    [ANSWER.ja, "ja"],
+    [ASK.ja, "ja"],
+    [ANSWER.ja, "ja"],
+  ] as const
+).map(([text, lang], i) => ({
+  start: 1 + i * 2,
+  // 「아」로 적힌 것은 1초짜리 알림 소리다(src/lib/context/chime.ts)
+  end: (text === "아" ? 2 : 2.5) + i * 2,
+  text,
+  lang,
+}));
+
+/**
  * 일문따 2과: 문법 예문(02-1) 자막이 "일본어 → 뜻 → 같은 일본어"를 되풀이하고, 첫 강의(L02-01) 자막의
  * 일본어 줄이 그 문장이라 서버가 받아 적은 글 출처 카드를 붙인다. 강의는 자리를 옮겨 볼 수 있게 길게 둔다.
  * 실제 예문처럼 한자를 섞는다(가나만이고 교재 낱말로 설명되지 않으면 한국어 말로 보고 걸러진다).
@@ -267,7 +308,16 @@ function ilmutaLesson(no: number) {
                     ],
                   },
             ),
+            ...(no === NOTE_TALK.lesson
+              ? [
+                  example(NOTE_TALK.id, "conversationBasic", {
+                    sentences: NOTE_TALK.lines,
+                    durationSec: NOTE_TALK.seconds,
+                  }),
+                ]
+              : []),
           ],
+    ...(no === NOTE_TALK.lesson ? { conversationWords: [NOTE_TALK.word] } : {}),
   };
 }
 
@@ -367,6 +417,17 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
     }),
   );
 
+  writeFileSync(
+    path.join(contentDir, "transcripts", "ilmuta", `${NOTE_TALK.id}.json`),
+    JSON.stringify({
+      book: "ilmuta",
+      item: NOTE_TALK.id,
+      kind: "example",
+      durationSec: NOTE_TALK.seconds,
+      segments: NOTE_TALK_CUES,
+    }),
+  );
+
   const quizWords = `${nn(QUIZ_LESSON)}-2`;
   writeFileSync(
     path.join(contentDir, "transcripts", "ilmuta", `${quizWords}.json`),
@@ -415,6 +476,7 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
   const pairMp3 = silentMp3(ILMUNTA_PAIR_LESSON.seconds);
   const followMp3 = silentMp3(FOLLOW_EXAMPLE.seconds);
   const talkMp3 = silentMp3(TALK_LECTURE.seconds);
+  const talkBasicMp3 = silentMp3(NOTE_TALK.seconds);
   const followFile = `${FOLLOW_EXAMPLE.id}.mp3`;
   const files = [
     ...ilmuta.lessons.flatMap((l) => [
@@ -437,9 +499,11 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
           ? pairMp3
           : file.endsWith(`/${followFile}`) && book === "ilmuta"
             ? followMp3
-            : file.endsWith(`/${talkItem}.mp3`) && book === "ilmuta"
-              ? talkMp3
-              : mp3,
+            : file.endsWith(`/${NOTE_TALK.id}.mp3`)
+              ? talkBasicMp3
+              : file.endsWith(`/${talkItem}.mp3`) && book === "ilmuta"
+                ? talkMp3
+                : mp3,
     );
   }
   // 가나 소리(운영 media/kana처럼 기본·탁음·반탁음 71개). 가나 화면 받아 두기가 모두 받는다
