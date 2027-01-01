@@ -104,6 +104,76 @@ test("손으로 다른 곳을 읽으러 가면 끌어오지 않고, 단추를 �
   await expect(back).toHaveCount(0);
 });
 
+test("다른 곳을 읽다가 바퀴 이름을 누르면 그 바퀴의 대사로 화면이 따라간다", async ({
+  page,
+}) => {
+  await startTalk(page);
+  await seek(page, MEANING + 0.2);
+  const now = page.locator(
+    `[data-follow="${NOTE_TALK.id}"] [aria-current="true"]`,
+  );
+  await expect(now).toBeInViewport();
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("touchmove"));
+    window.scrollTo({ top: 0, behavior: "instant" });
+  });
+  await expect(now).not.toBeInViewport();
+  // Playwright의 click은 단추가 보이게 먼저 굴리므로, 굴리지 않고 누른다
+  await page
+    .locator(`[data-part-steps="${NOTE_TALK.id}"]`)
+    .getByRole("button", { name: /다시 이어서 듣기/ })
+    .evaluate((b: HTMLButtonElement) => b.click());
+  await expect(now.locator("[data-note-tag]")).toHaveText(
+    "5/5 다시 이어서 듣기",
+  );
+  await expect(now).toBeInViewport();
+});
+
+test("듣던 글을 보며 살짝 손댄 사이 글이 화면 밖으로 넘어가도, 그다음 글부터 다시 따라간다", async ({
+  page,
+}) => {
+  await startTalk(page);
+  // 화면 크기와 상관없이 낱말과 대사가 한 화면에 들지 않게 벌려 둔다
+  await page
+    .locator(`[data-follow="${NOTE_TALK.id}"]`)
+    .evaluate((el: HTMLElement) => {
+      el.style.marginBlock = "1500px";
+    });
+  await seek(page, NOTE_TALK_CUES[0].start + 0.2);
+  const word = page.locator(
+    '#step-conversation [data-word][aria-current="true"]',
+  );
+  await expect(word).toBeInViewport();
+  // 소리가 흐르면 아래에서 시간을 넘기기 전에 다음 대사로 넘어갈 수 있어, 멈춰 두고 자리만 옮긴다
+  await page.evaluate(() => document.querySelector("audio")?.pause());
+  // 낱말로 부드럽게 굴러가는 중에 손대면 남은 굴림이 대사까지 끌고 온다. 멎은 뒤에 댄다
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const before = window.scrollY;
+        await new Promise((r) => setTimeout(r, 250));
+        return window.scrollY - before;
+      }),
+    )
+    .toBe(0);
+  const now = page.locator(
+    `[data-follow="${NOTE_TALK.id}"] [aria-current="true"]`,
+  );
+  await expect(word).toBeInViewport();
+  await page.evaluate(() => window.dispatchEvent(new Event("touchmove")));
+  await seek(page, AGAIN + 0.2);
+  await expect(now).toContainText(NOTE_TALK.lines[0].ja);
+  await expect(now).not.toBeInViewport();
+  // 손댄 뒤 기다리는 시간이 지난 것으로 둔다
+  await page.evaluate(() => {
+    const real = Date.now.bind(Date);
+    Date.now = () => real() + 10_000;
+  });
+  await seek(page, NOTE_TALK_CUES[14].start + 0.2);
+  await expect(now).toContainText(NOTE_TALK.lines[1].ja);
+  await expect(now).toBeInViewport();
+});
+
 test("강의가 교재 글에 없는 말을 하는 동안에는 아무 글도 짚지 않는다", async ({
   page,
 }) => {

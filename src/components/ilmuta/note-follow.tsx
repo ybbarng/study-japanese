@@ -22,8 +22,11 @@ interface NoteNow {
   target: string | null;
   /** 음성이 비워 둔, 학습자가 말할 대사인지 */
   mine: boolean;
+  /** 소리에서 찾은 바퀴. 받아쓰기가 통째로 어긋난 바퀴는 빠질 수 있다 */
   parts: NotePart[];
-  /** 지금 몇째 바퀴인지(없으면 -1) */
+  /** 이 음성이 도는 바퀴 이름 전부 */
+  labels: string[];
+  /** parts에서 지금 몇째 바퀴인지(없으면 -1) */
   part: number;
 }
 
@@ -32,6 +35,7 @@ const NoteContext = createContext<NoteNow>({
   target: null,
   mine: false,
   parts: [],
+  labels: [],
   part: -1,
 });
 
@@ -72,9 +76,13 @@ export function NoteFollow({
     rest: staged,
     atStart: current === "lecture",
   });
+  const labels = useMemo(() => {
+    const example = data.lesson.examples.find((e) => e.id === item);
+    return example ? partLabels(example) : [];
+  }, [data.lesson, item]);
   const value = useMemo(
-    () => ({ item, target, mine, parts, part }),
-    [item, target, mine, parts, part],
+    () => ({ item, target, mine, parts, labels, part }),
+    [item, target, mine, parts, labels, part],
   );
   return (
     <NoteContext.Provider value={value}>
@@ -94,8 +102,10 @@ export function NoteFollow({
 
 /** "4/5 따라 말하기". 바퀴가 없는 음성이면 null */
 export function usePartText(): string | null {
-  const { parts, part } = useNote();
-  return part >= 0 ? `${part + 1}/${parts.length} ${parts[part].label}` : null;
+  const { parts, part, labels } = useNote();
+  if (part < 0) return null;
+  const { label } = parts[part];
+  return `${labels.indexOf(label) + 1}/${labels.length} ${label}`;
 }
 
 /** 짚은 대사에 붙이는 표: 같은 글로 되돌아와도 몇째 바퀴인지, 내가 말할 차례인지 안다 */
@@ -123,7 +133,7 @@ export function PartSteps({ example }: { example: Example }) {
   const { item, parts, part } = useNote();
   const seekTo = usePlayer((s) => s.seekTo);
   const labels = partLabels(example);
-  const loaded = item === example.id && parts.length > 0;
+  const loaded = item === example.id;
   if (labels.length === 0) return null;
   return (
     <ol
@@ -132,13 +142,14 @@ export function PartSteps({ example }: { example: Example }) {
       aria-label="음성이 나오는 차례"
     >
       {labels.map((label, i) => {
-        const now = loaded && i === part;
+        const found = loaded ? parts.find((p) => p.label === label) : undefined;
+        const now = !!found && found === parts[part];
         return (
           <li key={label} aria-current={now ? "step" : undefined}>
             <button
               type="button"
-              disabled={!loaded}
-              onClick={() => seekTo(parts[i].start)}
+              disabled={!found}
+              onClick={() => found && seekTo(found.start)}
               className={cn(
                 "rounded-full px-2.5 py-1",
                 now ? "bg-accent text-white" : "bg-bg-sunken text-ink-soft",

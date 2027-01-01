@@ -75,6 +75,8 @@ export function useFollowScroll(
   const heldUntil = useRef(0);
   // 마지막으로 따라간 뒤 손으로 굴렸는지
   const touched = useRef(false);
+  // 따라가던 중인데 방금 손을 대서 이번 글로는 굴리지 않았는지. 다음 글에서 다시 따라간다
+  const skipped = useRef(false);
   const last = useRef<string | null>(null);
   const start = useRef(atStart);
   start.current = atStart;
@@ -92,6 +94,7 @@ export function useFollowScroll(
     const hold = () => {
       heldUntil.current = Date.now() + FOLLOW_HOLD_MS;
       touched.current = true;
+      skipped.current = false;
       endAutoScroll();
     };
     const onKey = (e: KeyboardEvent) => {
@@ -101,8 +104,8 @@ export function useFollowScroll(
       if (!(e.target instanceof Element)) return;
       // 단계 표로 다른 구역을 보러 간 것도 손으로 굴린 것과 같다
       if (e.target.closest("[data-step]")) hold();
-      // 여기서 음성을 새로 틀었으면 그 소리를 따라간다
-      else if (e.target.closest("[data-play-card]")) {
+      // 여기서 음성을 새로 틀었거나 다른 바퀴로 옮겼으면 그 소리를 따라간다
+      else if (e.target.closest("[data-play-card], [data-part-steps]")) {
         touched.current = false;
         heldUntil.current = 0;
         setAway(null);
@@ -131,6 +134,7 @@ export function useFollowScroll(
     }
     const wasFollowing =
       !touched.current ||
+      skipped.current ||
       inView(el) ||
       (before ? inView(noteEl(before)) : start.current);
     if (!wasFollowing) {
@@ -138,7 +142,8 @@ export function useFollowScroll(
       return;
     }
     setAway(null);
-    if (Date.now() < heldUntil.current) return;
+    skipped.current = Date.now() < heldUntil.current;
+    if (skipped.current) return;
     touched.current = false;
     scrollToNote(el);
     // 굴리는 동안 위 재생기가 접히면 아래 글이 통째로 올라가 짚은 글이 재생기 밑에 숨는다. 멎은 뒤 다시 잰다
