@@ -8,6 +8,7 @@
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { normalizeJa } from "@/lib/context/match";
 import { rubyFromReading } from "@/lib/context/reading-ruby";
 import type { ReviewLine } from "@/lib/context/review";
 
@@ -90,7 +91,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
     else review.lines.push(line);
     // 받아쓰기가 같은 시각에 같은 글을 거듭 적은 헛줄은 숨긴다
     for (const ghost of transcript.segments)
-      if (ghost.start === seg.start && ghost.end !== seg.end)
+      if (
+        ghost.start === seg.start &&
+        ghost.end !== seg.end &&
+        normalizeJa(ghost.text) === normalizeJa(seg.text)
+      )
         review.lines = [
           ...review.lines.filter(
             (l: ReviewLine) => l.start !== ghost.start || l.end !== ghost.end,
