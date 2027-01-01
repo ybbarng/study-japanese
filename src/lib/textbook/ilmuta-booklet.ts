@@ -262,8 +262,11 @@ export function parseWordColumns(lines: string[]): Sentence[] {
 
 /** 문형 머리 줄: `1 ～は～。   ~는 ~야.`, `1 来た。   왔어.` */
 const PATTERN_HEAD_RE = /^(\s*)(\d{1,2})\s+(\S.*)$/;
-/** 문형 옆에 붙은 활용형 표시(`た형`, `ない형`). 소리로 읽지 않는다 */
-const FORM_LABEL_RE = /^[ぁ-ん]{1,3}형$/;
+/** 문형 옆에 붙은 활용형 표시(`た형`, `ない형(부정형)`, `사전형(기본형)`). 소리로 읽지 않는다 */
+const FORM_LABEL_RE = /^(?:[ぁ-ん]{1,3}|사전)형(?:\([가-힣]+\))?$/;
+
+/** 문형 머리의 두 줄을 잇는다. 한쪽 칸이 빈 줄이면 있는 것만 둔다 */
+const joinHead = (a: string, b: string) => [a, b].filter(Boolean).join(" / ");
 
 /**
  * 기본 문형 익히기. 문형 머리(번호로 시작) 아래에 일본어·한국어 문장이 온다.
@@ -320,8 +323,8 @@ export function parsePatterns(lines: string[]): {
     }
     if (inHead && current && indent > headIndent) {
       // 문형 머리의 둘째 줄(`うん、～。` / `ううん、～じゃない。`)
-      current.ja = tidyJa(`${current.ja} / ${ja}`);
-      current.ko = tidyKo(`${current.ko} / ${ko}`);
+      current.ja = tidyJa(joinHead(current.ja, ja));
+      current.ko = tidyKo(joinHead(current.ko, ko));
       continue;
     }
     inHead = false;

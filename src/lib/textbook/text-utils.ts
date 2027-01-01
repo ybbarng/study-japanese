@@ -45,10 +45,13 @@ export function splitSegments(line: string, minGap = 2): Segment[] {
 /**
  * 공백 없이(또는 한 칸만 두고) 붙어 나온 일본어 문장과 한국어 해석을 가른다.
  * `…。해석.`, `～(な 삭제)です。 ~합니다.`처럼 일본어 문장 부호 바로 뒤에 한국어가 오는 곳에서 나눈다.
+ * 해석이 가나로 적은 이름(`はな씨는 …`)으로 시작하기도 한다. 활용형 표시(`ない형`)는 해석이 아니다.
  * 앞쪽은 문형 표시(`(な 삭제)`, `う단`)처럼 한글이 섞여 있어도 일본어 칸이다. 나눌 곳이 없으면 null.
  */
 export function splitJaKoRun(text: string): { ja: string; ko: string } | null {
-  const m = text.match(/^(.+?[。？！])\s*([~～(（]?[가-힣].*)$/);
+  const m = text.match(
+    /^(.+?[。？！])\s*([~～(（]?(?:[ぁ-ゖァ-ヺー]+(?![단형]))?[가-힣].*)$/,
+  );
   if (!m || !/[ぁ-ゖァ-ヺ一-龯]/.test(m[1])) return null;
   return { ja: m[1], ko: m[2] };
 }

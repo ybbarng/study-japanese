@@ -264,6 +264,35 @@ describe("parsePatterns", () => {
     expect(sentences.map((s) => s.pattern)).toEqual([1, 2]);
   });
 
+  it("가나 이름으로 시작하는 해석이 첫 예문에 붙어 있어도 빠뜨리지 않는다", () => {
+    const { sentences } = parsePatterns([
+      "           1 ～が来た。                               ~가 왔어.",
+      "       花さんが来た。はな씨가 왔어.",
+      "       犬が来た。                                     개가 왔어.",
+    ]);
+    expect(sentences.map((s) => s.ja)).toEqual([
+      "花さんが来た。",
+      "犬が来た。",
+    ]);
+    expect(sentences[0].ko).toMatch(/씨가 왔어\.$/);
+  });
+
+  it("활용형 표시는 문형에서 빼고, 해석이 아랫줄에 있으면 빗금 없이 잇는다", () => {
+    const { patterns } = parsePatterns([
+      "           1 ～を見る。        ~를 볼래.       사전형(기본형)",
+      "       犬を見る。                                     개를 볼래.",
+      "           2 ～を見ない。      ~를 안 볼래.       ない형(부정형)",
+      "       犬を見ない。                                   개를 안 볼래.",
+      "           3 ～は何を見ましたか。",
+      "                                     ~는 무엇을 봤습니까?",
+    ]);
+    expect(patterns).toEqual([
+      { no: 1, ja: "～を見る。", ko: "~를 볼래." },
+      { no: 2, ja: "～を見ない。", ko: "~를 안 볼래." },
+      { no: 3, ja: "～は何を見ましたか。", ko: "~는 무엇을 봤습니까?" },
+    ]);
+  });
+
   it("괄호로 시작하는 해석이 일본어 문장에 붙어 있어도 가른다", () => {
     const { sentences } = parsePatterns([
       "           1 ～が来た。                               ~가 왔어.",
