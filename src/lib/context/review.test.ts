@@ -84,6 +84,24 @@ describe("교정 줄 맞추기(지문)", () => {
     expect(out.mismatched).toBe(1);
   });
 
+  it("받아쓰기가 통째로 빠뜨린 말(원래 글이 빈 정한 줄)은 그 시각에 새로 넣는다", () => {
+    const missed = line({
+      start: 8.5,
+      end: 9.5,
+      original: "",
+      corrected: "시험 설명을 잇습니다.",
+      kind: "korean",
+      settled: true,
+    });
+    const out = prepareReview(segments, review(missed));
+    expect(out.segments.map((s) => [s.start, s.text, s.lang])).toEqual([
+      [0, "시험 설명입니다", "ko"],
+      [8.5, "시험 설명을 잇습니다.", "ko"],
+      [10, "山野カメラ", "ja"],
+    ]);
+    expect(out.mismatched).toBe(0);
+  });
+
   it("교정 파일이 없으면 자막을 그대로 돌려준다", () => {
     expect(prepareReview(segments, null).segments).toBe(segments);
   });

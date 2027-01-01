@@ -1,10 +1,10 @@
 /**
  * 짜임까지 읽고 정한 자막 고침(TSV)을 교정 파일에 넣는다. 정한 줄에는 settled를 단다(docs/transcript-review.md).
  *
- *   pnpm exec tsx scripts/context/apply-settled.ts <TSV 폴더> [--write]
+ *   pnpm exec tsx scripts/context/apply-settled.ts <TSV 폴더> [--ilmunta] [--write]
  *
  * TSV 이름은 `<항목>.tsv`, 한 줄은 `시작초<탭>고친 글<탭>읽는 법<탭>뜻`. 고친 글이 `-`면 숨기고, `?`면 정하지 못한 줄이라 건너뛴다.
- * 고친 글에 일본어가 없으면 한국어 줄이다. --write가 없으면 검사만 한다. 화면에 교재 글은 찍지 않는다(항목·시각·까닭만).
+ * 자막에 줄이 아예 없는 말은 시작초 자리에 `시작초-끝초`를 적어 새로 넣는다. 고친 글에 일본어가 없으면 한국어 줄이다. --write가 없으면 검사만 한다. 화면에 교재 글은 찍지 않는다(항목·시각·까닭만).
  */
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -15,7 +15,10 @@ const JAPANESE = /[ぁ-ゖァ-ヺ㐀-鿿々]/u;
 const KANJI = /[㐀-鿿々]/u;
 const READING = /^[ぁ-ゖァ-ヺー]+$/u;
 
-const [dir, flag] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const dir = args.find((a) => !a.startsWith("--"));
+const flag = args.find((a) => a === "--write");
+const book = args.includes("--ilmunta") ? "ilmunta" : "ilmuta";
 if (!dir) throw new Error("TSV 폴더를 적는다");
 const problems: string[] = [];
 let lines = 0;
@@ -23,12 +26,12 @@ let lines = 0;
 for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
   const item = file.replace(/\.tsv$/, "");
   const transcript = JSON.parse(
-    readFileSync(`content/transcripts/ilmuta/${item}.json`, "utf8"),
+    readFileSync(`content/transcripts/${book}/${item}.json`, "utf8"),
   ) as { segments: { start: number; end: number; text: string }[] };
-  const target = `content/transcripts-review/ilmuta/${item}.json`;
+  const target = `content/transcripts-review/${book}/${item}.json`;
   const review = existsSync(target)
     ? JSON.parse(readFileSync(target, "utf8"))
-    : { book: "ilmuta", item, lines: [] };
+    : { book, item, lines: [] };
 
   const rows = readFileSync(path.join(dir, file), "utf8").split("\n");
   for (const row of rows.filter((r) => r.trim() !== "")) {
@@ -36,7 +39,11 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
       .split("\t")
       .map((c) => c.trim());
     const at = `${item} ${start}`;
-    const seg = transcript.segments.find((s) => s.start === Number(start));
+    // 「시작초-끝초」면 받아쓰기가 통째로 빠뜨린 말이라 그 시각에 새로 넣는다
+    const span = start.match(/^([\d.]+)-([\d.]+)$/);
+    const seg = span
+      ? { start: Number(span[1]), end: Number(span[2]), text: "" }
+      : transcript.segments.find((s) => s.start === Number(start));
     if (!seg) {
       problems.push(`${at}: 그 시각의 줄이 없음`);
       continue;
@@ -74,13 +81,30 @@ for (const file of readdirSync(dir).filter((f) => f.endsWith(".tsv"))) {
       confidence: "high",
       kind: hidden ? "korean-noise" : korean ? "korean" : "japanese",
       settled: true,
-      why: "문제·대답의 짜임으로 정함",
+      why: "앞뒤 줄의 짜임으로 정함",
     };
     const old = review.lines.findIndex(
       (l: ReviewLine) => l.start === seg.start && l.end === seg.end,
     );
     if (old >= 0) review.lines[old] = line;
     else review.lines.push(line);
+    // 받아쓰기가 같은 시각에 같은 글을 거듭 적은 헛줄은 숨긴다
+    for (const ghost of transcript.segments)
+      if (ghost.start === seg.start && ghost.end !== seg.end)
+        review.lines = [
+          ...review.lines.filter(
+            (l: ReviewLine) => l.start !== ghost.start || l.end !== ghost.end,
+          ),
+          {
+            ...line,
+            end: ghost.end,
+            original: ghost.text,
+            corrected: "",
+            reading: "",
+            ko: "",
+            kind: "korean-noise",
+          },
+        ];
     lines++;
   }
   review.lines.sort((a: ReviewLine, b: ReviewLine) => a.start - b.start);

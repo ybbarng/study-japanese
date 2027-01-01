@@ -292,9 +292,28 @@ export function prepareReview<T extends Segment>(
       ...(hangulOnly(line.original) ? { hangulOriginal: true as const } : {}),
     });
   }
+  // 받아쓰기가 통째로 빠뜨린 말: 원래 글이 빈 줄은 견줄 자막 구간이 없으니 그 시각에 새로 넣는다
+  for (const line of review.lines.filter(isMissedLine)) {
+    used.add(line);
+    const { start, end } = line;
+    const lang = line.kind === "japanese" ? "ja" : "ko";
+    const text = line.corrected ?? "";
+    next.push({ ...segments[0], start, end, text, lang });
+    if (lang === "ja") out.candidates.push({ start, end, line });
+    else out.koreanFixed++;
+  }
   out.mismatched = review.lines.length - used.size;
-  out.segments = next;
+  out.segments = next.toSorted((a, b) => a.start - b.start);
   return out;
+}
+
+/** 자막에 없는 말을 새로 적은 줄인가(짜임까지 보고 정한 줄만) */
+function isMissedLine(line: ReviewLine): boolean {
+  return (
+    line.original === "" &&
+    line.settled === true &&
+    (line.corrected ?? "").trim() !== ""
+  );
 }
 
 /** 원래 글이 한글뿐인가(가나·한자가 하나도 없다). whisper가 일본어 낱말을 한글로 받아 적은 줄 */
