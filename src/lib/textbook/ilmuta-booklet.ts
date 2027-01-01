@@ -306,8 +306,10 @@ export function parsePatterns(lines: string[]): {
     const head = line.match(PATTERN_HEAD_RE);
     if (head) {
       const parts = splitJaKo(head[3]);
+      // 소책자에 같은 번호가 두 번 찍힌 강이 있다. 번호로 예문을 묶으므로 겹치면 다음 번호를 준다
+      const no = Math.max(Number(head[2]), (patterns.at(-1)?.no ?? 0) + 1);
       current = {
-        no: Number(head[2]),
+        no,
         ja: tidyJa(parts.ja),
         ko: tidyKo(parts.ko),
       };

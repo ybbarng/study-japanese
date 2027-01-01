@@ -253,6 +253,17 @@ describe("parsePatterns", () => {
     ]);
   });
 
+  it("문형 번호가 겹쳐 찍혀 있으면 다음 번호를 주어 예문이 섞이지 않는다", () => {
+    const { patterns, sentences } = parsePatterns([
+      "           1 ～が来た。                               ~가 왔어.",
+      "       犬が来た。                                     개가 왔어.",
+      "           1 ～も来た。                               ~도 왔어.",
+      "       猫も来た。                                     고양이도 왔어.",
+    ]);
+    expect(patterns.map((p) => p.no)).toEqual([1, 2]);
+    expect(sentences.map((s) => s.pattern)).toEqual([1, 2]);
+  });
+
   it("괄호로 시작하는 해석이 일본어 문장에 붙어 있어도 가른다", () => {
     const { sentences } = parsePatterns([
       "           1 ～が来た。                               ~가 왔어.",
