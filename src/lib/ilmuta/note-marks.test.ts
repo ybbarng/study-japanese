@@ -114,6 +114,71 @@ describe("회화 Basic", () => {
     expect(at(track, 12.5).target).toBeNull();
   });
 
+  it("묻는 대사와 글이 겹치는 대답은 뜻을 읽는 동안에도 대답을 짚는다", () => {
+    const answer: Sentence[] = [
+      { ja: "山じゃなかった？", ko: "산이 아니었어?", speaker: "가" },
+      {
+        ja: "うん、山じゃなかった。川だった。",
+        ko: "응, 산이 아니었어. 강이었어.",
+        speaker: "나",
+      },
+    ];
+    const lesson = {
+      ...LESSON,
+      conversationWords: [],
+      examples: [example("07-4-1", "conversationBasic", answer)],
+    } as unknown as IlmutaLesson;
+    const round = (t: number): [number, string][] => [
+      [t, "山じゃなかった？"],
+      [t + 2, "うん、山じゃなかった。"],
+      [t + 4, "川だった。"],
+    ];
+    const track = noteTrack(
+      lesson,
+      "07-4-1",
+      cues(
+        ...round(10),
+        [30, "山じゃなかった？"],
+        [32, "산이 아니었어?"],
+        [34, "山じゃなかった？"],
+        [36, "うん、山じゃなかった。川だった。"],
+        [38, "산이 아니었어."],
+        [40, "川だった。"],
+        ...round(50),
+        ...round(70),
+      ),
+    );
+    expect([34.5, 36.5, 38.5, 40.5].map((t) => at(track, t).target)).toEqual([
+      "07-4-1-0",
+      "07-4-1-1",
+      "07-4-1-1",
+      "07-4-1-1",
+    ]);
+  });
+
+  it("대답의 첫마디만 따로 나와도 묻는 대사가 아니라 그 대답을 짚는다", () => {
+    const answer: Sentence[] = [
+      { ja: "山はたかい？", ko: "산은 높아?", speaker: "가" },
+      { ja: "ううん、たかくない。", ko: "아니, 안 높아.", speaker: "나" },
+    ];
+    const lesson = {
+      ...LESSON,
+      conversationWords: [],
+      examples: [example("07-4-1", "conversationBasic", answer)],
+    } as unknown as IlmutaLesson;
+    const rounds = [10, 30, 50, 70].flatMap((t): [number, string][] => [
+      [t, "山はたかい？"],
+      [t + 2, "ううん"],
+      [t + 3.4, "たかくない。"],
+    ]);
+    const split = noteTrack(lesson, "07-4-1", cues(...rounds));
+    expect([10.5, 12.1, 13.5].map((t) => at(split, t).target)).toEqual([
+      "07-4-1-0",
+      "07-4-1-1",
+      "07-4-1-1",
+    ]);
+  });
+
   it("한 바퀴 안에서는 위로 되돌아가지 않는다", () => {
     for (const [i, part] of track.parts.entries()) {
       if (i === 0) continue;

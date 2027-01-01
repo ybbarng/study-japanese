@@ -2,7 +2,7 @@ import { CHIME } from "@/lib/context/chime";
 import { type ContextCue, cueText } from "@/lib/context/cues";
 import { normalizeJa, similarity } from "@/lib/context/match";
 import { alignParts, type PartPlace } from "@/lib/player/align-parts";
-import { scoresOf } from "@/lib/player/align-sentences";
+import { comparable, scoresOf } from "@/lib/player/align-sentences";
 import { followTimeline } from "@/lib/player/follow";
 import type { Example, IlmutaLesson, Sentence } from "@/lib/textbook/schema";
 import { conversationScripts, type Script, speakerSides } from "./conversation";
@@ -182,22 +182,15 @@ function lectureMarks(lesson: IlmutaLesson, cues: ContextCue[]): NoteMark[] {
 
 // ── 회화 ──
 
-const textsOf = (sentences: Sentence[]) =>
-  sentences.map((s) => ({
-    ja: normalizeJa(s.ja),
-    ko: normalizeJa(s.ko ?? ""),
-  }));
-
 function basicTrack(
   script: Script,
   words: Sentence[],
   cues: ContextCue[],
 ): NoteTrack {
   const id = script.examples[0].id;
-  const texts = textsOf(script.sentences);
-  const wordTexts = textsOf(words);
+  const wordTexts = comparable(words);
   const nothing = [0];
-  const line = cues.map((c) => scoresOf(c, texts));
+  const line = cues.map((c) => lineScores(c, script.sentences));
   const meaning = (c: number) => cues[c].lang === "ko";
   const { places } = alignParts(
     BASIC_PARTS.map((_, part) =>
@@ -257,7 +250,6 @@ function advancedTrack(
   cues: ContextCue[],
 ): NoteTrack {
   const id = script.examples[0].id;
-  const texts = textsOf(script.sentences);
   const speakers = [...speakerSides(script.sentences).keys()];
   // 말하는 사람이 둘이 아니면 바퀴를 나눌 수 없다: 글 차례로만 짚는다
   if (labels.length === 0)
@@ -268,7 +260,7 @@ function advancedTrack(
       })),
       parts: [],
     };
-  const line = cues.map((c) => scoresOf(c, texts));
+  const line = cues.map((c) => lineScores(c, script.sentences));
   const { places } = alignParts(
     speakers.map((who) =>
       line.map((scores) =>
@@ -289,6 +281,58 @@ function advancedTrack(
   return { marks, parts };
 }
 
+/**
+ * 줄이 대사마다 얼마나 맞는지. 대사 조각은 자막 카드가 말이 겹치는 다른 대사를 고르기도 하므로
+ * ("그래요" → "네?! 그래요") 카드의 글뿐 아니라 들린 글로도 견준다.
+ */
+function lineScores(cue: ContextCue, sentences: Sentence[]): number[] {
+  const texts = comparable(sentences);
+  const shown = scoresOf(cue, texts);
+  const heard =
+    cue.lang === "ja" && cue.card
+      ? scoresOf({ ...cue, card: undefined }, texts)
+      : shown;
+  const asks = asking(cueText(cue));
+  return shown.map((v, i) => {
+    const score = Math.max(v, heard[i]);
+    const answers = asking(sentences[i].ja);
+    const same = asks === null || answers === null || asks === answers;
+    return score === 0 || same ? score : Math.max(0.05, score - ASK_COST);
+  });
+}
+
+/** 같은 말을 묻고 답하는 대사("시험이 아니었어?" "응, 시험이 아니었어.")를 가르려고 물음이 어긋나면 덜 믿는다 */
+const ASK_COST = 0.3;
+
+/** 묻는 글이면 true, 끝맺은 글이면 false, 부호가 없어 모르면 null */
+function asking(text: string): boolean | null {
+  if (/[？?][！!]?$/.test(text.trim())) return true;
+  return /[。.！!]$/.test(text.trim()) ? false : null;
+}
+
+/** 대사의 첫마디와 나머지를 나눠 읽었다고 볼 틈(초). 첫마디의 뜻을 읽고 첫마디를 다시 읽는 사이도 든다 */
+const LEAD_GAP_SEC = 6;
+
+/**
+ * 첫마디만 따로 받아 적힌 줄("아니," 뒤에 "학생이 아니야")을 뒤에 처음 나오는 대사에 붙인다. 짧은 대답은 부정
+ * 표현 수가 대사와 달라 맞지 않는 줄이 되는데, 그대로 두면 대답이 나오는데도 묻는 대사를 짚고 있다.
+ */
+function withLeads(
+  places: PartPlace[],
+  cues: ContextCue[],
+  sentences: Sentence[],
+): PartPlace[] {
+  return places.map((p, c) => {
+    if (p.index >= 0 || cues[c].lang !== "ja") return p;
+    const at = places.findIndex((q, k) => k > c && q.index >= 0);
+    if (at < 0 || cues[at].start - cues[c].end > LEAD_GAP_SEC) return p;
+    const next = places[at];
+    const heard = normalizeJa(cueText(cues[c]));
+    const line = normalizeJa(sentences[next.index]?.ja ?? "");
+    return heard !== "" && heard !== line && line.startsWith(heard) ? next : p;
+  });
+}
+
 interface Reading {
   start: number;
   part: number;
@@ -305,10 +349,11 @@ const SHORTEST_SEC = 0.5;
 function readings(
   sentences: Sentence[],
   cues: ContextCue[],
-  places: PartPlace[],
+  found: PartPlace[],
   from: number,
   onPart: (part: number, start: number) => void,
 ): Reading[] {
+  const places = withLeads(found, cues, sentences);
   const out: Reading[] = [];
   const size = (i: number) => [...sentences[i].ja].length + 2;
   const range = (a: number, b: number) =>

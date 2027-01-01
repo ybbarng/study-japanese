@@ -61,6 +61,20 @@ describe("예문 줄을 화면 문장에 붙이기", () => {
     expect(alignSentences(cues, DRILL)).toEqual([0, 1, 2]);
   });
 
+  it("뜻에 붙은 괄호 설명은 읽지 않으므로 뜻이 같은 다음 문장으로 앞서가지 않는다", () => {
+    const same = [
+      { ja: "とりがいなかった。", ko: "없었어. [날짐승, 길짐승 등]" },
+      { ja: "いしがなかった。", ko: "없었어. [돌]" },
+    ];
+    const cues = [
+      line(0, "とりがいなかった。"),
+      line(3, "없었어.", "ko"),
+      line(6, "とりがいなかった。"),
+      line(9, "いしがなかった。"),
+    ];
+    expect(alignSentences(cues, same)).toEqual([0, 0, 0, 1]);
+  });
+
   it("어느 문장과도 닮지 않은 줄은 붙이지 않는다", () => {
     const cues = [line(0, "山？"), line(3, "잘 들어 보세요", "ko")];
     expect(alignSentences(cues, DRILL)).toEqual([0, -1]);

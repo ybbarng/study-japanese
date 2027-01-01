@@ -44,7 +44,17 @@ function jaScore(a: string, b: string): number {
   return score > 0 && score < 1 && !compatible(a, b) ? 0 : score;
 }
 
-/** 줄 하나가 문장마다 얼마나 맞는지. 문장은 normalizeJa를 거친 글 */
+/** 견주기 좋게 다듬은 글. 뜻 뒤의 `[물건]` 같은 설명은 소리로 읽지 않으므로 뺀다 */
+export function comparable(
+  sentences: AlignSentence[],
+): { ja: string; ko: string }[] {
+  return sentences.map((s) => ({
+    ja: normalizeJa(s.ja),
+    ko: normalizeJa((s.ko ?? "").replace(/\[[^\]]*\]/g, "")),
+  }));
+}
+
+/** 줄 하나가 문장마다 얼마나 맞는지. 문장은 comparable을 거친 글 */
 export function scoresOf(
   cue: ContextCue,
   sentences: { ja: string; ko: string }[],
@@ -72,10 +82,7 @@ export function alignSentences(
 ): number[] {
   const n = sentences.length;
   if (n === 0 || cues.length === 0) return cues.map(() => -1);
-  const texts = sentences.map((s) => ({
-    ja: normalizeJa(s.ja),
-    ko: normalizeJa(s.ko ?? ""),
-  }));
+  const texts = comparable(sentences);
   const scores = cues.map((c) => scoresOf(c, texts));
   // best[i]: 지금 줄까지 보았을 때 문장 i에 머무는 가장 좋은 길의 점수. 첫 문장부터 시작하는 쪽을 조금 더 친다
   let best = texts.map((_, i) => scores[0][i] - skipCost(i));
