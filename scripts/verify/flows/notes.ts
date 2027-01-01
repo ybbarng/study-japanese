@@ -128,6 +128,17 @@ function jobsOf(book: LectureBook, only: number | null): Job[] {
   return jobs;
 }
 
+/** 음성 하나를 보는 가장 긴 시간. 가장 긴 강의도 1분쯤이다 */
+const WALK_MAX_MS = 240_000;
+
+function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout;
+  const late = new Promise<never>((_, fail) => {
+    timer = setTimeout(() => fail(new Error(`${ms / 1000}초 넘게 멎음`)), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /** 화면 안에서 줄마다 옮기며 본다(줄마다 밖에서 부르면 몇 배 느리다) */
 const walk = (page: Page, moments: Moment[]) =>
   page.evaluate(async (list): Promise<Wrong[]> => {
@@ -180,11 +191,19 @@ const walk = (page: Page, moments: Moment[]) =>
     const wrong: Wrong[] = [];
     let before: { y: number; part: number; note: string | null } | null = null;
     for (const m of list) {
-      const done = new Promise((r) =>
-        a.addEventListener("seeked", r, { once: true }),
-      );
-      a.currentTime = m.at;
-      await done;
+      // 옮긴 자리가 끝내 열리지 않으면 이 음성을 끝에 다시 본다(끝없이 기다리면 확인 전체가 멎는다)
+      const go = (at: number) =>
+        new Promise<"seeked" | "error">((r, fail) => {
+          a.addEventListener("seeked", () => r("seeked"), { once: true });
+          a.addEventListener("error", () => r("error"), { once: true });
+          setTimeout(() => fail(new Error(`${m.at}초로 옮기지 못함`)), 20_000);
+          a.currentTime = at;
+        });
+      // 크롬이 풀지 못하는 프레임이면 재생기처럼 조금 비켜 다시 연다(lib/player/broken-spot.ts)
+      if ((await go(m.at)) === "error" && a.error?.code === 3) {
+        a.load();
+        await go(m.at + 0.1);
+      }
       let why: string | null = "";
       for (let t = 0; t < 40 && why !== null; t++) {
         await frames(1);
@@ -273,7 +292,7 @@ export async function notesFlow(opts: {
     );
     try {
       await openAt(page, { ...job, at: 0.1 });
-      const wrong = await walk(page, job.moments);
+      const wrong = await within(WALK_MAX_MS, walk(page, job.moments));
       if (shoot) {
         // 3/5쯤(회화는 따라 말하기 바퀴)
         await walk(page, [job.moments[Math.floor(job.moments.length * 0.6)]]);
@@ -298,9 +317,14 @@ export async function notesFlow(opts: {
   const queue = [...jobs];
   await Promise.all(
     Array.from({ length: PAGES }, async () => {
-      for (let job = queue.shift(); job; job = queue.shift()) await run(job);
+      for (let job = queue.shift(); job; job = queue.shift()) {
+        await run(job);
+        const seen = jobs.length - queue.length;
+        if (seen % 50 === 0) console.log(`${view} ${seen}/${jobs.length}`);
+      }
     }),
   );
+  if (late.length > 0) console.log(`${view} 다시 볼 음성 ${late.length}개`);
   for (const job of late) await run(job, true);
   for (const [name, g] of groups)
     ev.check({
