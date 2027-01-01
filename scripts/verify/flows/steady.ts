@@ -6,9 +6,13 @@ import path from "node:path";
 import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import { transcriptCues } from "@/lib/context/cues";
 import { loadContextTranscript } from "@/lib/context/server";
+import { conversationScripts } from "@/lib/ilmuta/conversation";
+import { headNote, noteTrack, sentenceNote } from "@/lib/ilmuta/note-marks";
+import { groupByPattern } from "@/lib/ilmuta/patterns";
+import { examplesOf } from "@/lib/ilmuta/steps";
 import { lessonQueue } from "@/lib/ilmuta/tracks";
-import { followTimeline } from "@/lib/player/follow";
 import { loadIlmuta } from "@/lib/textbook/load";
+import type { Example, IlmutaLesson } from "@/lib/textbook/schema";
 import type { Evidence } from "../evidence";
 import { DATA_ROOT } from "../instance";
 import { login } from "./lecture";
@@ -16,21 +20,68 @@ import { openAt, seekPaused } from "./subtitle-fit";
 
 const FLOW = "steady";
 
-/** 60강 문형 예문에서 지금 문장이 앞 문장으로 되돌아간 곳. 문형 오디오는 차례대로 읽으므로 없어야 한다 */
-function patternJumps(): { items: number; back: string[] } {
+/** 강의가 읽어 가는 교재 글의 차례: 단어들, 이어서 문형마다 머리와 그 예문 */
+function lectureOrder(lesson: IlmutaLesson): string[] {
+  return [
+    ...examplesOf(lesson, "words").flatMap((e) =>
+      e.sentences.map((_, i) => sentenceNote(e.id, i)),
+    ),
+    ...examplesOf(lesson, "patterns").flatMap((e) =>
+      groupByPattern(e).flatMap((g) => [
+        ...(g.head ? [headNote(e.id, g.head.no)] : []),
+        ...g.sentences.map((s) => sentenceNote(e.id, e.sentences.indexOf(s))),
+      ]),
+    ),
+  ];
+}
+
+/**
+ * 60강의 강의·단어·문형·회화에서 짚는 글이 앞 글로 되돌아간 곳과 글을 거의 짚지 못한 음성.
+ * 회화는 같은 대본을 되풀이하므로 한 바퀴 안에서만 본다
+ */
+function noteJumps(): { items: number; back: string[]; thin: string[] } {
   const dir = path.join(DATA_ROOT, "content");
   const back: string[] = [];
+  const thin: string[] = [];
   let items = 0;
   for (const lesson of loadIlmuta(dir)?.lessons ?? [])
-    for (const e of lesson.examples.filter((x) => x.kind === "patterns")) {
-      const t = loadContextTranscript("ilmuta", e.id, () => true, dir);
-      if (!t || e.sentences.length === 0) continue;
+    for (const { item } of lessonQueue(lesson)) {
+      const t = loadContextTranscript("ilmuta", item, () => true, dir);
+      const e = lesson.examples.find((x) => x.id === item);
+      const order = e
+        ? e.sentences.map((_, i) => sentenceNote(talkId(lesson, e), i))
+        : lectureOrder(lesson);
+      const read = e
+        ? /^(words|patterns|conversation)/.test(e.kind)
+        : lesson.no > 0;
+      if (!t || !read || order.length === 0) continue;
       items++;
-      const line = followTimeline(transcriptCues(t), e.sentences);
-      const n = line.filter((x, i) => i > 0 && x.index < line[i - 1].index);
-      if (n.length > 0) back.push(`${e.id} ${n.length}번`);
+      const { marks, parts } = noteTrack(lesson, item, transcriptCues(t));
+      const starts = parts.length > 0 ? parts.map((p) => p.start) : [0];
+      let jumps = 0;
+      const seen = new Set<string>();
+      let before = { part: -1, at: -1 };
+      for (const m of marks) {
+        const at = m.target ? order.indexOf(m.target) : -1;
+        if (at < 0) continue;
+        seen.add(order[at]);
+        const part = starts.findLastIndex((s) => s <= m.start + 0.001);
+        if (part === before.part && at < before.at) jumps++;
+        before = { part, at };
+      }
+      if (jumps > 0) back.push(`${item} ${jumps}번`);
+      if (seen.size < order.length * 0.8)
+        thin.push(`${item} ${seen.size}/${order.length}`);
     }
-  return { items, back };
+  return { items, back, thin };
+}
+
+/** 회화 Basic·Advanced는 같은 말풍선을 쓰므로 그 대본의 첫 예문 이름으로 짚는다 */
+function talkId(lesson: IlmutaLesson, e: Example): string {
+  return (
+    conversationScripts(lesson).find((s) => s.examples.includes(e))?.examples[0]
+      .id ?? e.id
+  );
 }
 
 const play = (page: Page) =>
@@ -49,13 +100,20 @@ export async function steadyFlow(opts: {
   password: string;
 }) {
   const { browser, contextOptions, ev, view, lesson, password } = opts;
-  const { items, back } = patternJumps();
+  const { items, back, thin } = noteJumps();
   ev.check({
     flow: FLOW,
     view,
-    name: "문형 예문에서 지금 문장이 앞으로 되돌아가지 않음(60강)",
+    name: "강의·단어·문형·회화에서 짚는 글이 위로 되돌아가지 않음(60강, 회화는 바퀴마다)",
     ok: items > 0 && back.length === 0,
-    detail: `예문 ${items}개, 되돌아간 곳 ${back.join(", ") || "없음"}`,
+    detail: `음성 ${items}개, 되돌아간 곳 ${back.join(", ") || "없음"}`,
+  });
+  ev.check({
+    flow: FLOW,
+    view,
+    name: "음성마다 교재 글의 80% 이상을 짚음(60강)",
+    ok: items > 0 && thin.length === 0,
+    detail: `음성 ${items}개, 모자란 음성 ${thin.join(", ") || "없음"}`,
   });
 
   const found = loadIlmuta(path.join(DATA_ROOT, "content"))?.lessons.find(
