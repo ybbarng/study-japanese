@@ -84,6 +84,19 @@ describe("교정 줄 맞추기(지문)", () => {
     expect(out.mismatched).toBe(1);
   });
 
+  it("빠진 말로 적은 줄의 시각에 새 자막이 이미 있으면 두 번 넣지 않는다", () => {
+    const missed = line({
+      start: 10.1,
+      end: 11.5,
+      original: "",
+      corrected: "山のカメラ。",
+      settled: true,
+    });
+    const out = prepareReview(segments, review(missed));
+    expect(out.segments).toHaveLength(segments.length);
+    expect(out.mismatched).toBe(1);
+  });
+
   it("받아쓰기가 통째로 빠뜨린 말(원래 글이 빈 정한 줄)은 그 시각에 새로 넣는다", () => {
     const missed = line({
       start: 8.5,

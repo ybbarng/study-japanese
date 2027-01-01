@@ -294,8 +294,15 @@ export function prepareReview<T extends Segment>(
   }
   // 받아쓰기가 통째로 빠뜨린 말: 원래 글이 빈 줄은 견줄 자막 구간이 없으니 그 시각에 새로 넣는다
   for (const line of review.lines.filter(isMissedLine)) {
-    used.add(line);
     const { start, end } = line;
+    // 다시 받아 적은 자막에 그 말이 이미 있으면 두 번 보이지 않게 넣지 않는다
+    const heard = segments.some(
+      (s) =>
+        s.text.trim() !== "" &&
+        Math.min(s.end, end) - Math.max(s.start, start) > (end - start) / 2,
+    );
+    if (heard) continue;
+    used.add(line);
     const lang = line.kind === "japanese" ? "ja" : "ko";
     const text = line.corrected ?? "";
     next.push({ ...segments[0], start, end, text, lang });

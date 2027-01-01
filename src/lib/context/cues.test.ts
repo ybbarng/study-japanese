@@ -47,6 +47,23 @@ describe("자막을 큐로", () => {
     expect(spans([5, 8], [8, 8.3])).toEqual([[5, 8.3]]);
   });
 
+  it("한 대사를 나눠 읽은 짧은 뒤 조각은 같은 카드가 붙어도 앞줄에 합치지 않는다", () => {
+    const card = {
+      sentences: [{ ja: "山は、川。", ko: "산은, 강.", ruby: [] }],
+      whole: true,
+      words: [],
+    };
+    const pieces = transcriptCues({
+      ...transcript,
+      segments: [
+        { start: 1, end: 1.8, text: "山は", lang: "ja" },
+        { start: 1.8, end: 2.2, text: "川", lang: "ja" },
+      ],
+      cards: { "0": card, "1": card },
+    });
+    expect(pieces.map((c) => c.text)).toEqual(["山は", "川"]);
+  });
+
   it("쉬었다가 다시 말한 같은 글은 따로 둔다", () => {
     expect(spans([5, 5.4], [6, 6.4])).toEqual([
       [5, 5.4],

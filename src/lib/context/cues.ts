@@ -53,8 +53,17 @@ function isEcho(before: ContextCue, c: ContextCue): boolean {
   return (
     c.start - before.end < 0.05 &&
     c.end - c.start < ECHO_SEC &&
-    cueText(c) === cueText(before)
+    cueText(c) === cueText(before) &&
+    (c.text === before.text || !isPiece(c))
   );
+}
+
+/** 한 대사를 나눠 읽은 조각인가. 조각마다 대사 카드 통째가 붙으므로 화면 글만으로는 되풀이와 구별되지 않는다 */
+function isPiece(c: ContextCue): boolean {
+  const bare = (s: string) => s.replace(/[\s。、，．,.？！?!]/gu, "");
+  const whole = bare(cueText(c));
+  const heard = bare(c.text);
+  return heard !== whole && whole.includes(heard);
 }
 
 /** 구간 전체를 교재 문장(또는 짝)과 맞췄는지 */
