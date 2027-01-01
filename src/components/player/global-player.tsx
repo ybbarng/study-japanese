@@ -7,6 +7,7 @@ import { fetchTranscript } from "@/components/context/use-transcript";
 import { isAdminClient } from "@/lib/auth/client";
 import { transcriptCues } from "@/lib/context/cues";
 import { abLoopStep, nextAbLoop } from "@/lib/player/ab-loop";
+import { recoverAt } from "@/lib/player/broken-spot";
 import { setPlaybackClock } from "@/lib/player/clock";
 import { type PlayerHandles, usePlayerControls } from "@/lib/player/controls";
 import { cueLoopStep, resolveLoopCue } from "@/lib/player/cue-loop";
@@ -309,6 +310,9 @@ export function GlobalPlayer() {
     const r = recovery.current;
     const token = usePlayer.getState().loadToken;
     if (phaseRef.current.kind !== "track" || r.timer !== null) return;
+    // 멈춰 있을 때 난 오류도 자리를 남겨 두면 재생을 누를 때 그 자리부터 연다
+    if (audioRef.current)
+      lastPos.current = recoverAt(audioRef.current, lastPos.current);
     if (!usePlayer.getState().wantPlaying) return;
     endStall();
     if (r.tries >= RECOVER_AFTER_MS.length) {
