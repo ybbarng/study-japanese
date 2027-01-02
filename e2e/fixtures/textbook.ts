@@ -77,10 +77,16 @@ export const NOTE_TALK = {
   word: { ja: "花", ko: "꽃", reading: "はな" },
   lines: [
     { ja: "山は高い？", ko: "산은 높아?", speaker: "A" },
-    { ja: "うん、とても高い。", ko: "응, 아주 높아.", speaker: "B" },
+    // 한 사람이 두 문장을 잇는 대사: 뜻을 읽어 주는 바퀴에서는 한 문장씩 따로 읽는다
+    {
+      ja: "うん、とても高い。川も長い。",
+      ko: "응, 아주 높아. 강도 길어.",
+      speaker: "B",
+    },
   ],
 } as const;
 const [ASK, ANSWER] = NOTE_TALK.lines;
+export const NOTE_TALK_PARTS = ["うん、とても高い。", "川も長い。"] as const;
 export const NOTE_TALK_CUES = (
   [
     [NOTE_TALK.word.ja, "ja"],
@@ -91,9 +97,9 @@ export const NOTE_TALK_CUES = (
     [ASK.ja, "ja"],
     [ASK.ko, "ko"],
     [ASK.ja, "ja"],
-    [ANSWER.ja, "ja"],
-    [ANSWER.ko, "ko"],
-    [ANSWER.ja, "ja"],
+    [NOTE_TALK_PARTS[0], "ja"],
+    ["응, 아주 높아.", "ko"],
+    [NOTE_TALK_PARTS[1], "ja"],
     [ASK.ja, "ja"],
     [ANSWER.ja, "ja"],
     [ASK.ja, "ja"],
@@ -235,6 +241,14 @@ const QUIZ_PATTERNS = {
     { ja: "山のうえ。", ko: "산 위.", pattern: 1 },
   ],
 };
+/** 보기가 모두 폰의 반 칸을 넘는 길이인 회화(확인 문제 보기가 칸을 넘지 않는지 본다) */
+export const QUIZ_TALK_LESSON = 4;
+const QUIZ_TALK = [
+  { ja: "この山は高い？", ko: "이 산은 높아?", speaker: "A" },
+  { ja: "うん、空が高い。", ko: "응, 하늘이 높아.", speaker: "B" },
+  { ja: "あの川は長い？", ko: "저 강은 길어?", speaker: "A" },
+  { ja: "海の前が長い。", ko: "바다 앞이 길어.", speaker: "B" },
+];
 const QUIZ_WORD_CUES = QUIZ_WORDS.map((w, i) => ({
   start: i * 0.5,
   end: i * 0.5 + 0.4,
@@ -242,7 +256,7 @@ const QUIZ_WORD_CUES = QUIZ_WORDS.map((w, i) => ({
   lang: "ja",
 }));
 
-const ILMUTA_LESSONS = [0, 1, 2, 3];
+const ILMUTA_LESSONS = [0, 1, 2, 3, QUIZ_TALK_LESSON];
 /** 5과는 활용을 다루지 않는 과(과 끝 확인 문제가 쓰임(조사)·낱말 문제로 나온다) */
 export const ILMUNTA_WORDS_ONLY_LESSON = 5;
 const ILMUNTA_LESSONS = [1, 2, ILMUNTA_WORDS_ONLY_LESSON];
@@ -313,6 +327,13 @@ function ilmutaLesson(no: number) {
                   example(NOTE_TALK.id, "conversationBasic", {
                     sentences: NOTE_TALK.lines,
                     durationSec: NOTE_TALK.seconds,
+                  }),
+                ]
+              : []),
+            ...(no === QUIZ_TALK_LESSON
+              ? [
+                  example(`${n}-4-1`, "conversationBasic", {
+                    sentences: QUIZ_TALK,
                   }),
                 ]
               : []),

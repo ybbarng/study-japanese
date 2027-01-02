@@ -8,6 +8,8 @@ import type { ClipControl, RenderJa } from "./quiz-card";
 
 /** 보기가 이보다 길면 한 줄에 하나씩 */
 const LONG_OPTION = 9;
+/** 일본어 보기는 글자가 크고 띄어쓰기가 없어 폰의 반 칸에 다섯 자까지만 한 줄로 들어간다 */
+const LONG_JA_OPTION = 5;
 
 /** 고르기 문제: 묻는 것(낱말·소리·빈칸·상황)과 보기 */
 export function ChoiceView({
@@ -37,7 +39,9 @@ export function ChoiceView({
     if (p.kind === "listen" && canListen && autoPlay) clip?.play(p.clip);
   }, []);
 
-  const long = q.options.some((o) => Array.from(o.label).length > LONG_OPTION);
+  const long = q.options.some(
+    (o) => Array.from(o.label).length > (o.ja ? LONG_JA_OPTION : LONG_OPTION),
+  );
 
   return (
     <div>
@@ -73,7 +77,7 @@ export function ChoiceView({
             {showText || answered ? (
               <p
                 data-quiz-word={p.fallback.ja}
-                className="font-ja-serif text-2xl lg:text-3xl"
+                className="font-ja-serif text-2xl leading-loose lg:text-3xl"
               >
                 {renderJa(p.fallback.ja, {
                   reading: p.fallback.reading,
@@ -115,7 +119,7 @@ export function ChoiceView({
                     {p.before.speaker}
                   </p>
                 ) : null}
-                <p className="font-ja-serif text-lg">
+                <p className="font-ja-serif text-lg leading-loose">
                   {renderJa(p.before.ja, { ruby: true })}
                 </p>
                 <p className="text-sm text-ink-soft">{p.before.ko}</p>
@@ -160,8 +164,11 @@ export function ChoiceView({
                 </kbd>
                 <span
                   className={cn(
-                    "min-w-0 break-keep",
-                    o.ja ? "font-ja-serif text-xl" : "text-base",
+                    "min-w-0 wrap-anywhere",
+                    // 띄어쓰기가 없는 일본어에 break-keep을 걸면 줄이 바뀌지 않아 옆 칸을 덮는다
+                    o.ja
+                      ? "font-ja-serif text-xl leading-loose"
+                      : "break-keep text-base",
                   )}
                 >
                   {o.ja

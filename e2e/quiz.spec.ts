@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { QUIZ_LESSON } from "./fixtures/textbook";
+import { QUIZ_LESSON, QUIZ_TALK_LESSON } from "./fixtures/textbook";
 import { optionIndex, rightLabel, wordsQuiz } from "./helpers/quiz";
 
 // 강 화면 교재 영역의 구역 끝 확인 문제: 그 자리에서 풀고, 틀리면 정답·다시 듣기가 보이고, 맞히면 넘어간다.
@@ -30,6 +30,29 @@ test("단어 구역 끝 확인 문제를 틀리면 정답과 그 문장 다시 �
   // 다음으로 넘기면 틀린 문제를 끝에 한 번 더 내서 문제 수가 늘어 있다
   await quiz.getByRole("button", { name: /다음/ }).click();
   await expect(quiz.getByText("2 / 4")).toBeAttached();
+});
+
+test("회화 확인 문제의 일본어 보기는 좁은 폰에서도 제 칸을 넘어 옆 보기를 덮지 않는다", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "폰 배치");
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto(`/ilmuta/${QUIZ_TALK_LESSON}?step=conversation`);
+  const quiz = page.getByRole("region", { name: /확인 문제 · 회화/ });
+  const options = quiz.locator("ul li button");
+  await expect(options).toHaveCount(4);
+  const spill = await options.evaluateAll((buttons) =>
+    buttons
+      .filter((b) => {
+        const text = document.createRange();
+        text.selectNodeContents(b);
+        const edge = b.getBoundingClientRect().right;
+        return [...text.getClientRects()].some((r) => r.right > edge);
+      })
+      .map((b) => b.textContent),
+  );
+  expect(spill).toEqual([]);
 });
 
 test("맞히면 짧게 '맞았어요'를 보이고 다음 문제로 넘어간다", async ({
