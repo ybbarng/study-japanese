@@ -13,7 +13,7 @@ import { isAutoScrolling } from "@/lib/player/auto-scroll";
 import { usePlaybackClock } from "@/lib/player/clock";
 import { type CollapseState, nextCollapse } from "@/lib/player/collapse";
 import { usePlayerControls } from "@/lib/player/controls";
-import type { Track } from "@/lib/player/queue";
+import { hasTrack, type Track } from "@/lib/player/queue";
 import { currentTrack, usePlayer } from "@/lib/player/store";
 import { clock } from "@/lib/player/time";
 import { FinishedNotice } from "./finished-notice";
@@ -170,6 +170,27 @@ export function InlinePlayer({
     </span>
   );
 
+  const lesson = lessonTracks?.[0]?.part?.lesson;
+  // 이 강 화면인데 다른 강(또는 노래 등)이 올라 있으면, 무엇이 나오는지와 이 강을 트는 길을 보인다
+  const otherLesson =
+    track && lesson && lessonTracks && !hasTrack(lessonTracks, track) ? (
+      <p
+        data-other-lesson
+        className="mt-2 flex items-center justify-between gap-2 rounded-xl bg-accent-soft py-1.5 pr-1.5 pl-3 text-sm"
+      >
+        <span className="min-w-0 truncate">
+          지금은 {track.part?.lesson ?? "다른"} 소리가 나와요
+        </span>
+        <button
+          type="button"
+          onClick={idle.onStart}
+          className="shrink-0 rounded-full bg-accent px-3 py-1 text-white active:opacity-80"
+        >
+          {lesson} 듣기
+        </button>
+      </p>
+    ) : null;
+
   // PC 곁칸은 아래 자막 칸이 화면 안에 다 들어오게 줄 사이를 좁힌다
   const gapY = variant === "panel" ? "mt-1" : "mt-2";
 
@@ -237,6 +258,7 @@ export function InlinePlayer({
             </button>
             {bigButton}
           </div>
+          {otherLesson}
           <div className={cn(gapY, "flex items-center gap-2")}>
             <input
               type="range"
@@ -324,6 +346,7 @@ export function InlinePlayer({
           )}
         </>
       )}
+      {collapsed ? otherLesson : null}
       {collapsed && track?.part ? (
         <PartBar
           part={track.part}

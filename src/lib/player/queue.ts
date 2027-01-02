@@ -15,6 +15,14 @@ export interface Track {
   part?: TrackPart;
 }
 
+/** 이 파일이 그 강(과) 파일들 가운데 있는지 */
+export function hasTrack(
+  tracks: Track[],
+  track: Pick<Track, "book" | "item">,
+): boolean {
+  return tracks.some((t) => t.book === track.book && t.item === track.item);
+}
+
 export type RepeatMode = "off" | "one" | "all";
 
 /** 트랙이 끝난 뒤 갈 곳. null이면 멈춘다. */

@@ -6,11 +6,13 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { useDwell } from "@/components/activity/use-dwell";
 import { OfflineButton } from "@/components/offline/offline-button";
+import { useLessonQueue } from "@/components/player/use-lesson-queue";
 import { useRefreshParts } from "@/components/player/use-refresh-parts";
 import { SectionQuiz } from "@/components/quiz/section-quiz";
 import { QuizSync } from "@/components/quiz/use-quiz-ready";
@@ -25,6 +27,8 @@ import type { LessonData } from "@/lib/ilmuta/server-data";
 import { STEP_LABEL, type StepId, stepName } from "@/lib/ilmuta/steps";
 import { lectureItem, lessonQueue } from "@/lib/ilmuta/tracks";
 import { ilmutaPack } from "@/lib/offline/pack";
+import { lastStoppedIndex } from "@/lib/player/resume";
+import { useResume } from "@/lib/player/resume-store";
 import { isQuizStep } from "@/lib/quiz/build";
 import { LessonAside, LessonPlayerTop } from "./lesson-aside";
 import type { StepProps } from "./lesson-types";
@@ -84,6 +88,10 @@ export function LessonFlow({
   useDwell("ilmuta", "step", `L${lesson.no}:${current}`);
   const listens = useListenIndex(data.listens);
   useRefreshParts(() => lessonQueue(lesson));
+  const tracks = useMemo(() => lessonQueue(lesson), [lesson]);
+  useLessonQueue(tracks, () =>
+    lastStoppedIndex(useResume.getState().doc, tracks),
+  );
   const register = registerLabel(lesson.register);
   // 기대 날짜와 상태. 강의를 끝까지 들으면 들은 기록을 다시 받아 바로 "빠름·제날"로 바뀐다
   const plannedMs = ilmutaPlannedMs(lesson.no);

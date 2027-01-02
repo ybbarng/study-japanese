@@ -183,9 +183,28 @@ export function GlobalPlayer() {
     endRecovery();
     endLoopPause();
     finalize();
-    loaded.current = { token: st.loadToken, track: t };
     playOnReturn.current = false;
     setPhase({ kind: "track" });
+    if (!st.wantPlaying && !st.startAt) {
+      // 대기열만 바꿔 둔 것(ready)이다. 앞 파일을 내려 두면 재생을 누를 때 아래 effect가 jump로 올린다.
+      // 여기서 미리 올리면 듣지도 않은 강의 이어 들을 자리가 남고 파일도 괜히 받는다
+      loaded.current = null;
+      dropSeekStart.current();
+      lastPos.current = 0;
+      a.removeAttribute("src");
+      delete a.dataset.src;
+      a.load();
+      setPos(0);
+      setDuration(Number.NaN);
+      setPlaybackClock({
+        book: null,
+        item: null,
+        pos: 0,
+        duration: Number.NaN,
+      });
+      return;
+    }
+    loaded.current = { token: st.loadToken, track: t };
     setSrc(a, t.src, preload.current.take(t.src));
     a.playbackRate = st.rate;
     startedAt.current = Date.now();

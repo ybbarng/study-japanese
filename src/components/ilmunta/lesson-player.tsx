@@ -7,6 +7,7 @@ import { ListenHistoryCard } from "@/components/listening/listen-history-card";
 import { useListenHistories } from "@/components/listening/use-listen-histories";
 import { InlinePlayer } from "@/components/player/inline-player";
 import { ResumeHint } from "@/components/player/resume-hint";
+import { useLessonQueue } from "@/components/player/use-lesson-queue";
 import { useRefreshParts } from "@/components/player/use-refresh-parts";
 import { StickyPanel } from "@/components/shell/page-frame";
 import { WordTapProvider } from "@/components/word-tap/word-tap-provider";
@@ -105,6 +106,8 @@ export function LessonPlayer({
     0,
     tracks.findIndex((t) => t.kind === "lecture" && !heardSet.has(t.item)),
   );
+
+  useLessonQueue(tracks, () => firstUnheard);
 
   // 재생기에 아무것도 없을 때 큰 단추: 아직 안 들은 강의부터 차례로
   const idle = {

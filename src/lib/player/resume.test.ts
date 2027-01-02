@@ -4,6 +4,7 @@ import {
   decideRecord,
   EMPTY_RESUME,
   followTarget,
+  lastStoppedIndex,
   MAX_ENTRIES,
   mergeResume,
   parseResumeDoc,
@@ -90,6 +91,19 @@ describe("recordPosition", () => {
     expect(
       resumePoint(doc, { book: "ilmuta", item: "L64", kind: "lecture" })?.sec,
     ).toBe(100);
+  });
+});
+
+describe("lastStoppedIndex", () => {
+  const talk: ResumeTrack = { book: "ilmuta", item: "03-4", kind: "example" };
+
+  it("그 강 파일들 가운데 가장 최근에 멈춘 것을 고른다", () => {
+    const doc = recordPosition(stoppedAt(192), talk, 75, 300, T + 1);
+    expect(lastStoppedIndex(doc, [lecture, talk])).toBe(1);
+  });
+
+  it("다른 강에서 멈춘 자리는 보지 않고 첫 파일을 고른다", () => {
+    expect(lastStoppedIndex(stoppedAt(75, T, other), [lecture, talk])).toBe(0);
   });
 });
 

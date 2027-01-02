@@ -205,4 +205,35 @@ export async function steadyFlow(opts: {
       shot: await ev.shot(page, `${view}-steady-end`),
     });
   });
+
+  if (lesson === 60) return;
+  const following = "강을 끝내고 다음 강을 열어 재생하면 그 강 첫 파일이 나옴";
+  await run(following, async (page) => {
+    await openAt(page, { book: "ilmuta", lesson, queue, index: last, at: 5 });
+    await seekPaused(page, secs[last] - 2);
+    await play(page);
+    const notice = player(page).locator("[data-finished]");
+    await notice.getByRole("link", { name: /^다음/ }).click();
+    await page.waitForURL(`**/ilmuta/${lesson + 1}`);
+    await play(page);
+    const src = await page
+      .waitForFunction(() => {
+        const a = document.querySelector("audio");
+        return a && !a.paused && a.currentTime > 0.5 ? a.dataset.src : null;
+      })
+      .then((h) => h.jsonValue());
+    const part = (await partText(page)).replace(/\s+/g, " ");
+    const title = (await player(page).textContent()) ?? "";
+    ev.check({
+      flow: FLOW,
+      view,
+      name: following,
+      ok:
+        !queue.some((t) => t.src === src) &&
+        title.includes(`${lesson + 1}강 강의`) &&
+        part.includes("중 1번째"),
+      detail: part,
+      shot: await ev.shot(page, `${view}-steady-following`),
+    });
+  });
 }

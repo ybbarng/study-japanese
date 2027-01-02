@@ -134,6 +134,23 @@ export function resumeStart(doc: ResumeDoc, track: ResumeTrack): number | null {
   return e ? startSecOf(e) : null;
 }
 
+/** 이 파일들 가운데 가장 최근에 듣다 멈춘 것의 차례. 없으면 0 */
+export function lastStoppedIndex(
+  doc: ResumeDoc,
+  tracks: ResumeTrack[],
+): number {
+  let index = 0;
+  let latest = 0;
+  tracks.forEach((t, i) => {
+    const at = resumePoint(doc, t)?.updatedAt ?? 0;
+    if (at > latest) {
+      index = i;
+      latest = at;
+    }
+  });
+  return index;
+}
+
 /**
  * 멈춰 있는 트랙을 서버에서 받은 기록에 맞춰 옮길 자리. 그대로 두면 null.
  * PC에 트랙을 올려 둔 채 폰으로 더 듣고 돌아왔을 때 폰에서 멈춘 자리로 옮기려고 쓴다.

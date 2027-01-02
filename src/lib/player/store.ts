@@ -36,6 +36,8 @@ interface PlayerState {
   setCueLoop: (loop: CueLoop | null) => void;
   /** 대기열을 새로 올려 start번째 트랙부터 튼다. fromSec를 주면 그 트랙의 그 자리부터 */
   playQueue: (tracks: Track[], start?: number, fromSec?: number) => void;
+  /** 대기열을 바꿔 두기만 한다(소리 없음). 재생을 누르면 start번째 트랙을 멈췄던 자리부터 튼다 */
+  ready: (tracks: Track[], start: number) => void;
   /** 지금 트랙의 그 위치부터 재생(자막 줄을 눌러 다시 듣기) */
   seekTo: (sec: number) => void;
   jump: (index: number) => void;
@@ -97,6 +99,18 @@ export const usePlayer = create<PlayerState>()(
                 ? { sec: fromSec, token: s.loadToken + 1 }
                 : null
               : resumeAt(tracks[start], s.loadToken + 1),
+        })),
+      ready: (tracks, start) =>
+        set((s) => ({
+          queue: tracks,
+          index: start,
+          wantPlaying: false,
+          finished: false,
+          // 재생기가 앞 트랙을 내리게 한다. 처음 자리는 틀 때(jump) 정한다
+          loadToken: s.loadToken + 1,
+          startAt: null,
+          cueLoop: null,
+          abLoop: null,
         })),
       jump: (index) =>
         set((s) => ({
