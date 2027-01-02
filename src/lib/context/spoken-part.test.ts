@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  onlySpokenSentences,
   outside,
   sentenceParts,
   shownText,
@@ -102,6 +103,90 @@ describe("문장이 여럿인 대사의 한 문장만 말한 줄", () => {
   });
 });
 
+describe("대사 여럿을 이어 읽은 줄에서 말하지 않은 문장 빼기", () => {
+  const sentence = (ja: string, ko: string) => ({
+    ja,
+    ko,
+    ruby: [{ text: ja }],
+  });
+  const kept = (text: string, ...sentences: [string, string][]) =>
+    onlySpokenSentences(text, {
+      whole: true,
+      sentences: sentences.map(([ja, ko]) => sentence(ja, ko)),
+    }).sentences.map((s) => [s.ja, s.ko]);
+
+  it.each([
+    {
+      name: "앞 대사의 앞 문장과 뒤 대사의 뒤 문장을 뺀다",
+      text: "川は長い。そう、空は？",
+      talk: [
+        ["山は高い。川は長い。", "산은 높아. 강은 길어."],
+        ["そう。空は？海は？", "그래. 하늘은? 바다는?"],
+      ],
+      want: [
+        ["川は長い。", "강은 길어."],
+        ["そう。空は？", "그래. 하늘은?"],
+      ],
+    },
+    {
+      name: "쉼표 앞까지만 말했으면 거기까지다",
+      text: "山は高い? うん",
+      talk: [
+        ["山は高い？", "산은 높아?"],
+        ["うん、とても高い。", "응, 아주 높아."],
+      ],
+      want: [
+        ["山は高い？", "산은 높아?"],
+        ["うん、", "응,"],
+      ],
+    },
+    {
+      name: "받아쓰기가 빠뜨리는 머뭇거림은 남긴다",
+      text: "山はどこですか、はい",
+      talk: [
+        ["あのう、山はどこですか。", "저, 산은 어디예요?"],
+        ["はい。", "네."],
+      ],
+      want: [
+        ["あのう、山はどこですか。", "저, 산은 어디예요?"],
+        ["はい。", "네."],
+      ],
+    },
+    {
+      name: "대사 속 낱말이 따로 또 붙은 것은 한 번만 보인다",
+      text: "山は高い? 川",
+      talk: [
+        ["空は？山は高い？", "하늘은? 산은 높아?"],
+        ["山", "산"],
+        ["川", "강"],
+      ],
+      want: [
+        ["山は高い？", "산은 높아?"],
+        ["川", "강"],
+      ],
+    },
+    {
+      name: "들은 글이 카드와 닮지 않았으면 손대지 않는다",
+      text: "ねこがいる",
+      talk: [
+        ["山は高い。", "산은 높아."],
+        ["川は長い。", "강은 길어."],
+      ],
+      want: [
+        ["山は高い。", "산은 높아."],
+        ["川は長い。", "강은 길어."],
+      ],
+    },
+  ] as {
+    name: string;
+    text: string;
+    talk: [string, string][];
+    want: [string, string][];
+  }[])("$name", ({ text, talk, want }) => {
+    expect(kept(text, ...talk)).toEqual(want);
+  });
+});
+
 describe("대사를 문장마다 나누기", () => {
   const split = (ja: string, ko: string) =>
     sentenceParts({ ja, ko })?.map((p) => [
@@ -117,6 +202,15 @@ describe("대사를 문장마다 나누기", () => {
       want: [
         ["山だ。", "산이다."],
         ["川は？", "강은?"],
+      ],
+    },
+    {
+      name: "문장 사이 빈칸은 뒤 문장에 넣지 않는다",
+      ja: "山は？ 川だ。",
+      ko: "산은? 강이다.",
+      want: [
+        ["山は？", "산은?"],
+        ["川だ。", "강이다."],
       ],
     },
     {

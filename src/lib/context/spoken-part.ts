@@ -29,13 +29,22 @@ const JA_COMMAS = /[^。．？！?!、，]+[。．？！?!、，]*/gu;
 const KO_ENDS = /(?<=[.?!？！…])\s+/u;
 const KO_COMMAS = /(?<=[.?!？！…,])\s+/u;
 
+/** 글을 자른 조각들의 자리. 앞 빈칸은 뺀다(「？ 」처럼 부호와 한 덩어리로 그려져 앞 문장 부호가 딸려 온다) */
+function cutPieces(text: string, cut: RegExp): TextRange[] {
+  return [...text.matchAll(cut)].map((m) => ({
+    start: m.index + m[0].length - m[0].trimStart().length,
+    end: m.index + m[0].length,
+    only: true,
+  }));
+}
+
 /** 일본어와 뜻을 같은 수로 나눌 수 있으면 짝지은 조각들 */
 function pairParts(
   s: { ja: string; ko: string },
   jaCut: RegExp,
   koCut: RegExp,
 ): SentencePart[] | null {
-  const ja = [...s.ja.matchAll(jaCut)];
+  const ja = cutPieces(s.ja, jaCut);
   const ko: string[] = [];
   for (const piece of s.ko.split(koCut)) {
     // 괄호뿐인 조각은 앞 문장에 붙은 상황 설명이다
@@ -44,10 +53,7 @@ function pairParts(
     else ko.push(piece);
   }
   if (ja.length < 2 || ja.length !== ko.length) return null;
-  return ja.map((m, i) => ({
-    range: { start: m.index, end: m.index + m[0].length, only: true },
-    ko: ko[i],
-  }));
+  return ja.map((range, i) => ({ range, ko: ko[i] }));
 }
 
 /** 대사 하나에 든 문장들. 문장이 하나이거나 뜻을 같은 수로 나눌 수 없으면 null */
@@ -79,13 +85,11 @@ function formsOf(s: CueSentence, start: number, end: number): string[] {
   return [normalizeJa(s.ja.slice(start, end)), normalizeJa(kana)];
 }
 
-/** 대사 가운데 지금 말한 문장들의 자리와 뜻. 다 말했거나 정할 수 없으면 null */
-function spokenSentence(cue: SpokenCue): SentencePart | null {
-  const sentences = cue.card?.sentences ?? [];
-  if (!cue.card?.whole || sentences.length !== 1) return null;
-  const [s] = sentences;
-  const heard = normalizeJa(cue.text);
-  if (heard === "") return null;
+/** 대사에서 들은 글과 가장 가까운 조각. 대사 전체가 가장 가까우면 part가 null */
+function closestPart(
+  heard: string,
+  s: CueSentence,
+): { distance: number; part: SentencePart | null } {
   const distance = (start: number, end: number) =>
     Math.min(...formsOf(s, start, end).map((f) => editDistance(heard, f)));
   let best = distance(0, s.ja.length);
@@ -109,6 +113,17 @@ function spokenSentence(cue: SpokenCue): SentencePart | null {
         };
       }
   }
+  return { distance: best, part: found };
+}
+
+/** 대사 가운데 지금 말한 문장들의 자리와 뜻. 다 말했거나 정할 수 없으면 null */
+function spokenSentence(cue: SpokenCue): SentencePart | null {
+  const sentences = cue.card?.sentences ?? [];
+  if (!cue.card?.whole || sentences.length !== 1) return null;
+  const [s] = sentences;
+  const heard = normalizeJa(cue.text);
+  if (heard === "") return null;
+  const { distance: best, part: found } = closestPart(heard, s);
   if (!found) return null;
   const { start, end } = found.range;
   const length = Math.max(
@@ -143,6 +158,132 @@ export function spokenPart(cue: SpokenCue): TextRange | null {
   if (at < 0 || plain.indexOf(heard, at + 1) >= 0) return null;
   const next = from[at + heard.length] ?? ja.length;
   return { start: from[at], end: next };
+}
+
+/**
+ * 카드에 대사가 여럿 붙은 줄(두 사람 말을 이어 읽은 줄)에서 말하지 않은 문장을 뺀다.
+ * 한 대사 전체와 그 대사 속 낱말이 함께 붙으면 들은 말보다 훨씬 긴 글이 보인다.
+ */
+export function onlySpokenSentences<
+  C extends { sentences: CueSentence[]; whole: boolean },
+>(text: string, card: C): C {
+  const heard = normalizeJa(text);
+  if (!card.whole || card.sentences.length < 2 || heard === "") return card;
+  const sentences = withoutRepeats(heard, card.sentences);
+  // 대사들을 쉼표와 문장 끝에서 잘라 늘어놓고, 이어진 조각 가운데 들은 글과 가장 가까운 것을 고른다
+  const pieces = sentences.flatMap((s, of) =>
+    cutPieces(s.ja, JA_COMMAS).map(({ start, end }) => ({
+      of,
+      start,
+      end,
+      forms: formsOf(s, start, end),
+    })),
+  );
+  if (pieces.length === 0) return card;
+  let best = Number.POSITIVE_INFINITY;
+  let kept = pieces;
+  for (let size = pieces.length; size >= 1; size--)
+    for (let from = 0; from + size <= pieces.length; from++) {
+      const run = pieces.slice(from, from + size);
+      const d = Math.min(
+        ...[0, 1].map((form) =>
+          editDistance(heard, run.map((p) => p.forms[form]).join("")),
+        ),
+      );
+      if (d >= best) continue;
+      best = d;
+      kept = run;
+    }
+  const length = Math.max(
+    heard.length,
+    kept.map((p) => p.forms[0]).join("").length,
+  );
+  if (1 - best / length < MIN_ALIKE) return card;
+  // 받아쓰기는 「あのう」 같은 머뭇거림을 빼고 적는다. 바로 앞에 있으면 말한 것으로 본다
+  const first = pieces.indexOf(kept[0]);
+  const before = pieces[first - 1];
+  if (before?.of === kept[0].of && FILLERS.has(before.forms[0]))
+    kept = [before, ...kept];
+  if (kept.length === pieces.length)
+    return sentences.length === card.sentences.length
+      ? card
+      : { ...card, sentences };
+  const touched = sentences.filter((_, i) => kept.some((p) => p.of === i));
+  // 한 대사만 남으면 그대로 둔다. 그 대사의 어느 문장인지는 화면이 spokenPart로 고른다
+  if (touched.length === 1) return { ...card, sentences: touched };
+  return {
+    ...card,
+    sentences: touched.map((s) => {
+      const mine = kept.filter((p) => sentences[p.of] === s);
+      const { start } = mine[0];
+      const { end } = mine[mine.length - 1];
+      if (start === 0 && end === s.ja.length) return s;
+      return {
+        ...s,
+        ja: s.ja.slice(start, end).trim(),
+        ko: meaningOf(s, start, end),
+        ruby: sliceRuby(s.ruby, start, end),
+      };
+    }),
+  };
+}
+
+const FILLERS = new Set(["あのう", "あの", "ええと", "えっと"]);
+
+/** 다른 문장 속에 그대로 들어 있고 한 번만 들린 문장을 뺀다(대사 속 낱말이 따로 또 붙은 것) */
+function withoutRepeats(
+  heard: string,
+  sentences: CueSentence[],
+): CueSentence[] {
+  return sentences.filter((s, i) => {
+    const plain = normalizeJa(s.ja);
+    return !(
+      heard.split(plain).length <= 2 &&
+      sentences.some((other, k) => {
+        const whole = normalizeJa(other.ja);
+        return k !== i && whole.length > plain.length && whole.includes(plain);
+      })
+    );
+  });
+}
+
+/** 대사의 [start, end)에 해당하는 뜻. 쉼표까지 짝지을 수 없으면 그 자리가 걸친 문장의 뜻 전체 */
+function meaningOf(s: CueSentence, start: number, end: number): string {
+  for (const parts of [sentenceParts(s), pairParts(s, JA_COMMAS, KO_COMMAS)]) {
+    const inside = parts?.filter(
+      (p) => p.range.start >= start && p.range.end <= end,
+    );
+    if (
+      inside?.length &&
+      inside[0].range.start === start &&
+      inside[inside.length - 1].range.end === end
+    )
+      return inside.map((p) => p.ko).join(" ");
+  }
+  return (
+    sentenceParts(s)
+      ?.filter((p) => p.range.end > start && p.range.start < end)
+      .map((p) => p.ko)
+      .join(" ") ?? s.ko
+  );
+}
+
+/** 문장의 [start, end)에 든 글 조각. 읽는 법이 달린 조각은 나누지 않는다(문장 사이에서만 자른다) */
+function sliceRuby(
+  ruby: CueSentence["ruby"],
+  start: number,
+  end: number,
+): CueSentence["ruby"] {
+  let at = 0;
+  return ruby.flatMap((seg) => {
+    const from = at;
+    at += seg.text.length;
+    const text = seg.text.slice(
+      Math.max(0, start - from),
+      Math.max(0, end - from),
+    );
+    return text === "" ? [] : [{ ...seg, text }];
+  });
 }
 
 /** 화면에 보일 카드 문장의 뜻(문장마다). 말한 문장만 보이는 줄이면 그 뜻만 */

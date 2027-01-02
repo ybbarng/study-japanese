@@ -48,6 +48,7 @@ import {
   withoutOtherReadings,
   withTrustedFixes,
 } from "./review";
+import { onlySpokenSentences } from "./spoken-part";
 import { findRepeatPairs, type TranscriptPair } from "./transcript-pairs";
 
 // 자막 하나를 내줄 모양으로 만든다: 잡음 줄과 한국어 말을 받아 적은 가타카나 줄을 거르고 카드를 붙인다.
@@ -206,8 +207,14 @@ export function contextTranscript(
     promoted.segments === clean.segments
       ? clean
       : { ...clean, segments: promoted.segments };
-  return Object.keys(harmonized).length > 0 || source
-    ? { ...result, cards: harmonized }
+  const spoken = Object.fromEntries(
+    Object.entries(harmonized).map(([i, card]) => [
+      i,
+      onlySpokenSentences(result.segments[Number(i)].text, card),
+    ]),
+  );
+  return Object.keys(spoken).length > 0 || source
+    ? { ...result, cards: spoken }
     : result;
 }
 
