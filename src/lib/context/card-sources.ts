@@ -157,7 +157,7 @@ export function heardGlossaryOf(
   glossary: Glossary,
   extras: LessonExtras | null,
 ): Glossary {
-  const out: Glossary = { ...conjugatedFormReadings() };
+  const out: Glossary = { ...HEARD_READINGS, ...conjugatedFormReadings() };
   for (const w of extras?.dict?.words ?? [])
     if (w.reading && hasKanji(w.ja) && !readingNeedsContext(w))
       out[w.ja] = w.reading;
@@ -290,6 +290,36 @@ function ilmuntaWords(ilmutaLessons: IlmutaLesson[] | null): CueWord[] {
  * 앞에서부터 가장 긴 것을 고르므로 이 앞부분이 한 글자 낱말보다 먼저 걸린다.
  */
 const HONORIFIC_STEMS: Glossary = { 下さ: "くださ" };
+
+/**
+ * 읽기가 하나뿐인데 드릴·일무따·사전 색인에 없는 낱말. 문장 읽기를 한자 덩어리마다 나눌 때
+ * 어디서 끊을지 정하는 데만 쓴다(数学が苦手: すうがく|にがて). 낱말 카드로는 띄우지 않는다
+ */
+const HEARD_READINGS: Glossary = {
+  数学: "すうがく",
+  診療: "しんりょう",
+  薬局: "やっきょく",
+  去年: "きょねん",
+  動画: "どうが",
+  話題: "わだい",
+  用意: "ようい",
+  以上: "いじょう",
+  野良猫: "のらねこ",
+  突然: "とつぜん",
+  半分: "はんぶん",
+  液体: "えきたい",
+  固体: "こたい",
+  交番: "こうばん",
+  釜山: "プサン",
+  住所: "じゅうしょ",
+  付き合う: "つきあう",
+  付き合って: "つきあって",
+  速い: "はやい",
+  待たされる: "またされる",
+  待たされて: "またされて",
+  訪ねた: "たずねた",
+  良い: "いい",
+};
 
 function glossaryOf(words: CueWord[]): Glossary {
   const glossary: Glossary = { ...HONORIFIC_STEMS };

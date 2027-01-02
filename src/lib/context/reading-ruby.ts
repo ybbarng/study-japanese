@@ -277,7 +277,8 @@ export function rubyFromReading(
  * (가나 없이 붙은 「지금 + 끓다」 같은 곳: 읽기는 맞아도 어느 한자가 어떻게 읽히는지 알 수 없다).
  * - 덩어리 통째가 낱말 표에 있으면(낱말 하나) null: 덩어리 읽기 그대로.
  * - 앞부분이 낱말 표의 한자 낱말이고 그 읽기가 덩어리 읽기의 앞과 맞으면 낱말 둘로 갈릴 수 있다.
- *   뒷부분 읽기도 낱말 표에서 남은 읽기와 맞으면 둘로 나눠 달고, 아니면 어디서 끊을지 몰라 비운다([]).
+ *   뒷부분 읽기가 낱말 표와 맞거나 뒤에 활용 꼬리가 붙었으면 앞 낱말과 나머지로 나눠 단다.
+ *   나머지가 읽기의 첫머리가 될 수 없는 가나(っ·ん…)로 시작하면 잘못 끊은 것이라 비운다([]).
  * - 갈릴 증거가 없으면 null(합성어는 덩어리 읽기가 맞다).
  */
 function acrossWords(
@@ -304,15 +305,18 @@ function acrossWords(
     const rest = reading.slice(headReading.length);
     const known =
       runReading(text, at + head.length, tail, glossary) ?? glossary[tail];
-    if (known && normalizeJa(known) === rest)
-      return [
-        { text: head, reading: headReading },
-        { text: tail, reading: rest },
-      ];
     // 뒷부분 읽기를 모르면, 뒤에 활용 꼬리처럼 보이는 가나가 붙었을 때만 낱말 둘로 본다(지금+끓い·전부+읽み).
-    // 조사·だ·さん이 붙으면 끝 한자가 붙는 말인 합성어(○○屋に·○○人だ)가 많아 덩어리 읽기를 둔다
+    // 앞 낱말을 뺀 나머지 읽기가 뒷부분 것이다. 조사·だ·さん이 붙으면 끝 한자가 붙는 말인
+    // 합성어(○○屋に·○○人だ)가 많아 덩어리 읽기를 둔다
     const next = text[at + run.length] ?? "";
-    return /^[ぁ-ゖ]$/u.test(next) && !PARTICLE_START.test(next) ? [] : null;
+    const inflected = /^[ぁ-ゖ]$/u.test(next) && !PARTICLE_START.test(next);
+    if (!(known && normalizeJa(known) === rest) && !inflected) return null;
+    return BAD_START.test(rest)
+      ? []
+      : [
+          { text: head, reading: headReading },
+          { text: tail, reading: rest },
+        ];
   }
   return null;
 }
