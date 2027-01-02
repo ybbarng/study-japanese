@@ -168,18 +168,44 @@ describe("앞 줄 꼬리 조각", () => {
   });
 
   it("0.3초가 되는 구간은 남긴다", () => {
-    const segs = [seg(0, 1.5, "ねこがすきだ"), seg(1.5, 1.8, "ねこがすきだ")];
+    const segs = [seg(0, 1.5, "ねこだ"), seg(1.5, 1.8, "ねこだ")];
     expect(withoutNoise(segs)).toHaveLength(2);
   });
 
   it("글이 다르면 짧아도 남긴다", () => {
-    const segs = [seg(0, 1.5, "ねこがすきだ"), seg(1.5, 1.7, "いぬがすきだ")];
+    const segs = [seg(0, 1.5, "ねこだ"), seg(1.5, 1.7, "いぬだ")];
     expect(withoutNoise(segs)).toHaveLength(2);
   });
 
   it("두 글자 이하 대답은 짧게 되풀이해도 남긴다", () => {
     const segs = [seg(0, 0.25, "うん"), seg(0.3, 0.55, "うん")];
     expect(withoutNoise(segs)).toHaveLength(2);
+  });
+});
+
+describe("말할 수 없이 빠른 줄", () => {
+  it.each([
+    {
+      name: "앞 줄의 끝말을 조금 바꿔 0.2초 안에 또 적은 줄",
+      line: seg(3, 3.2, "고양이가 나무 위에 올라가요."),
+      kept: false,
+    },
+    {
+      name: "숨소리에 지어낸 인사말",
+      line: seg(3, 3.28, "감사합니다."),
+      kept: false,
+    },
+    {
+      name: "0.5초에 말한 다섯 글자",
+      line: seg(3, 3.5, "감사합니다."),
+      kept: true,
+    },
+    { name: "짧은 대답", line: seg(3, 3.2, "네네."), kept: true },
+  ])("$name → 남김 $kept", ({ line, kept }) => {
+    const before = seg(0, 3, "그래서 고양이가 나무에 올라갑니다.");
+    expect(withoutNoise([before, line])).toEqual(
+      kept ? [before, line] : [before],
+    );
   });
 });
 

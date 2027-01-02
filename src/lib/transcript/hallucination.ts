@@ -189,15 +189,41 @@ export function tailEchoIndexes(segments: Timed[]): Set<number> {
   return out;
 }
 
+/** 이보다 짧은 구간에서만 빠르기를 본다(초). 긴 구간은 길이가 믿을 만하다 */
+const RUSHED_SEC = 0.5;
+/** 한 구간에 이만큼 글자가 있어야 빠르기를 잰다 */
+const RUSHED_MIN_CHARS = 5;
+/** 사람이 1초에 말할 수 있는 글자 수의 위쪽(빠른 말도 10글자 남짓이다) */
+const RUSHED_CHARS_PER_SEC = 16;
+
 /**
- * 잡음 줄(isNoiseLine), 지어낸 되풀이 묶음(blipRunIndexes), 앞 줄 꼬리 조각(tailEchoIndexes)을 뺀 구간들.
+ * 사람이 말할 수 없을 만큼 빠른 줄. 음성 인식이 앞 줄의 끝말을 조금 바꿔 한 번 더 적거나
+ * 숨소리에 「감사합니다」 같은 말을 지어낸 것이다. 화면에는 앞 줄이 갑자기 다른 글로 바뀌어 보인다.
+ */
+export function isRushedLine(s: Timed): boolean {
+  const sec = s.end - s.start;
+  const chars = [...compact(s.text)].length;
+  return (
+    sec < RUSHED_SEC &&
+    chars >= RUSHED_MIN_CHARS &&
+    chars >= sec * RUSHED_CHARS_PER_SEC
+  );
+}
+
+/**
+ * 잡음 줄(isNoiseLine), 지어낸 되풀이 묶음(blipRunIndexes), 앞 줄 꼬리 조각(tailEchoIndexes),
+ * 말할 수 없이 빠른 줄(isRushedLine)을 뺀 구간들.
  * 원본 자막 파일은 그대로 두고 내줄 때만 거른다.
  */
 export function withoutNoise<T extends Timed>(segments: T[]): T[] {
   const blips = blipRunIndexes(segments);
   const echoes = tailEchoIndexes(segments);
   return segments.filter(
-    (s, i) => !blips.has(i) && !echoes.has(i) && !isNoiseLine(s.text),
+    (s, i) =>
+      !blips.has(i) &&
+      !echoes.has(i) &&
+      !isRushedLine(s) &&
+      !isNoiseLine(s.text),
   );
 }
 
