@@ -9,6 +9,7 @@ import {
   advanced,
   cueCandidates,
   followPair,
+  isFirstLecture,
   itemOfSrc,
   type LectureBook,
   lectureItem,
@@ -163,7 +164,7 @@ export async function lectureFlow(opts: {
   const item = itemOfSrc(a0.src);
   const expected = lectureItem(book, lesson);
   const tr = await fetchTranscript(page, book, item);
-  if (item !== expected || !tr || tr.segments.length === 0) {
+  if (!isFirstLecture(book, lesson, item) || !tr || tr.segments.length === 0) {
     ev.check({
       flow,
       view,

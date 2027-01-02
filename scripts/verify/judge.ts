@@ -131,6 +131,16 @@ export function lectureItem(book: LectureBook, lesson: number): string {
   return book === "ilmuta" ? `L${no}` : `L${no}-01`;
 }
 
+/** item이 그 과의 첫 강의인가. 일문따에는 첫 강의를 더 나눈 과가 있다(`L28-01-01`) */
+export function isFirstLecture(
+  book: LectureBook,
+  lesson: number,
+  item: string,
+): boolean {
+  const first = lectureItem(book, lesson);
+  return item === first || (book === "ilmunta" && item === `${first}-01`);
+}
+
 /** 재생 중인 파일 주소의 끝 이름에서 확장자를 뺀 자막 항목 이름(`L01-01.MP3` → `L01-01`) */
 export function itemOfSrc(src: string): string {
   return src.replace(/\.[^.]+$/, "");

@@ -3,6 +3,7 @@ import {
   advanced,
   cueCandidates,
   followPair,
+  isFirstLecture,
   itemOfSrc,
   lectureItem,
   matchedCue,
@@ -185,6 +186,18 @@ describe("lectureItem", () => {
 
   it("일문따는 과의 첫 강의(-01)다", () => {
     expect(lectureItem("ilmunta", 12)).toBe("L12-01");
+  });
+});
+
+describe("isFirstLecture", () => {
+  it("첫 강의를 더 나눈 일문따 과는 그 첫 토막도 첫 강의다", () => {
+    expect(isFirstLecture("ilmunta", 28, "L28-01-01")).toBe(true);
+    expect(isFirstLecture("ilmunta", 12, "L12-01")).toBe(true);
+  });
+
+  it("둘째 토막이나 다른 과는 첫 강의가 아니다", () => {
+    expect(isFirstLecture("ilmunta", 28, "L28-01-02")).toBe(false);
+    expect(isFirstLecture("ilmunta", 28, "L27-01")).toBe(false);
   });
 });
 
