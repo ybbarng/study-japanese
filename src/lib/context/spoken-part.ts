@@ -165,17 +165,19 @@ export function spokenPart(cue: SpokenCue): TextRange | null {
   return { start: from[at], end: next };
 }
 
-/**
- * 카드에 대사가 여럿 붙은 줄(두 사람 말을 이어 읽은 줄)에서 말하지 않은 문장을 뺀다.
- * 한 대사 전체와 그 대사 속 낱말이 함께 붙으면 들은 말보다 훨씬 긴 글이 보인다.
- */
-export function onlySpokenSentences<
-  C extends { sentences: CueSentence[]; whole: boolean },
->(text: string, card: C): C {
-  const heard = normalizeJa(text);
-  if (!card.whole || card.sentences.length < 2 || heard === "") return card;
-  const sentences = withoutRepeats(heard, card.sentences);
-  // 대사들을 쉼표와 문장 끝에서 잘라 늘어놓고, 이어진 조각 가운데 들은 글과 가장 가까운 것을 고른다
+interface SpokenPiece {
+  /** 몇째 대사의 조각인지 */
+  of: number;
+  start: number;
+  end: number;
+  forms: string[];
+}
+
+/** 대사들을 쉼표와 문장 끝에서 잘라 늘어놓고, 이어진 조각 가운데 들은 글과 가장 가까운 것을 고른다 */
+function closestRun(
+  heard: string,
+  sentences: CueSentence[],
+): { pieces: SpokenPiece[]; kept: SpokenPiece[]; best: number } {
   const pieces = sentences.flatMap((s, of) =>
     cutPieces(s.ja, JA_COMMAS).map(({ start, end }) => ({
       of,
@@ -184,7 +186,6 @@ export function onlySpokenSentences<
       forms: formsOf(s, start, end),
     })),
   );
-  if (pieces.length === 0) return card;
   let best = Number.POSITIVE_INFINITY;
   let kept = pieces;
   for (let size = pieces.length; size >= 1; size--)
@@ -199,11 +200,75 @@ export function onlySpokenSentences<
       best = d;
       kept = run;
     }
+  return { pieces, kept, best };
+}
+
+/** 고른 조각들이 들은 글과 어느 대사인지 정할 만큼 닮았는가 */
+function alikeEnough(heard: string, kept: SpokenPiece[], best: number) {
   const length = Math.max(
     heard.length,
     kept.map((p) => p.forms[0]).join("").length,
   );
-  if (1 - best / length < MIN_ALIKE) return card;
+  return 1 - best / length >= MIN_ALIKE;
+}
+
+/** 앞뒤로 더 붙여 볼 대사 수. 두 사람이 빠르게 주고받으면 네댓 마디가 한 줄이 된다 */
+const MAX_JOINED = 3;
+/** 대사를 더 붙였을 때 들은 글과 이만큼은 가까워져야 한다(「ええ」 같은 두 글자 대답부터) */
+const JOIN_GAIN = 2;
+
+/**
+ * 이어 읽은 줄의 카드에 앞뒤 대사가 빠졌으면 채운 대사들. 두 사람 말을 한 줄로 받아 적으면 문장을 온전히
+ * 말한 대사만 맞춰져, 그 앞뒤로 한 마디만 말한 대사(「…ですか ええ」의 「ええ」)가 화면에서 사라진다.
+ * 채울 것이 없으면 null. 덜 말한 쪽은 onlySpokenSentences가 뺀다
+ */
+export function joinedLines(
+  text: string,
+  card: { sentences: CueSentence[]; whole: boolean },
+  script: CueSentence[],
+): CueSentence[] | null {
+  const heard = normalizeJa(text);
+  const size = card.sentences.length;
+  if (!card.whole || size === 0 || heard === "") return null;
+  const limit = closestRun(heard, card.sentences).best - JOIN_GAIN;
+  let found: { lines: CueSentence[]; best: number } | null = null;
+  script.forEach((_, at) => {
+    if (!card.sentences.every((s, i) => script[at + i]?.ja === s.ja)) return;
+    for (let before = 0; before <= Math.min(MAX_JOINED, at); before++)
+      for (let after = 0; after <= MAX_JOINED; after++) {
+        const end = at + size + after;
+        if (before + after === 0 || end > script.length) continue;
+        const lines = script.slice(at - before, end);
+        const { best, kept } = closestRun(heard, lines);
+        // 「ええと」 한 마디처럼 어느 대사와도 멀거나 원래 대사가 빠지는 쪽이 더 가까우면 이어 읽은 줄이 아니다
+        const own = kept.some((p) => p.of >= before && p.of < before + size);
+        if (!own || !alikeEnough(heard, kept, best)) continue;
+        const better =
+          best < (found?.best ?? Number.POSITIVE_INFINITY) ||
+          (best === found?.best && lines.length < found.lines.length);
+        if (best <= limit && better) found = { lines, best };
+      }
+  });
+  return (found as { lines: CueSentence[] } | null)?.lines ?? null;
+}
+
+/**
+ * 카드에 대사가 여럿 붙은 줄(두 사람 말을 이어 읽은 줄)에서 말하지 않은 문장을 뺀다.
+ * 한 대사 전체와 그 대사 속 낱말이 함께 붙으면 들은 말보다 훨씬 긴 글이 보인다.
+ */
+export function onlySpokenSentences<
+  C extends { sentences: CueSentence[]; whole: boolean },
+>(text: string, card: C, joined = false): C {
+  const heard = normalizeJa(text);
+  if (!card.whole || card.sentences.length < 2 || heard === "") return card;
+  // 대본에서 이어 붙인 대사(joined)는 저마다 말한 것이라 글이 겹쳐도 빼지 않는다
+  const sentences = joined
+    ? card.sentences
+    : withoutRepeats(heard, card.sentences);
+  const { pieces, best, ...run } = closestRun(heard, sentences);
+  let { kept } = run;
+  if (pieces.length === 0) return card;
+  if (!alikeEnough(heard, kept, best)) return card;
   // 받아쓰기는 「あのう」 같은 머뭇거림을 빼고 적는다. 바로 앞에 있으면 말한 것으로 본다
   const first = pieces.indexOf(kept[0]);
   const before = pieces[first - 1];

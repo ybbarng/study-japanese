@@ -703,7 +703,10 @@ export function wordLineMatcher(
 const GRAMMAR_KANA = new Set(["なら", "から", "まで", "だけ", "ので", "のに"]);
 
 /** 고른 소책자 문장으로 만든 카드(구간 전체를 맞춘 것으로 본다) */
-function sentenceCard(sentences: Sentence[], source: CardSource): CueCard {
+export function sentenceCard(
+  sentences: Sentence[],
+  source: CardSource,
+): CueCard {
   return {
     ...(source.origin === "transcript"
       ? { origin: "transcript" as const }

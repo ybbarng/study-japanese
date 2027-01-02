@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  joinedLines,
   onlySpokenSentences,
   outside,
   sentenceParts,
@@ -198,6 +199,45 @@ describe("대사 여럿을 이어 읽은 줄에서 말하지 않은 문장 빼�
     want: [string, string][];
   }[])("$name", ({ text, talk, want }) => {
     expect(kept(text, ...talk)).toEqual(want);
+  });
+});
+
+describe("이어 읽은 줄에 빠진 앞뒤 대사 채우기", () => {
+  const script = [
+    ["え？ 山は高い？", "어? 산은 높아?"],
+    ["うん。川は長くて、とてもきれい。", "응. 강은 길고 아주 예뻐."],
+    ["そう。", "그래."],
+    ["空は？", "하늘은?"],
+  ].map(([ja, ko]) => ({ ja, ko, ruby: [{ text: ja }] }));
+  const shown = (text: string, at: number) => {
+    const card = { whole: true, sentences: [script[at]] };
+    const lines = joinedLines(text, card, script);
+    return (
+      lines &&
+      onlySpokenSentences(text, { ...card, sentences: lines }, true)
+        .sentences.map((s) => s.ja)
+        .join("/")
+    );
+  };
+
+  it("앞사람이 대사의 뒤 문장만 말했으면 그 문장을 앞에 붙인다", () => {
+    expect(shown("山は高い うん川は長くてとてもきれい", 1)).toBe(
+      "山は高い？/うん。川は長くて、とてもきれい。",
+    );
+  });
+
+  it("뒷사람의 짧은 대답도 붙인다", () => {
+    expect(shown("うん川は長くてとてもきれい そう", 1)).toBe(
+      "うん。川は長くて、とてもきれい。/そう。",
+    );
+  });
+
+  it("한 사람 말만 들렸으면 붙이지 않는다", () => {
+    expect(shown("うん川は長くてとてもきれいー", 1)).toBeNull();
+  });
+
+  it("긴 대사에서 한 마디만 들렸으면 짧은 이웃 대사를 붙이지 않는다", () => {
+    expect(shown("ええ", 1)).toBeNull();
   });
 });
 

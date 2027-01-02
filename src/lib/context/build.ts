@@ -1,3 +1,4 @@
+import { conversationScripts } from "@/lib/ilmuta/conversation";
 import type { Ilmuta, IlmutaLesson } from "@/lib/textbook/schema";
 import { withoutNoise } from "@/lib/transcript/hallucination";
 import {
@@ -17,6 +18,7 @@ import {
   findWords,
   kanaOf,
   reviewedCard,
+  sentenceCard,
 } from "./cards";
 import { CHIME, isChime } from "./chime";
 import { conjugatedReadings } from "./conjugations";
@@ -48,7 +50,7 @@ import {
   withoutOtherReadings,
   withTrustedFixes,
 } from "./review";
-import { onlySpokenSentences } from "./spoken-part";
+import { joinedLines, onlySpokenSentences } from "./spoken-part";
 import { findRepeatPairs, type TranscriptPair } from "./transcript-pairs";
 
 // 자막 하나를 내줄 모양으로 만든다: 잡음 줄과 한국어 말을 받아 적은 가타카나 줄을 거르고 카드를 붙인다.
@@ -211,11 +213,25 @@ export function contextTranscript(
     promoted.segments === clean.segments
       ? clean
       : { ...clean, segments: promoted.segments };
+  const scripts =
+    lesson && source
+      ? conversationScripts(lesson).map(
+          (s) => sentenceCard(s.sentences, source).sentences,
+        )
+      : [];
   const spoken = Object.fromEntries(
-    Object.entries(harmonized).map(([i, card]) => [
-      i,
-      onlySpokenSentences(result.segments[Number(i)].text, card),
-    ]),
+    Object.entries(harmonized).map(([i, card]) => {
+      const { text } = result.segments[Number(i)];
+      const lines = scripts
+        .map((script) => joinedLines(text, card, script))
+        .find((found) => found !== null);
+      return [
+        i,
+        lines
+          ? onlySpokenSentences(text, { ...card, sentences: lines }, true)
+          : onlySpokenSentences(text, card),
+      ];
+    }),
   );
   return Object.keys(spoken).length > 0 || source
     ? { ...result, cards: spoken }
