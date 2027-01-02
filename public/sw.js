@@ -35,6 +35,11 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// 켜지는 바로 그때 다음 화면으로 넘어가면 위의 claim이 새 화면을 놓친다. 그 화면이 스스로 맡아 달라고 한다
+self.addEventListener("message", (event) => {
+  if (event.data === "claim") event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;

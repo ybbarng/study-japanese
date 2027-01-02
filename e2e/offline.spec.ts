@@ -36,6 +36,22 @@ async function saveLesson(page: Page, no: number) {
   return box;
 }
 
+test("service worker가 놓친 화면도 곧 맡아, 다시 열지 않아도 강을 받을 수 있다", async ({
+  page,
+  context,
+}) => {
+  await login(page, "/ilmuta/2");
+  await waitForServiceWorker(page);
+  // 캐시를 건너뛴 새로고침은 service worker가 맡지 않은 화면을 연다. 켜지는 순간 화면을 옮겨 놓친 때와 같다
+  const cdp = await context.newCDPSession(page);
+  const loaded = page.waitForEvent("load");
+  await cdp.send("Page.reload", { ignoreCache: true });
+  await loaded;
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+});
+
 test("받아 둔 강은 통신이 끊겨도 화면이 열리고 강의가 재생되며, 들은 기록은 다시 연결되면 서버에 남는다", async ({
   page,
   context,
