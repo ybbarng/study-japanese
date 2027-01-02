@@ -134,8 +134,11 @@ function NotePage({
       <p className="max-w-xs leading-relaxed text-ink-soft">{body}</p>
       {example && (
         <div className="mt-2 flex items-center gap-3 rounded-2xl bg-bg-raised px-5 py-3">
-          <Glyph className="text-4xl">{example}</Glyph>
-          <span className="text-ink-soft">{kanaToRomaji(example)}</span>
+          {/* 좁은 폰에서 소리 설명에 밀려 낱말이 두 줄로 쪼개지지 않게 낱말은 줄이지 않는다 */}
+          <div className="flex shrink-0 flex-col items-center gap-2 whitespace-nowrap">
+            <Glyph className="text-4xl">{example}</Glyph>
+            <span className="text-ink-soft">{kanaToRomaji(example)}</span>
+          </div>
           <SoundButton word={example} />
         </div>
       )}

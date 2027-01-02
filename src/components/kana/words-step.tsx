@@ -6,7 +6,14 @@ import type { StepPos } from "@/lib/kana/lesson-draft";
 import type { Word } from "@/lib/kana/lessons";
 import { kanaToRomaji, tokenize } from "@/lib/kana/text";
 import s from "./kana.module.css";
-import { cn, Glyph, PrimaryButton, SecondaryButton, SoundButton } from "./ui";
+import {
+  cn,
+  Glyph,
+  PrimaryButton,
+  SecondaryButton,
+  SoundButton,
+  wordTextSize,
+} from "./ui";
 
 /** 배운 글자만으로 된 낱말을 스스로 읽어 보고, 눌러서 읽는 법과 뜻을 확인한다. */
 export function WordsStep({
@@ -71,7 +78,16 @@ export function WordsStep({
               key={k}
               className="flex flex-col items-center"
             >
-              <Glyph className="text-7xl">{u.text}</Glyph>
+              {/* 긴 낱말은 줄여서 좁은 폰에서도 한 줄로(다섯 글자 6xl, 그보다 길면 5xl) */}
+              <Glyph
+                className={
+                  [...word.kana].length < 5
+                    ? "text-7xl"
+                    : wordTextSize(word.kana)
+                }
+              >
+                {u.text}
+              </Glyph>
               <span
                 className={cn(
                   "h-6 pt-1 text-sm text-ink-soft transition-opacity",

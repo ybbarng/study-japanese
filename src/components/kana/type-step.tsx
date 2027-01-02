@@ -13,7 +13,7 @@ import {
 } from "@/lib/kana/text";
 import { showKeys, showKeysButton, type TypeHint } from "@/lib/kana/typing";
 import s from "./kana.module.css";
-import { cn, Glyph, PrimaryButton, SecondaryButton } from "./ui";
+import { cn, Glyph, PrimaryButton, SecondaryButton, wordTextSize } from "./ui";
 
 const KEY_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
 
@@ -126,7 +126,7 @@ export function TypeStep({
         data-type-word={word.kana}
         data-type-hint={hint}
       >
-        <Glyph className="text-6xl">{word.kana}</Glyph>
+        <Glyph className={wordTextSize(word.kana)}>{word.kana}</Glyph>
         <p className="text-ink-soft">{word.meaning}</p>
         <div className="flex h-7 items-center text-sm text-ink-faint">
           {keysShown ? (

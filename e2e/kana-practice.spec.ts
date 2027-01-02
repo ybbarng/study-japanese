@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { LESSONS } from "@/lib/kana/lessons";
 import { drawStroke, guideStrokes, traceGuide } from "./helpers/strokes";
 
 test.beforeEach(async ({ page }) => {
@@ -50,6 +51,38 @@ test("써 보기: 획을 거꾸로 그으면 그 획만 틀렸다고 하고 지�
     "data-next-stroke",
     "1",
   );
+});
+
+test("알아 둘 것: 긴 낱말 예도 좁은 폰에서 한 줄로 보인다", async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, "폰 배치");
+  await page.setViewportSize({ width: 360, height: 780 });
+  const long = LESSONS.flatMap((l) =>
+    (l.notes ?? []).flatMap((n) =>
+      n.example && n.example.length >= 4
+        ? [{ id: l.id, title: n.title, word: n.example }]
+        : [],
+    ),
+  );
+  expect(long.length).toBeGreaterThan(0);
+  for (const { id, title, word } of long) {
+    await page.goto(`/kana/lesson/${id}`);
+    const note = page.getByRole("heading", { name: title, exact: true });
+    await expect(async () => {
+      if (!(await note.isVisible()))
+        await page
+          .getByRole("button", { name: /^다음/ })
+          .click({ timeout: 1000 });
+      await expect(note).toBeVisible({ timeout: 300 });
+    }).toPass();
+    const glyph = page.getByText(word, { exact: true });
+    expect(
+      await glyph.evaluate((e) => e.getClientRects().length),
+      `${id} ${word}`,
+    ).toBe(1);
+  }
 });
 
 test("써 보기: 다음 글자 단추(PC는 → 키)로 행을 이어 간다", async ({

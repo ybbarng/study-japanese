@@ -242,6 +242,11 @@ export function ChoiceKey({ n, label }: { n?: number; label?: string }) {
 }
 
 /** 큰 일본어 글자 */
+/** 크게 보이는 낱말의 글자 크기. 여섯 글자부터는 줄여야 좁은 폰에서도 한 줄에 들어간다 */
+export function wordTextSize(kana: string): string {
+  return [...kana].length > 5 ? "text-5xl" : "text-6xl";
+}
+
 export function Glyph({
   children,
   className,

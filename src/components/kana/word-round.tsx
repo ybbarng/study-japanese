@@ -7,7 +7,7 @@ import type { StepPos } from "@/lib/kana/lesson-draft";
 import { blankedUnits, type WordQuestion } from "@/lib/kana/words";
 import { playWord } from "./audio";
 import s from "./kana.module.css";
-import { ChoiceKey, cn, Glyph, SoundButton } from "./ui";
+import { ChoiceKey, cn, Glyph, SoundButton, wordTextSize } from "./ui";
 
 export interface WordRoundResult {
   correct: number;
@@ -107,7 +107,7 @@ export function WordRound({
                   // biome-ignore lint/suspicious/noArrayIndexKey: 글자 차례가 곧 자리
                   key={k}
                   className={cn(
-                    "text-6xl",
+                    wordTextSize(q.word.kana),
                     u.blank && "rounded-lg bg-accent-soft px-1 text-accent",
                   )}
                 >
@@ -119,7 +119,7 @@ export function WordRound({
         ) : (
           <>
             <p className="text-sm text-ink-soft">이 낱말은 어떻게 읽을까요?</p>
-            <Glyph className="text-6xl">{q.word.kana}</Glyph>
+            <Glyph className={wordTextSize(q.word.kana)}>{q.word.kana}</Glyph>
             <p
               className={cn(
                 "text-ink-soft transition-opacity",
