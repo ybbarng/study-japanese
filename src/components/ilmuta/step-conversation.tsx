@@ -31,6 +31,7 @@ export function StepConversation({ data, listens }: StepProps) {
   const { lesson, glossary } = data;
   const play = usePlay();
   const now = useNowPlaying();
+  const { spoken } = useNote();
   const { display, chips, isRevealed, reveal } = useSentenceDisplay();
 
   return (
@@ -119,6 +120,8 @@ export function StepConversation({ data, listens }: StepProps) {
                         revealed={isRevealed(key)}
                         onReveal={() => reveal(key)}
                         size="md"
+                        splitParts
+                        spoken={turn ? spoken : null}
                       />
                     </div>
                   </li>

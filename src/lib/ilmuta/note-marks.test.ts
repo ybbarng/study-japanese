@@ -192,6 +192,98 @@ describe("회화 Basic", () => {
   });
 });
 
+describe("한 사람이 두 문장을 잇는 회화", () => {
+  const LINES: Sentence[] = [
+    { ja: "山はどこ？", ko: "산은 어디야?" },
+    { ja: "あっちだよ。川もあるよ。", ko: "저쪽이야. 강도 있어." },
+  ];
+  const lesson = {
+    ...LESSON,
+    examples: [example("07-4-1", "conversationBasic", LINES)],
+    conversationWords: [],
+  } as typeof LESSON;
+  const [ask, answer] = LINES;
+  const track = noteTrack(
+    lesson,
+    "07-4-1",
+    cues(
+      [20, ask.ja],
+      [22, answer.ja],
+      [40, ask.ja],
+      [42, ask.ko ?? ""],
+      [44, "あっちだよ。"],
+      [46, "저쪽이야."],
+      [48, "川もあるよ。"],
+      [50, "강도 있어."],
+      // 따라 말하기와 다시 이어서 듣기 바퀴
+      [70, ask.ja],
+      [74, answer.ja],
+      [90, ask.ja],
+      [92, answer.ja],
+    ),
+  );
+  const spokenAt = (pos: number) => {
+    const m = at(track, pos);
+    return {
+      target: m.target,
+      text: m.spoken && answer.ja.slice(m.spoken.start, m.spoken.end),
+    };
+  };
+
+  it("한 문장씩 읽는 동안에는 말하는(뜻을 읽는) 문장만 짚는다", () => {
+    const target = "07-4-1-1";
+    expect([44.5, 46.5, 48.5, 50.5].map(spokenAt)).toEqual([
+      { target, text: "あっちだよ。" },
+      { target, text: "あっちだよ。" },
+      { target, text: "川もあるよ。" },
+      { target, text: "川もあるよ。" },
+    ]);
+  });
+
+  it("둘째 문장과 글이 똑같은 되묻는 대사가 이어져도, 묻기 전에는 앞 대사를 짚는다", () => {
+    const lines: Sentence[] = [
+      { ja: "山はどこ？", ko: "산은 어디야?" },
+      { ja: "あれは山じゃない。川だよ。", ko: "저건 산이 아니야. 강이야." },
+      { ja: "川だよ？", ko: "강이야?" },
+      { ja: "うん、そうだ。", ko: "응, 그래." },
+    ];
+    const round = (from: number): [number, string][] =>
+      lines.map((s, i) => [from + i * 2, s.ja]);
+    const talk = noteTrack(
+      {
+        ...lesson,
+        examples: [example("07-4-1", "conversationBasic", lines)],
+      } as typeof LESSON,
+      "07-4-1",
+      cues(
+        ...round(20),
+        [40, "山はどこ？"],
+        [42, "산은 어디야?"],
+        [44, "山はどこ？"],
+        [46, "あれは山じゃない。"],
+        [48, "저건 산이 아니야."],
+        [50, "川だよ。"],
+        [52, "강이야."],
+        [54, "川だよ。"],
+        [56, "川だよ？"],
+        [58, "강이야?"],
+        [60, "うん、そうだ。"],
+        ...round(70),
+        ...round(90),
+      ),
+    );
+    expect([50.5, 54.5, 56.5].map((t) => at(talk, t).target)).toEqual([
+      "07-4-1-1",
+      "07-4-1-1",
+      "07-4-1-2",
+    ]);
+  });
+
+  it("두 문장을 이어 읽으면 대사 전체를 짚는다", () => {
+    expect(spokenAt(92.5)).toEqual({ target: "07-4-1-1", text: undefined });
+  });
+});
+
 describe("회화 Advanced", () => {
   const track = noteTrack(
     LESSON,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   outside,
+  sentenceParts,
   shownText,
   spokenMeanings,
   spokenPart,
@@ -98,6 +99,60 @@ describe("문장이 여럿인 대사의 한 문장만 말한 줄", () => {
       { ja: "山" },
       { ja: "行く" },
     ]);
+  });
+});
+
+describe("대사를 문장마다 나누기", () => {
+  const split = (ja: string, ko: string) =>
+    sentenceParts({ ja, ko })?.map((p) => [
+      ja.slice(p.range.start, p.range.end),
+      p.ko,
+    ]) ?? null;
+
+  it.each([
+    {
+      name: "문장 끝 부호",
+      ja: "山だ。川は？",
+      ko: "산이다. 강은?",
+      want: [
+        ["山だ。", "산이다."],
+        ["川は？", "강은?"],
+      ],
+    },
+    {
+      name: "말끝을 흐린 곳",
+      ja: "山は……川は？",
+      ko: "산은… 강은?",
+      want: [
+        ["山は……", "산은…"],
+        ["川は？", "강은?"],
+      ],
+    },
+    {
+      name: "뜻은 쉼표로 이은 문장",
+      ja: "うん。山だ。",
+      ko: "응, 산이다.",
+      want: [
+        ["うん。", "응,"],
+        ["山だ。", "산이다."],
+      ],
+    },
+    {
+      name: "뜻에 덧붙은 상황 설명",
+      ja: "山だ。川だ。",
+      ko: "산이다. 강이다. (웃으며)",
+      want: [
+        ["山だ。", "산이다."],
+        ["川だ。", "강이다. (웃으며)"],
+      ],
+    },
+  ])("$name: 나눠 뜻과 짝짓는다", ({ ja, ko, want }) => {
+    expect(split(ja, ko)).toEqual(want);
+  });
+
+  it("문장이 하나이거나 뜻을 같은 수로 나눌 수 없으면 나누지 않는다", () => {
+    expect(split("山だ。", "산이다.")).toBeNull();
+    expect(split("山だ。川だ。", "산과 강이다.")).toBeNull();
   });
 });
 

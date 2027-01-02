@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { useFollowScroll } from "@/components/context/use-follow-scroll";
 import { cn } from "@/lib/cn";
 import { transcriptCues } from "@/lib/context/cues";
+import type { TextRange } from "@/lib/context/spoken-part";
 import { type NotePart, noteTrack, partLabels } from "@/lib/ilmuta/note-marks";
 import type { LessonData } from "@/lib/ilmuta/server-data";
 import type { StepId } from "@/lib/ilmuta/steps";
@@ -22,6 +23,8 @@ interface NoteNow {
   target: string | null;
   /** 음성이 비워 둔, 학습자가 말할 대사인지 */
   mine: boolean;
+  /** 짚은 대사에 문장이 여럿일 때 지금 말하는 문장의 자리 */
+  spoken: TextRange | null;
   /** 소리에서 찾은 바퀴. 받아쓰기가 통째로 어긋난 바퀴는 빠질 수 있다 */
   parts: NotePart[];
   /** 이 음성이 도는 바퀴 이름 전부 */
@@ -34,6 +37,7 @@ const NoteContext = createContext<NoteNow>({
   item: null,
   target: null,
   mine: false,
+  spoken: null,
   parts: [],
   labels: [],
   part: -1,
@@ -70,6 +74,7 @@ export function NoteFollow({
   const part = usePlaybackClock((s) => (item ? indexAt(parts, s.pos) : -1));
   const target = marks[at]?.target ?? null;
   const mine = marks[at]?.mine ?? false;
+  const spoken = marks[at]?.spoken ?? null;
   const staged =
     useLectureStage((s) => s.visible) && item === lectureItem(data.lesson.no);
   const { away, rejoin } = useFollowScroll(target, {
@@ -81,8 +86,8 @@ export function NoteFollow({
     return example ? partLabels(example) : [];
   }, [data.lesson, item]);
   const value = useMemo(
-    () => ({ item, target, mine, parts, labels, part }),
-    [item, target, mine, parts, labels, part],
+    () => ({ item, target, mine, spoken, parts, labels, part }),
+    [item, target, mine, spoken, parts, labels, part],
   );
   return (
     <NoteContext.Provider value={value}>

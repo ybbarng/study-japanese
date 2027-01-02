@@ -16,17 +16,51 @@ export interface TextRange {
 
 type SpokenCue = Pick<ContextCue, "text" | "card">;
 
-/** 문장 끝마다, 그리고 쉼표까지 나누는 두 가지. 일본어와 한국어 조각 수가 같은 쪽만 쓴다 */
-const LEVELS = [
-  {
-    ja: /[^。．？！?!]+[。．？！?!]*/gu,
-    ko: /(?<=[.?!…])\s+/u,
-  },
-  {
-    ja: /[^。．？！?!、，]+[。．？！?!、，]*/gu,
-    ko: /(?<=[.?!…,])\s+/u,
-  },
-];
+/** 대사 속 문장 하나: 일본어 글 속 자리와 그 뜻 */
+export interface SentencePart {
+  range: TextRange;
+  ko: string;
+}
+
+const JA_ENDS = /[^。．？！?!]+[。．？！?!]*/gu;
+/** 말끝을 흐린 곳(……)도 문장 끝으로 */
+const JA_TRAILS = /[^。．？！?!…]+[。．？！?!…]*/gu;
+const JA_COMMAS = /[^。．？！?!、，]+[。．？！?!、，]*/gu;
+const KO_ENDS = /(?<=[.?!？！…])\s+/u;
+const KO_COMMAS = /(?<=[.?!？！…,])\s+/u;
+
+/** 일본어와 뜻을 같은 수로 나눌 수 있으면 짝지은 조각들 */
+function pairParts(
+  s: { ja: string; ko: string },
+  jaCut: RegExp,
+  koCut: RegExp,
+): SentencePart[] | null {
+  const ja = [...s.ja.matchAll(jaCut)];
+  const ko: string[] = [];
+  for (const piece of s.ko.split(koCut)) {
+    // 괄호뿐인 조각은 앞 문장에 붙은 상황 설명이다
+    if (ko.length > 0 && /^\([^)]*\)$/u.test(piece))
+      ko[ko.length - 1] += ` ${piece}`;
+    else ko.push(piece);
+  }
+  if (ja.length < 2 || ja.length !== ko.length) return null;
+  return ja.map((m, i) => ({
+    range: { start: m.index, end: m.index + m[0].length, only: true },
+    ko: ko[i],
+  }));
+}
+
+/** 대사 하나에 든 문장들. 문장이 하나이거나 뜻을 같은 수로 나눌 수 없으면 null */
+export function sentenceParts(s: {
+  ja: string;
+  ko: string;
+}): SentencePart[] | null {
+  return (
+    pairParts(s, JA_ENDS, KO_ENDS) ??
+    pairParts(s, JA_TRAILS, KO_ENDS) ??
+    pairParts(s, JA_ENDS, KO_COMMAS)
+  );
+}
 
 /** 들은 글과 이만큼도 닮지 않았으면 어느 조각인지 정하지 않는다 */
 const MIN_ALIKE = 0.5;
@@ -46,9 +80,7 @@ function formsOf(s: CueSentence, start: number, end: number): string[] {
 }
 
 /** 대사 가운데 지금 말한 문장들의 자리와 뜻. 다 말했거나 정할 수 없으면 null */
-function spokenSentence(
-  cue: SpokenCue,
-): { range: TextRange; ko: string } | null {
+function spokenSentence(cue: SpokenCue): SentencePart | null {
   const sentences = cue.card?.sentences ?? [];
   if (!cue.card?.whole || sentences.length !== 1) return null;
   const [s] = sentences;
@@ -57,21 +89,23 @@ function spokenSentence(
   const distance = (start: number, end: number) =>
     Math.min(...formsOf(s, start, end).map((f) => editDistance(heard, f)));
   let best = distance(0, s.ja.length);
-  let found: { range: TextRange; ko: string } | null = null;
-  for (const level of LEVELS) {
-    const ja = [...s.ja.matchAll(level.ja)];
-    const ko = s.ko.split(level.ko);
-    if (ja.length < 2 || ja.length !== ko.length) continue;
-    for (let a = 0; a < ja.length; a++)
-      for (let b = a; b < ja.length; b++) {
-        const start = ja[a].index;
-        const end = ja[b].index + ja[b][0].length;
+  let found: SentencePart | null = null;
+  // 문장으로 나눠 보고, 한 문장을 쉼표에서 끊어 읽은 줄이면 쉼표까지 나눠 본다
+  for (const parts of [sentenceParts(s), pairParts(s, JA_COMMAS, KO_COMMAS)]) {
+    if (!parts) continue;
+    for (let a = 0; a < parts.length; a++)
+      for (let b = a; b < parts.length; b++) {
+        const { start } = parts[a].range;
+        const { end } = parts[b].range;
         const d = distance(start, end);
         if (d >= best) continue;
         best = d;
         found = {
           range: { start, end, only: true },
-          ko: ko.slice(a, b + 1).join(" "),
+          ko: parts
+            .slice(a, b + 1)
+            .map((p) => p.ko)
+            .join(" "),
         };
       }
   }

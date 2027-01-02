@@ -1,6 +1,11 @@
 import { CHIME } from "@/lib/context/chime";
 import { type ContextCue, cueText } from "@/lib/context/cues";
 import { normalizeJa, similarity } from "@/lib/context/match";
+import {
+  sentenceParts,
+  spokenPart,
+  type TextRange,
+} from "@/lib/context/spoken-part";
 import { alignParts, type PartPlace } from "@/lib/player/align-parts";
 import {
   alignSentences,
@@ -26,6 +31,8 @@ export interface NoteMark {
   target: string | null;
   /** 음성이 비워 둔, 학습자가 말할 대사 */
   mine?: boolean;
+  /** 대사에 문장이 여럿일 때 지금 말하는 문장의 자리. 없으면 대사 전체 */
+  spoken?: TextRange;
 }
 
 export interface NotePart {
@@ -100,9 +107,11 @@ export function noteTrack(
     s.examples.some((e) => e.id === item),
   );
   if (!script) return EMPTY;
-  return example.kind === "conversationBasic"
-    ? basicTrack(script, lesson.conversationWords ?? [], cues)
-    : advancedTrack(script, partLabels(example), cues);
+  const track =
+    example.kind === "conversationBasic"
+      ? basicTrack(script, lesson.conversationWords ?? [], cues)
+      : advancedTrack(script, partLabels(example), cues);
+  return { ...track, marks: withSpoken(track.marks, cues, script) };
 }
 
 /** 문장 여럿을 이어 읽은 줄을 문장마다 글 길이대로 나눈다. 나누지 않으면 몇 초 동안 첫 문장만 짚는다 */
@@ -207,6 +216,59 @@ function lectureMarks(lesson: IlmutaLesson, cues: ContextCue[]): NoteMark[] {
 }
 
 // ── 회화 ──
+
+/** 뜻을 읽는 한국어 줄이 대사의 몇째 문장 뜻인지 볼 때 이만큼은 닮아야 한다 */
+const MEANING_ALIKE = 0.6;
+
+/** 이 줄이 말하는(또는 뜻을 읽는) 문장이 대사의 어디인지. 문장이 하나이거나 정할 수 없으면 undefined */
+function spokenIn(cue: ContextCue, s: Sentence): TextRange | undefined {
+  const line = { ja: s.ja, ko: s.ko ?? "" };
+  const parts = sentenceParts(line);
+  if (!parts) return undefined;
+  if (cue.lang === "ko") {
+    const heard = normalizeJa(cueText(cue));
+    const alike = parts.map((p) => similarity(heard, normalizeJa(p.ko)));
+    const best = Math.max(...alike);
+    return best >= MEANING_ALIKE ? parts[alike.indexOf(best)].range : undefined;
+  }
+  // 카드가 같은 대사면 한자 읽는 법까지 견준다(받아쓰기가 한자를 가나로 적기도 한다)
+  const same = cue.card?.sentences.find((c) => c.ja === s.ja);
+  const part = spokenPart({
+    text: cue.text,
+    card: {
+      sentences: [{ ...line, ruby: same?.ruby ?? [{ text: s.ja }] }],
+      whole: true,
+      words: [],
+    },
+  });
+  return part?.only ? part : undefined;
+}
+
+/** 대사 하나를 짚고 있는 동안에도 자막 줄마다 그 안의 어느 문장을 말하는지 나눠 짚는다 */
+function withSpoken(
+  marks: NoteMark[],
+  cues: ContextCue[],
+  script: Script,
+): NoteMark[] {
+  const id = script.examples[0].id;
+  const lines = new Map(
+    script.sentences.map((s, i) => [sentenceNote(id, i), s]),
+  );
+  return marks.flatMap((mark, i) => {
+    const line = lines.get(mark.target ?? "");
+    if (!line || mark.mine) return [mark];
+    const until = marks[i + 1]?.start ?? Number.POSITIVE_INFINITY;
+    const out: NoteMark[] = [mark];
+    for (const cue of cues) {
+      if (cue.start < mark.start || cue.start >= until) continue;
+      const spoken = spokenIn(cue, line);
+      const next = { ...mark, start: cue.start, spoken };
+      if (cue.start === mark.start) out[0] = next;
+      else if (spoken) out.push(next);
+    }
+    return out;
+  });
+}
 
 function basicTrack(
   script: Script,
@@ -319,11 +381,36 @@ function lineScores(cue: ContextCue, sentences: Sentence[]): number[] {
       ? scoresOf({ ...cue, card: undefined }, texts)
       : shown;
   const asks = asking(cueText(cue));
+  const agree = (text: string) => {
+    const answers = asking(text);
+    return asks === null || answers === null || asks === answers;
+  };
   return shown.map((v, i) => {
     const score = Math.max(v, heard[i]);
-    const answers = asking(sentences[i].ja);
-    const same = asks === null || answers === null || asks === answers;
-    return score === 0 || same ? score : Math.max(0.05, score - ASK_COST);
+    // 두 문장을 이은 대사의 한 문장만 읽은 줄: 글이 똑같은 다른 대사가 있어도 그리로 넘어가지 않게 그 대사로 본다
+    if (saysPart(cue, sentences[i], (text) => cue.lang === "ko" || agree(text)))
+      return Math.max(score, PART_SCORE);
+    return score === 0 || agree(sentences[i].ja)
+      ? score
+      : Math.max(0.05, score - ASK_COST);
+  });
+}
+
+/** 대사의 한 문장을 그대로 읽은 줄의 점수. 대사를 통째로 읽은 줄(1)보다는 낮다 */
+const PART_SCORE = 0.9;
+
+/** 이 줄이 대사 속 문장 하나를 그대로 읽었는가(한국어 줄이면 그 뜻을) */
+function saysPart(
+  cue: ContextCue,
+  s: Sentence,
+  agree: (text: string) => boolean,
+): boolean {
+  const heard = normalizeJa(cue.text);
+  if (heard === "") return false;
+  return (sentenceParts({ ja: s.ja, ko: s.ko ?? "" }) ?? []).some((p) => {
+    const text =
+      cue.lang === "ko" ? p.ko : s.ja.slice(p.range.start, p.range.end);
+    return normalizeJa(text) === heard && agree(text);
   });
 }
 

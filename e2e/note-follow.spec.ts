@@ -5,6 +5,7 @@ import {
   LONG_LECTURE_CUES,
   NOTE_TALK,
   NOTE_TALK_CUES,
+  NOTE_TALK_PARTS,
 } from "./fixtures/textbook";
 import { login } from "./helpers/auth";
 import { audioIsPlaying } from "./helpers/listen";
@@ -50,6 +51,25 @@ test("회화를 들으면 지금 대사에 몇째 바퀴인지 붙어, 처음으
   await expect(now.locator("[data-note-tag]")).toHaveText(
     "5/5 다시 이어서 듣기",
   );
+});
+
+test("한 사람이 두 문장을 이으면 말풍선에서 문장마다 줄과 뜻을 나누고, 지금 말하는 문장만 또렷하다", async ({
+  page,
+}) => {
+  await startTalk(page);
+  const spoken = page.locator(
+    `[data-follow="${NOTE_TALK.id}"] [aria-current="true"] [data-spoken]`,
+  );
+  await seek(page, NOTE_TALK_CUES[8].start + 0.2);
+  await expect(spoken).toHaveCount(1);
+  await expect(spoken).toContainText("응, 아주 높아.");
+  await expect(spoken).not.toContainText("강도 길어.");
+  await seek(page, NOTE_TALK_CUES[10].start + 0.2);
+  await expect(spoken).toContainText("강도 길어.");
+  await expect(spoken).not.toContainText("응, 아주 높아.");
+  // 두 문장을 이어 읽는 바퀴에서는 대사 전체가 또렷하다
+  await seek(page, NOTE_TALK_CUES[14].start + 0.2);
+  await expect(spoken).toHaveCount(0);
 });
 
 test("회화가 새 낱말을 읽는 동안에는 낱말을 짚고, 바퀴 이름을 누르면 그 바퀴부터 듣는다", async ({
@@ -170,7 +190,7 @@ test("듣던 글을 보며 살짝 손댄 사이 글이 화면 밖으로 넘어�
     Date.now = () => real() + 10_000;
   });
   await seek(page, NOTE_TALK_CUES[14].start + 0.2);
-  await expect(now).toContainText(NOTE_TALK.lines[1].ja);
+  await expect(now).toContainText(NOTE_TALK_PARTS[1]);
   await expect(now).toBeInViewport();
 });
 
