@@ -35,11 +35,12 @@ const NEXT_SEC = 3.7;
 /** 보기 안에서 줄 사이 틈은 이보다 짧다. 보기 뒤 첫 문제는 번호가 없어도 이만큼은 쉰다 */
 const SAMPLE_SEC = 1.8;
 
-const NUMBER = /^\d+\s*[.번]?$/u;
+const NUMBER = /^\d+\s*[.,번]?$/u;
 const SAMPLE = /^보기[.:]?$/u;
 const TITLE = /^연습\s*문제[.]?$/u;
 /** 지시문의 끝말 */
-const ASKS = /(보세요|주세요|하세요|쓰세요|답하세요|고르세요|바꾸세요)[.]?$/u;
+const ASKS =
+  /(보세요|주세요|하세요|쓰세요|답하세요|고르세요|바꾸세요|합시다)[.]?$/u;
 
 const koreanText = (c: ContextCue) => (c.card?.text ?? c.text).trim();
 
@@ -88,7 +89,7 @@ function questionOf({ start, sample, cues }: Draft): ExerciseQuestion | null {
 /** 대답의 첫마디 */
 const LEADS = new Set(["はい", "いいえ", "うん", "ううん", "ええ"]);
 const isLead = (c: ContextCue) =>
-  c.lang === "ja" && LEADS.has(c.text.replace(/[、。！!,.\s]/gu, ""));
+  c.lang === "ja" && LEADS.has(c.text.replace(/[、。！!？?,.\s]/gu, ""));
 
 /** 첫마디와 나머지를 끊어 읽은 정답을 한 문장으로 잇는다 */
 function joinLeads(cues: ContextCue[]): ExerciseLine[] {
@@ -97,7 +98,7 @@ function joinLeads(cues: ContextCue[]): ExerciseLine[] {
   for (const c of cues) {
     const [line, ...rest] = lineOf(c);
     if (isLead(c) && line.ja) {
-      const bare = line.ja.ja.replace(/[、。]$/u, "");
+      const bare = line.ja.ja.replace(/[、。？?]$/u, "");
       lead = {
         start: c.start,
         ja: { ja: `${bare}、`, ruby: [{ text: `${bare}、` }] },
@@ -122,15 +123,6 @@ function joinLeads(cues: ContextCue[]): ExerciseLine[] {
   }
   return out;
 }
-
-/**
- * 문제지를 화면에 보일 강. 지시문·주어진 말·정답이 서로 맞는지 하나씩 읽어 본 강만 넣는다
- * (받아쓰기가 틀린 채로 문제지가 되면 틀린 답을 외우게 된다).
- */
-const CHECKED_LESSONS: ReadonlySet<number> = new Set([1, 2, 3]);
-
-export const hasExerciseSheet = (lessonNo: number) =>
-  CHECKED_LESSONS.has(lessonNo);
 
 /** 듣는 동안 짚을 자리(data-note) */
 export const sectionNote = (item: string, section: number) =>
@@ -184,7 +176,8 @@ export function exerciseSections(cues: ContextCue[]): ExerciseSection[] | null {
         if (NUMBER.test(t) || SAMPLE.test(t)) break;
         run.push(t);
       }
-      const end = run.findIndex((t) => ASKS.test(t));
+      // 지시문 뒤에 덧붙이는 말(「~해 주세요」)까지 한 지시문이다
+      const end = run.findLastIndex((t) => ASKS.test(t));
       if (end >= 0) {
         sections.push({
           start: number ?? c.start,

@@ -10,14 +10,12 @@ import {
   type ExerciseLine,
   type ExerciseQuestion,
   exerciseSections,
-  hasExerciseSheet,
   questionNote,
   sectionNote,
 } from "@/lib/ilmuta/exercise";
 import { useNote } from "./note-follow";
 
 interface Props {
-  lessonNo: number;
   /** 연습 문제 음성(03-5) */
   item: string;
   /** 음성을 그 자리부터 튼다 */
@@ -28,13 +26,11 @@ interface Props {
  * 연습 문제지. 정답은 가려 두고, 음성이 읽거나 누르면 보인다(먼저 스스로 만들어 본다).
  * 음성을 트는 동안에는 지금 문제를 짚는다.
  */
-export function ExerciseSheet({ lessonNo, item, onListen }: Props) {
-  const shown = hasExerciseSheet(lessonNo);
-  const transcript = useTranscript(shown ? "ilmuta" : undefined, item);
+export function ExerciseSheet({ item, onListen }: Props) {
+  const transcript = useTranscript("ilmuta", item);
   const sections = useMemo(
-    () =>
-      shown && transcript ? exerciseSections(transcriptCues(transcript)) : null,
-    [shown, transcript],
+    () => (transcript ? exerciseSections(transcriptCues(transcript)) : null),
+    [transcript],
   );
   const { target } = useNote();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());

@@ -10,7 +10,7 @@
 3. 회화 Advanced는 한 사람 대사만 나온다. 빈 곳에서는 상대 대사가 점선과 "내 차례"로 강조된다
 4. 손으로 굴려 다른 곳을 읽으면 끌려가지 않고 "지금 나오는 곳으로" 단추가 뜬다(e2e `note-follow.spec.ts`)
    한 대사가 두 문장이면 말풍선 안에서 지금 말하는 문장만 또렷하다(`[data-sentence-part]`, 지금 것은 `[data-spoken]`)
-5. 「더 듣기」의 연습 문제는 지시문 → 보기 → 문제 차례로 짚고, 음성이 정답을 읽으면 가려 둔 정답이 열린다(`[data-exercise-sheet]`, 정답 `[data-exercise-answer]`). 확인한 강만 보인다(`src/lib/ilmuta/exercise.ts`의 `CHECKED_LESSONS`)
+5. 「더 듣기」의 연습 문제는 지시문 → 보기 → 문제 차례로 짚고, 음성이 정답을 읽으면 가려 둔 정답이 열린다(`[data-exercise-sheet]`, 정답 `[data-exercise-answer]`). 60강 모두 보인다. 자막이 문제의 꼴과 어긋나면 문제지를 보이지 않는다(`src/lib/ilmuta/exercise.ts`)
 6. 일문따는 아래 교재 글이 없다(종이책으로 본다). 자막과 자막 목록만 본다
 
 ## 조작법(실제 선택자)

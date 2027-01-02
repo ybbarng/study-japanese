@@ -40,7 +40,6 @@ export function StepListen({ data, listens }: StepProps) {
           />
           {e.kind === "exercise" ? (
             <ExerciseSheet
-              lessonNo={lesson.no}
               item={e.id}
               onListen={(sec) =>
                 now.item === e.id ? seekTo(sec) : playQueue(tracks, i, sec)
