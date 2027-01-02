@@ -11,6 +11,7 @@ import { recoverAt } from "@/lib/player/broken-spot";
 import { setPlaybackClock } from "@/lib/player/clock";
 import { type PlayerHandles, usePlayerControls } from "@/lib/player/controls";
 import { cueLoopStep, resolveLoopCue } from "@/lib/player/cue-loop";
+import { playEndChime } from "@/lib/player/end-chime";
 import {
   isCompleted,
   type ListenMeter,
@@ -276,8 +277,12 @@ export function GlobalPlayer() {
       const st = usePlayer.getState();
       const n = nextIndex(st.index, st.queue.length, st.repeat);
       if (n === null) {
-        if (ended) st.finish();
-        else st.setPlaying(false);
+        if (ended) {
+          // 한 코너만 듣고 멈춘 것이 아니라 강의 마지막 오디오까지 들었을 때만 울린다
+          const part = currentTrack(st)?.part;
+          if (part && part.index === part.secs.length - 1) playEndChime();
+          st.finish();
+        } else st.setPlaying(false);
         setPhase({ kind: "track" });
         return;
       }

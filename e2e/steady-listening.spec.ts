@@ -173,6 +173,44 @@ test("강의 마지막 파일이 끝나면 강이 끝났다고 알리고 다음 
   await expect(page.locator("[data-finished]")).toHaveCount(0);
 });
 
+test("강의 마지막 파일이 끝나면 알림음이 한 번 울리고, 한 코너만 끝났을 때는 울리지 않는다", async ({
+  page,
+}) => {
+  // 재생기의 <audio>는 화면에 붙어 있고 알림음은 붙어 있지 않다. 끝까지 울린 알림음만 센다
+  await page.addInitScript(() => {
+    const rung = { count: 0 };
+    Object.assign(window, { __chimes: rung });
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function (this: HTMLMediaElement) {
+      if (!this.isConnected)
+        this.addEventListener("ended", () => {
+          rung.count += 1;
+        });
+      return play.call(this);
+    };
+  });
+  const chimes = () =>
+    page.evaluate(
+      () => (window as unknown as { __chimes: { count: number } }).__chimes,
+    );
+  const notice = player(page).locator("[data-finished]");
+
+  await login(page, LESSON);
+  await page.getByRole("button", { name: /글 없이 먼저 들어 보기/ }).click();
+  await expect.poll(() => audioIsPlaying(page)).toBe(true);
+  await toEnd(page);
+  await expect(notice).toContainText("기본 회화 듣기 끝");
+  // 그 강의 나머지를 이어 들어 마지막 파일까지 간다
+  await notice.getByRole("button", { name: /^이어서/ }).click();
+  await expect(async () => {
+    if (await audioIsPlaying(page)) await toEnd(page);
+    await expect(notice).toContainText(`${LONG_LECTURE.no}강 듣기 끝`, {
+      timeout: 500,
+    });
+  }).toPass();
+  await expect.poll(chimes).toEqual({ count: 1 });
+});
+
 test("몇 번째 오디오인지와 강 전체에서 지금 시각이 보인다", async ({
   page,
 }) => {
