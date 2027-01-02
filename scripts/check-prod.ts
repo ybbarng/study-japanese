@@ -338,8 +338,11 @@ async function main() {
       `자막 ${book} ${items.length}개 확인(${local ? "로컬 자막 전부" : "화면에서 뽑은 표본"})`,
     );
     const open = isOpen(sourceOfBook(book)?.id);
-    await mapLimit(items, CONCURRENCY, async (item) => {
+    // 배포 직후에는 서버가 자막마다 카드를 새로 만드느라 CPU를 다 쓴다. 여럿을 한꺼번에 부르면 그동안
+    // 쓰는 사람의 화면이 10초 넘게 걸린다(2027-01-02). 하나씩 부르고, 걸린 만큼 쉬어 절반을 비워 둔다
+    await mapLimit(items, 1, async (item) => {
       const url = transcriptUrl(book, item);
+      const began = Date.now();
       try {
         const res = await get(url);
         const body = res.status === 200 ? await res.json() : await res.text();
@@ -347,6 +350,7 @@ async function main() {
       } catch (err) {
         networkFailure("자막", url, err);
       }
+      await new Promise((r) => setTimeout(r, Date.now() - began));
     });
   }
 
