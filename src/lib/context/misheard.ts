@@ -460,6 +460,9 @@ export function kanaHints(subtitle: string | undefined): string[] {
   );
 }
 
+/** 앞 낱말에 이어진 조사 も 뒤에 もらう·もう가 온 자리(글 첫머리나 부호 뒤의 もも는 자리 말일 수 있어 뺀다) */
+const JAPANESE_MOMO = /(?<=[ぁ-ゖァ-ヺー一-鿿々])もも(?=ら[うえいっわ]|う)/gu;
+
 /**
  * 강사가 문형을 설명할 때 쓰는 한국어 자리 말(누구누구·뭐뭐)을 가나로 받아 적은 줄(ぬぐぬぐの…)을
  * 들린 대로 한국어 자리 말로 돌린 글. ぬぐ가 없는 줄은 일본어일 수 있어 null(もも는 桃일 수도 있다).
@@ -471,7 +474,9 @@ export function placeholderText(
 ): string | null {
   // 가타카나 モモ는 어느 책에서나 자리 말이다(桃를 가타카나로 적지 않는다)
   const momo = momoIsPlaceholder ? /もも|モモ|桃/u : /モモ/u;
-  if (!/ぬぐ/u.test(text) && !momo.test(text)) return null;
+  // 일본어 글에 이어진 「…も＋もらう」「…とも＋もう」의 もも는 자리 말이 아니다
+  const plain = text.replace(JAPANESE_MOMO, "");
+  if (!/ぬぐ/u.test(plain) && !momo.test(plain)) return null;
   return text
     .replace(/(?:ぬぐ)+/gu, "누구누구")
     .replace(

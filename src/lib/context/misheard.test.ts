@@ -194,6 +194,15 @@ describe("문형 설명의 한국어 자리 말", () => {
     );
     expect(placeholderText("桃なければならない")).toBeNull();
   });
+
+  it("조사 も 뒤에 もらう·もう가 이어진 일본어 글은 자리 말로 돌리지 않는다", () => {
+    expect(placeholderText("切符ももらった", true)).toBeNull();
+    expect(placeholderText("それとももう寝たのか", true)).toBeNull();
+  });
+
+  it("글 첫머리의 もも는 もらう가 이어져도 자리 말로 돌린다", () => {
+    expect(placeholderText("ももらう", true)).toBe("뭐뭐らう");
+  });
 });
 
 describe("한국어 말을 히라가나로 받아 적은 줄", () => {
