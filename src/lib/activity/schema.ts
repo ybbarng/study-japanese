@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { eventBatchSchema } from "@/lib/sync/batch";
 
 // 활동 기록: "언제 무엇을 얼마나 했는지". 상태 문서(가나 상자 등)는 지금 상태만 남기므로,
 // 문제 답·화면에 머문 시간·레슨 단계를 한 줄씩 따로 쌓는다. 세션이 export로 받아 읽고 통계 화면이 쓴다.
@@ -60,6 +61,4 @@ export const activityEventSchema = z.object({
 });
 export type ActivityEvent = z.infer<typeof activityEventSchema>;
 
-export const activityBatchSchema = z.object({
-  events: z.array(activityEventSchema).min(1).max(500),
-});
+export const activityBatchSchema = eventBatchSchema(activityEventSchema);

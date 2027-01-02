@@ -57,8 +57,9 @@ test("관리자가 가나 레슨 하나를 끝내면 시작·단계·답·끝 �
 }) => {
   test.slow();
   const since = Date.now() - 1000;
-  await login(page, "/kana");
+  // 화면이 뜨는 도중에 끼우면 그 화면이 머문 시각을 0으로 잰다. 로그인하기 전에 끼운다
   await page.clock.install();
+  await login(page, "/kana");
   await page.goto("/kana/lesson/d01");
   await runLessonDay(page, "1일째 끝!");
   await hideAndFlush(page);

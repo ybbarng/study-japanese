@@ -4,10 +4,9 @@ import { rejectUnlessAdmin } from "@/lib/auth/server";
 import { historiesOf, summarizeBook } from "@/lib/listening/server";
 import { getDb } from "@/lib/store/db";
 import { addListenEvents, listenEventSchema } from "@/lib/store/listen";
+import { eventBatchSchema } from "@/lib/sync/batch";
 
-const bodySchema = z.object({
-  events: z.array(listenEventSchema).min(1).max(500),
-});
+const bodySchema = eventBatchSchema(listenEventSchema);
 
 export async function POST(request: Request) {
   const denied = await rejectUnlessAdmin();
