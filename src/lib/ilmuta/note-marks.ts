@@ -2,7 +2,11 @@ import { CHIME } from "@/lib/context/chime";
 import { type ContextCue, cueText } from "@/lib/context/cues";
 import { normalizeJa, similarity } from "@/lib/context/match";
 import { alignParts, type PartPlace } from "@/lib/player/align-parts";
-import { comparable, scoresOf } from "@/lib/player/align-sentences";
+import {
+  alignSentences,
+  comparable,
+  scoresOf,
+} from "@/lib/player/align-sentences";
 import { followTimeline } from "@/lib/player/follow";
 import type { Example, IlmutaLesson, Sentence } from "@/lib/textbook/schema";
 import { conversationScripts, type Script, speakerSides } from "./conversation";
@@ -78,10 +82,18 @@ export function noteTrack(
   if (!example || example.sentences.length === 0) return EMPTY;
   if (example.kind === "words" || example.kind === "patterns")
     return {
-      marks: followTimeline(cues, example.sentences).map((t) => ({
-        start: t.start,
-        target: sentenceNote(item, t.index),
-      })),
+      marks: withLeads(
+        alignSentences(cues, example.sentences).map((index) => ({
+          part: 0,
+          index,
+        })),
+        cues,
+        example.sentences,
+      ).flatMap(({ index }, i) =>
+        index < 0
+          ? []
+          : [{ start: cues[i].start, target: sentenceNote(item, index) }],
+      ),
       parts: [],
     };
   const script = conversationScripts(lesson).find((s) =>
@@ -154,14 +166,28 @@ function lectureScores(cue: ContextCue, lines: LectureLine[]): number[] {
     const reading = normalizeJa(s.reading ?? "");
     if (heard.some((h) => h !== "" && (h === ja || h === reading))) return 1;
     if (heard.some((h) => similarity(h, ja) >= 0.8)) return 0.8;
+    if (heard.some((h) => isAnswerBody(h, s.ja))) return 0.7;
     return korean && korean === normalizeJa(s.ko ?? "") ? 0.6 : 0;
   });
+}
+
+/**
+ * 「응, 산 거야.」처럼 첫마디를 떼고 읽은 대답의 뒷부분인가. 강사는 첫마디와 나머지를 끊어 읽어 줄이 둘로 나뉜다.
+ * 첫마디만 들린 줄은 어느 대답인지 모르므로 여기서 세지 않고 뒤에 오는 문장에 붙인다(withLeads)
+ */
+function isAnswerBody(heard: string, ja: string): boolean {
+  const at = ja.search(/[、，]/u);
+  return at >= 0 && heard !== "" && heard === normalizeJa(ja.slice(at));
 }
 
 function lectureMarks(lesson: IlmutaLesson, cues: ContextCue[]): NoteMark[] {
   const lines = lectureLines(lesson);
   if (lines.length === 0) return [];
-  const { places } = alignParts([cues.map((c) => lectureScores(c, lines))]);
+  const places = withLeads(
+    alignParts([cues.map((c) => lectureScores(c, lines))]).places,
+    cues,
+    lines.map((l) => l.sentence),
+  );
   const marks: NoteMark[] = [];
   let before = -1;
   let beforeCue = -1;

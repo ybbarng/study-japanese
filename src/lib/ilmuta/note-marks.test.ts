@@ -259,6 +259,53 @@ describe("강의", () => {
   });
 });
 
+describe("강의에서 대답의 첫마디와 나머지를 끊어 읽는 문형", () => {
+  const ANSWERS = [
+    { ja: "うん、山の。", ko: "응, 산 거야.", pattern: 1 },
+    { ja: "うん、川の。", ko: "응, 강 거야.", pattern: 1 },
+    { ja: "ううん、山のじゃない。", ko: "아니, 산 게 아니야.", pattern: 2 },
+    { ja: "誰の山？", ko: "누구 산이야?", pattern: 3 },
+  ];
+  const lesson = {
+    ...LESSON,
+    examples: [
+      example("07-3", "patterns", ANSWERS, [
+        { no: 1, ja: "うん、〜の", ko: "응, ~ 거야" },
+        { no: 2, ja: "ううん、〜のじゃない", ko: "아니, ~ 게 아니야" },
+        { no: 3, ja: "誰の〜？", ko: "누구 ~?" },
+      ]),
+    ],
+  } as unknown as IlmutaLesson;
+  const track = noteTrack(
+    lesson,
+    "L07",
+    cues(
+      [10, "うん"],
+      [11.5, "山の"],
+      [20, "うん"],
+      [21.5, "川の"],
+      [30, "이번에는 아니라고 대답합니다"],
+      [40, "ううん"],
+      [41.5, "山のじゃない"],
+      [50, "이번에는 누구인지 묻습니다"],
+      [60, "誰の山？"],
+    ),
+  );
+
+  it.each([
+    { pos: 10.5, target: "07-3-0" },
+    { pos: 12, target: "07-3-0" },
+    { pos: 20.5, target: "07-3-1" },
+    { pos: 22, target: "07-3-1" },
+    { pos: 31, target: "07-3-head-2" },
+    { pos: 40.5, target: "07-3-2" },
+    { pos: 42, target: "07-3-2" },
+    { pos: 51, target: "07-3-head-3" },
+  ])("$pos초에는 $target", ({ pos, target }) => {
+    expect(at(track, pos).target).toBe(target);
+  });
+});
+
 it("문장 여럿을 이어 읽은 줄은 시간을 나눠 차례로 짚는다", () => {
   const sentence = (s: Sentence) => ({
     ja: s.ja,
