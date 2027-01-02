@@ -157,7 +157,11 @@ export function contextTranscript(
       : base;
   const cards = source ? buildCards(clean.segments, source) : {};
   clean.segments.forEach((s, i) => {
-    if (s.lang === "ko" && prepared.settledKorean.has(s.start))
+    if (s.lang !== "ko") return;
+    // 글을 확정한 줄에 소리로 찾은 일본어를 덧붙인 카드(가르(変える)치다)도 뺀다
+    const annotated =
+      prepared.settledText.has(s.start) && cards[String(i)]?.text !== undefined;
+    if (annotated || prepared.settledKorean.has(s.start))
       delete cards[String(i)];
   });
   // 한국어 줄에 남은 한글 낱자는 그 강이 다루는 가나·조사로 채우고(못 채우면 가린다),
@@ -170,7 +174,7 @@ export function contextTranscript(
     lesson?.examples.flatMap((e) => e.patterns ?? []) ?? [],
   );
   clean.segments.forEach((s, i) => {
-    if (s.lang !== "ko") return;
+    if (s.lang !== "ko" || prepared.settledText.has(s.start)) return;
     const card = cards[String(i)];
     const before = card?.text ?? s.text;
     const jamo = fillJamo(before, hints, particles) ?? before;

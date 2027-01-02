@@ -63,6 +63,30 @@ describe("교정 파일을 반영한 자막", () => {
     expect(card?.words.map((w) => w.ja)).toContain("食べる");
   });
 
+  it("글을 확정한 한국어 줄에는 소리가 닮은 일본어를 덧붙이지 않는다", () => {
+    const corrected = "そこで 뒤에 다베르 모양을 붙이는 연습이에요";
+    const settled = (on: boolean): TranscriptReview => ({
+      ...review,
+      lines: [
+        {
+          start: 8,
+          end: 10,
+          original: "다음 설명입니다",
+          corrected,
+          confidence: "high",
+          kind: "korean",
+          settled: on,
+        },
+      ],
+    });
+    const cardOf = (r: TranscriptReview) => {
+      const out = build(r);
+      return out.cards?.[String(out.segments.findIndex((s) => s.start === 8))];
+    };
+    expect(cardOf(settled(false))?.text).toContain("다베르(食べる)");
+    expect(cardOf(settled(true))).toBeUndefined();
+  });
+
   it("한국어를 가나로 적은 줄은 일본어 줄로 내주지 않는다", () => {
     expect(build(review).segments.map((s) => s.start)).not.toContain(11);
     // 교정 파일이 없으면 그 줄은 남아 있었다

@@ -61,6 +61,13 @@ describe("한글로 적힌 일본어 낱말 찾기", () => {
     expect(findHangulWords("동사는 움직임", words)).toEqual([]);
   });
 
+  it("강의에 자주 나오는 한국어 낱말은 소리가 닮은 일본어가 있어도 붙이지 않는다", () => {
+    const photo: CueWord = { ja: "写真", reading: "しゃしん", ko: "사진" };
+    const hanja: CueWord = { ja: "漢字", reading: "かんじ", ko: "한자" };
+    expect(findHangulWords("나 자신에게", [photo])).toEqual([]);
+    expect(findHangulWords("두 가지가 있어요", [hanja])).toEqual([]);
+  });
+
   it("한 낱말을 띄어 받아 적은 것도 빈칸을 건너 이어 찾는다", () => {
     const text = "타마 고는 달걀";
     expect(annotate(text, findHangulWords(text, words))).toBe(
