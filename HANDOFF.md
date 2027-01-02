@@ -6,6 +6,8 @@
 - 연습 문제: 글이 종이책에만 있어 음성 자막에서 문제지를 짠다(`src/lib/ilmuta/exercise.ts`). 60강 모두 화면에 낸다(640d1d9).
 - 두 책 모든 음성을 줄마다 다시 받아 적어 견줬다(도구 `scripts/transcribe/compare.ts`, 결과 `private/compare/`). 일무따 60강, 일문따 예문·읽기 글·강의 설명 56과의 어긋난 줄을 고쳐 `content/transcripts-review/`에 확정(`settled`) 줄로 적었다. 확정한 한국어 줄은 글을 그대로 보인다(소리로 찾은 일본어를 덧붙이지 않는다).
 - 배포 직후 서버는 자막 카드를 새로 만드느라 CPU를 다 쓴다. 운영 점검이 자막 891개를 여덟씩 부르는 동안 화면이 8~19초 걸렸다. 그래서 점검은 자막을 하나씩, 걸린 만큼 쉬며 부른다(`scripts/check-prod.ts`).
+- 회화에서 여러 대사를 이어 읽은 줄은 빠진 앞뒤 대사를 대본에서 채워 보인다(`spoken-part.ts`의 `joinedLines`). 첫마디를 떼고 읽은 줄도 그 대사로 짚는다(`note-marks.ts`의 `saysPart`).
+- 원격 E2E가 드물게 깨진 까닭: service worker가 켜지는 순간 화면을 옮기면 새 화면을 맡지 못한 채 남는다. 화면이 스스로 맡아 달라고 한다(`service-worker-register.tsx`, `public/sw.js`의 `message`).
 - 사용자가 폰에서 들어 봐야 아는 것: 화면이 꺼진 채 강의가 끝날 때 알림음이 나는지.
 
 ## 다음 강을 열었는데 앞 강이 나오던 것 (2027-01-02)
