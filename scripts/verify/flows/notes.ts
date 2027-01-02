@@ -7,10 +7,10 @@ import type { Browser, BrowserContextOptions, Page } from "@playwright/test";
 import {
   type ContextCue,
   cueIndexAt,
-  cueText,
   transcriptCues,
 } from "@/lib/context/cues";
 import { loadContextTranscript } from "@/lib/context/server";
+import { shownText } from "@/lib/context/spoken-part";
 import { loadIlmunta } from "@/lib/ilmunta/load";
 import { lessonTracks } from "@/lib/ilmunta/tracks";
 import { noteTrack } from "@/lib/ilmuta/note-marks";
@@ -42,9 +42,9 @@ interface Moment {
 
 /** 이 줄이 떴을 때 칸에 있어야 할 글. 문장 여럿이면 사이에 뜻이 끼므로 문장마다 */
 function textsOf(cue: ContextCue): string[] {
-  return cue.card?.whole && cue.card.sentences.length > 0
+  return cue.card?.whole && cue.card.sentences.length > 1
     ? cue.card.sentences.map((s) => s.ja)
-    : [cueText(cue)];
+    : [shownText(cue)];
 }
 
 interface Job {

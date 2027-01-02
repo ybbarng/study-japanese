@@ -1,7 +1,8 @@
 // 확인 스크립트(scripts/verify/run.ts)가 화면에서 읽은 값을 판정하는 순수 함수.
 // 브라우저·서버 없이 시험한다(judge.test.ts).
 
-import { cueText, type Transcript, transcriptCues } from "@/lib/context/cues";
+import { type Transcript, transcriptCues } from "@/lib/context/cues";
+import { shownText } from "@/lib/context/spoken-part";
 import { noDrawKind, type PictureStatus } from "@/lib/pictures/no-draw";
 
 export interface Segment {
@@ -21,7 +22,7 @@ export function shownSegments(t: Transcript): Segment[] {
     start: c.start,
     end: c.end,
     lang: c.lang,
-    text: cueText(c),
+    text: shownText(c),
   }));
 }
 

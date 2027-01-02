@@ -174,6 +174,8 @@ function glossedCandidate(seg: Segment, line: ReviewLine): ReviewCandidate[] {
 export interface PreparedReview<T extends Segment> {
   segments: T[];
   candidates: ReviewCandidate[];
+  /** 강사의 한국어 말이라고 정한 줄(settled)의 시작 시각. 일본어 낱말과 소리가 닮아도(가방/かばん) 카드를 붙이지 않는다 */
+  settledKorean: Set<number>;
   /** 한국어 줄로 돌린 줄(korean-noise의 숨긴 줄, 자리말 문형 설명인 other 포함) */
   korean: number;
   /** 한국어 줄의 받아쓰기 오타를 고친 줄(kind: korean) */
@@ -217,6 +219,7 @@ export function prepareReview<T extends Segment>(
   const out: PreparedReview<T> = {
     segments,
     candidates: [],
+    settledKorean: new Set(),
     korean: 0,
     koreanFixed: 0,
     dropped: 0,
@@ -240,6 +243,8 @@ export function prepareReview<T extends Segment>(
       if (HANGUL.test(corrected) || (line.settled && corrected !== "")) {
         out.koreanFixed++;
         next.push({ ...seg, text: corrected, lang: "ko" });
+        if (line.settled && !JAPANESE.test(corrected))
+          out.settledKorean.add(seg.start);
         // 「일본어 (뜻)」 꼴이면 일본어 카드로 올릴지도 본다(올리지 않으면 이 한국어 줄 그대로)
         out.candidates.push(...glossedCandidate(seg, line));
       } else next.push(seg);

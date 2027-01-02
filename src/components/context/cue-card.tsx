@@ -5,7 +5,13 @@ import { cn } from "@/lib/cn";
 import type { CueSentence } from "@/lib/context/cards";
 import { cuePictureWords } from "@/lib/context/cue-pictures";
 import { type ContextCue, cueText, cueUnsure } from "@/lib/context/cues";
-import { outside, spokenPart, type TextRange } from "@/lib/context/spoken-part";
+import {
+  outside,
+  spokenMeanings,
+  spokenPart,
+  spokenWords,
+  type TextRange,
+} from "@/lib/context/spoken-part";
 
 // 자막 구간 하나를 그리는 조각. 소책자 문장과 구간 전체를 맞췄으면 받아 적은 글 대신 정확한 소책자 글을
 // 읽는 법·뜻과 함께 크게 보이고(CueHeadline), 일부만 맞췄으면 받아 적은 글 아래에 소책자 문장을 붙인다
@@ -95,6 +101,7 @@ function Ruby({ s, part = null }: { s: CueSentence; part?: TextRange | null }) {
       {s.ruby.map((seg, i) => {
         const from = at;
         at += seg.text.length;
+        if (part?.only && outside(part, from, at)) return null;
         return seg.reading ? (
           <ruby
             // biome-ignore lint/suspicious/noArrayIndexKey: 글 조각 차례가 곧 열쇠다
@@ -126,6 +133,7 @@ export function SpokenText({
   if (!part) return <span>{text}</span>;
   const a = Math.min(text.length, Math.max(0, part.start - from));
   const b = Math.min(text.length, Math.max(a, part.end - from));
+  if (part.only) return <span>{text.slice(a, b)}</span>;
   return (
     <span>
       {a > 0 ? <span className={UNSPOKEN}>{text.slice(0, a)}</span> : null}
@@ -151,10 +159,11 @@ export function CueHeadline({
   detail: boolean;
 }) {
   const ja = cue.lang === "ja";
-  if (detail && cue.card && leads(cue))
+  if (detail && cue.card && leads(cue)) {
+    const meanings = spokenMeanings(cue);
     return (
       <span className="block">
-        {cue.card.sentences.map((s) => (
+        {cue.card.sentences.map((s, i) => (
           <span key={s.ja} className="mt-1 block first:mt-0">
             <span
               className={cn(
@@ -164,9 +173,9 @@ export function CueHeadline({
             >
               <Ruby s={s} part={spokenPart(cue)} />
             </span>
-            {s.ko ? (
+            {meanings[i] ? (
               <span className={cn("block text-ink-soft", KO_SIZE[size])}>
-                {s.ko}
+                {meanings[i]}
               </span>
             ) : fromTranscript(cue) ? (
               <NoMeaning />
@@ -176,6 +185,7 @@ export function CueHeadline({
         {fromTranscript(cue) ? <TranscriptNote cue={cue} /> : null}
       </span>
     );
+  }
   // 교재와 맞추지 못한 일본어 줄은 받아쓰기라 틀릴 수 있다: 작고 흐리게, 지금 줄이면 알림을 붙인다.
   // 원문이 없는 오디오에서 일본어로 볼 만한 줄(noBookText)은 잡음과 갈리게 조금 진하게, 뜻이 없다고 알린다
   if (cueUnsure(cue)) {
@@ -227,7 +237,7 @@ export function CuePictureStrip({
   cue: ContextCue;
   chips?: boolean;
 }) {
-  const words = cuePictureWords(cue.card, chips);
+  const words = spokenWords(cue, cuePictureWords(cue.card, chips));
   if (words.length === 0) return null;
   return (
     <ul
@@ -257,7 +267,9 @@ export function CueExtras({ cue }: { cue: ContextCue }) {
   if (!card) return null;
   const sentences = leads(cue) ? [] : card.sentences;
   // 낱말 누르기(분석이 있는 소책자 문장만, 강 화면 안에서만 그린다)
-  const taps = <CueWordTaps sentences={tapSentencesOf(cue)} />;
+  const taps = (
+    <CueWordTaps sentences={tapSentencesOf(cue)} part={spokenPart(cue)} />
+  );
   const pictures = <CuePictureStrip cue={cue} chips={false} />;
   if (sentences.length === 0 && card.words.length === 0)
     return (
@@ -290,7 +302,7 @@ export function CueExtras({ cue }: { cue: ContextCue }) {
         </div>
       ) : null}
       {pictures}
-      <CueChipList words={card.words} />
+      <CueChipList words={spokenWords(cue, card.words)} />
     </div>
   );
 }

@@ -10,7 +10,11 @@ import {
   type Transcript,
   transcriptCues,
 } from "@/lib/context/cues";
-import { spokenPart } from "@/lib/context/spoken-part";
+import {
+  shownText,
+  spokenMeanings,
+  spokenPart,
+} from "@/lib/context/spoken-part";
 import { asidesAt } from "@/lib/ilmuta/lecture-asides";
 import { usePlaybackClock, usePositionOf } from "@/lib/player/clock";
 import { resolveLoopCue } from "@/lib/player/cue-loop";
@@ -96,7 +100,7 @@ export function LectureContext({
     const now = v.at >= 0 && v.at !== v.held ? cues[v.at] : null;
     const meaning =
       held?.card?.whole && held.card.sentences.length > 0
-        ? held.card.sentences.map((s) => s.ko).join(" ")
+        ? spokenMeanings(held).join(" ")
         : null;
     const aside = asidesAt(book, item, pos).length > 0;
     // 세 줄 자리를 늘 비워 두어 자막이 바뀌거나 잠깐 비어도 아래 교재 글이 밀리지 않는다. 더 긴 자막은
@@ -141,7 +145,7 @@ export function LectureContext({
             ) : null}
             {now ? (
               <p data-current-cue className="text-ink-soft">
-                {cueText(now)}
+                {shownText(now)}
               </p>
             ) : null}
           </div>
@@ -241,7 +245,7 @@ export function LectureContext({
                   // 한국어 말로 적힌 줄에도 소책자 문장이 맞은 것이 있어 읽는 법·뜻까지 그린다
                   <CueHeadline cue={current} size="list" detail />
                 ) : (
-                  cueText(current)
+                  shownText(current)
                 )}
               </button>
             ) : null}
@@ -262,7 +266,10 @@ export function LectureContext({
           {/* 큰 글은 "다시 듣기" 단추 안이라, 분석 있는 문장은 낱말 단추 줄을 따로 둔다 */}
           {held && !full ? (
             <>
-              <CueWordTaps sentences={tapSentencesOf(held)} />
+              <CueWordTaps
+                sentences={tapSentencesOf(held)}
+                part={spokenPart(held)}
+              />
               <CuePictureStrip cue={held} />
             </>
           ) : null}
@@ -393,10 +400,8 @@ function usualLetters(cues: ContextCue[]): number {
 }
 
 function headlineLetters(cue: ContextCue): number {
-  const meaning = cue.card?.whole
-    ? cue.card.sentences.map((s) => s.ko).join("")
-    : "";
-  return cueText(cue).length + meaning.length;
+  const meaning = cue.card?.whole ? spokenMeanings(cue).join("") : "";
+  return shownText(cue).length + meaning.length;
 }
 
 function sizeFor(letters: number, place: keyof typeof HEADLINE_LIMIT): CueSize {
@@ -431,7 +436,7 @@ function Dim({
         {tag}
       </span>
       <span lang={cue.lang} className={cn("min-w-0", !wrap && "truncate")}>
-        {cueText(cue)}
+        {shownText(cue)}
       </span>
     </button>
   );

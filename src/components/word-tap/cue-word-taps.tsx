@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/cn";
+import { outside, type TextRange } from "@/lib/context/spoken-part";
 import { isTapToken } from "@/lib/word-tap/tokens";
 import { useWordTap } from "./word-tap-provider";
 
@@ -9,7 +10,14 @@ import { useWordTap } from "./word-tap-provider";
  * 낱말을 바로 누를 수 없으므로, 분석이 있는 문장은 낱말을 따로 늘어놓아 누르게 한다.
  * 공급자 밖(전역 재생 화면)이나 분석이 없는 문장은 그리지 않는다.
  */
-export function CueWordTaps({ sentences }: { sentences: readonly string[] }) {
+export function CueWordTaps({
+  sentences,
+  part,
+}: {
+  sentences: readonly string[];
+  /** 말한 문장만 보이는 줄이면 그 자리(나머지 문장의 낱말은 늘어놓지 않는다) */
+  part: TextRange | null;
+}) {
   const tap = useWordTap();
   if (!tap) return null;
   const rows = sentences.flatMap((ja) => {
@@ -18,6 +26,10 @@ export function CueWordTaps({ sentences }: { sentences: readonly string[] }) {
     return tokens ? [{ ja, tokens }] : [];
   });
   if (rows.length === 0) return null;
+  const unspoken = (tokens: { surface: string }[], i: number) => {
+    const from = tokens.slice(0, i).reduce((n, t) => n + t.surface.length, 0);
+    return !!part?.only && outside(part, from, from + tokens[i].surface.length);
+  };
   return (
     <div className="mt-3 flex flex-col gap-2">
       {rows.map(({ ja, tokens }) => (
@@ -27,7 +39,7 @@ export function CueWordTaps({ sentences }: { sentences: readonly string[] }) {
           className="flex flex-wrap gap-1.5"
         >
           {tokens.map((t, i) =>
-            isTapToken(t) ? (
+            isTapToken(t) && !unspoken(tokens, i) ? (
               // biome-ignore lint/suspicious/noArrayIndexKey: 같은 낱말이 두 번 나올 수 있다
               <li key={i}>
                 <button

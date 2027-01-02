@@ -115,6 +115,23 @@ describe("교정 줄 맞추기(지문)", () => {
     expect(out.mismatched).toBe(0);
   });
 
+  it("강사의 한국어 말로 정한 줄은 일본어 카드를 붙이지 않을 줄로 알린다. 일본어가 섞인 설명은 아니다", () => {
+    const fixed = (start: number, corrected: string) =>
+      line({
+        start,
+        end: start + 1,
+        original: "카메라",
+        corrected,
+        kind: "korean",
+        settled: true,
+      });
+    const out = prepareReview(
+      [ko(1, 2, "카메라"), ko(3, 4, "카메라")],
+      review(fixed(1, "카메라"), fixed(3, "の 뒤에 카메라")),
+    );
+    expect([...out.settledKorean]).toEqual([1]);
+  });
+
   it("교정 파일이 없으면 자막을 그대로 돌려준다", () => {
     expect(prepareReview(segments, null).segments).toBe(segments);
   });

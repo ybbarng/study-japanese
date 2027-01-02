@@ -37,7 +37,9 @@ export function TapSentence({
   const piece = (i: number) => {
     const t = tokens[i];
     const from = tokens.slice(0, i).reduce((n, x) => n + x.surface.length, 0);
-    const dim = outside(part, from, from + t.surface.length) && "opacity-40";
+    const unspoken = outside(part, from, from + t.surface.length);
+    if (unspoken && part?.only) return null;
+    const dim = unspoken && "opacity-40";
     return isTapToken(t) ? (
       <button
         // 같은 낱말이 한 문장에 두 번 나올 수 있어 조각 차례를 열쇠로 쓴다

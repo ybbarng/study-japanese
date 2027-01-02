@@ -155,6 +155,10 @@ export function contextTranscript(
       ? { ...base, noBookText: true }
       : base;
   const cards = source ? buildCards(clean.segments, source) : {};
+  clean.segments.forEach((s, i) => {
+    if (s.lang === "ko" && prepared.settledKorean.has(s.start))
+      delete cards[String(i)];
+  });
   // 한국어 줄에 남은 한글 낱자는 그 강이 다루는 가나·조사로 채우고(못 채우면 가린다),
   // 로마자로 적힌 일본어(조사 no 등)는 가나로 바꾼다
   const lesson =

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { outside, spokenPart } from "./spoken-part";
+import {
+  outside,
+  shownText,
+  spokenMeanings,
+  spokenPart,
+  spokenWords,
+} from "./spoken-part";
 
 // 교재 글이 아니라 모양만 같은 가짜 문장
 const cue = (text: string, ...ja: string[]) => ({
@@ -38,6 +44,60 @@ describe("지금 읽는 조각의 자리", () => {
 
   it("문장 여럿을 이어 읽은 줄은 나누지 않는다", () => {
     expect(spokenPart(cue("山", "山。", "川。"))).toBeNull();
+  });
+});
+
+describe("문장이 여럿인 대사의 한 문장만 말한 줄", () => {
+  // 교재 글이 아니라 모양만 같은 가짜 대사. 한자 읽는 법이 달려 있다
+  const talk = (text: string) => ({
+    kind: "subtitle" as const,
+    start: 0,
+    end: 1,
+    lang: "ja" as const,
+    text,
+    card: {
+      sentences: [
+        {
+          ja: "それは山じゃない。川の。",
+          ko: "그건 산이 아니야. 강 거야.",
+          ruby: [
+            { text: "それは" },
+            { text: "山", reading: "やま" },
+            { text: "じゃない。" },
+            { text: "川", reading: "かわ" },
+            { text: "の。" },
+          ],
+        },
+      ],
+      whole: true,
+      words: [],
+    },
+  });
+
+  it("말하지 않은 문장은 글도 뜻도 보이지 않는다", () => {
+    const cue = talk("それは山じゃない。");
+    expect(shownText(cue)).toBe("それは山じゃない。");
+    expect(spokenMeanings(cue)).toEqual(["그건 산이 아니야."]);
+  });
+
+  it("받아쓰기가 한자를 가나로 적어도 읽는 법으로 찾는다", () => {
+    const cue = talk("かわの");
+    expect(shownText(cue)).toBe("川の。");
+    expect(spokenMeanings(cue)).toEqual(["강 거야."]);
+  });
+
+  it("두 문장을 다 말했으면 다 보인다", () => {
+    const cue = talk("それは山じゃない 川の");
+    expect(shownText(cue)).toBe("それは山じゃない。川の。");
+    expect(spokenMeanings(cue)).toEqual(["그건 산이 아니야. 강 거야."]);
+  });
+
+  it("보이지 않는 문장에만 나오는 낱말 칩은 뺀다", () => {
+    const words = [{ ja: "山" }, { ja: "川" }, { ja: "行く" }];
+    expect(spokenWords(talk("それは山じゃない。"), words)).toEqual([
+      { ja: "山" },
+      { ja: "行く" },
+    ]);
   });
 });
 
