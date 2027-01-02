@@ -84,8 +84,14 @@ export function noteTrack(
 ): NoteTrack {
   if (heard.length === 0) return EMPTY;
   const cues = heard.flatMap(splitCue);
-  if (item === lectureItem(lesson.no))
-    return { marks: lectureMarks(lesson, cues), parts: [] };
+  if (item === lectureItem(lesson.no)) {
+    // 「1단계」 앞은 그날 회화를 맛보기로 들려주는 대목이다. 회화의 한 낱말이 단어와 같아도 짚지 않는다
+    const from = cues.findIndex((c) => /^1단계\.?$/.test(c.text.trim()));
+    return {
+      marks: lectureMarks(lesson, cues.slice(Math.max(0, from))),
+      parts: [],
+    };
+  }
   const example = lesson.examples.find((e) => e.id === item);
   if (example?.kind === "exercise")
     return {
@@ -191,7 +197,7 @@ function lectureScores(cue: ContextCue, lines: LectureLine[]): number[] {
  * 첫마디만 들린 줄은 어느 대답인지 모르므로 여기서 세지 않고 뒤에 오는 문장에 붙인다(withLeads)
  */
 function isAnswerBody(heard: string, ja: string): boolean {
-  const at = ja.search(/[、，]/u);
+  const at = ja.search(/[、，,]/u);
   return at >= 0 && heard !== "" && heard === normalizeJa(ja.slice(at));
 }
 
@@ -413,11 +419,16 @@ function saysPart(
 ): boolean {
   const heard = normalizeJa(cue.text);
   if (heard === "") return false;
-  return (sentenceParts({ ja: s.ja, ko: s.ko ?? "" }) ?? []).some((p) => {
-    const text =
-      cue.lang === "ko" ? p.ko : s.ja.slice(p.range.start, p.range.end);
-    return normalizeJa(text) === heard && agree(text);
-  });
+  const parts = sentenceParts({ ja: s.ja, ko: s.ko ?? "" }) ?? [];
+  const texts = parts.map((p) =>
+    cue.lang === "ko" ? p.ko : s.ja.slice(p.range.start, p.range.end),
+  );
+  // 「응, 별로 재미없어.」의 첫마디를 떼고 뒷부분만 읽은 줄도 그 대사다
+  const whole = cue.lang === "ko" ? (s.ko ?? "") : s.ja;
+  return (
+    texts.some((t) => normalizeJa(t) === heard && agree(t)) ||
+    [whole, ...texts].some((t) => isAnswerBody(heard, t) && agree(t))
+  );
 }
 
 /** 같은 말을 묻고 답하는 대사("시험이 아니었어?" "응, 시험이 아니었어.")를 가르려고 물음이 어긋나면 덜 믿는다 */

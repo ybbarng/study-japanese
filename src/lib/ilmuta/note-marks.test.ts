@@ -310,6 +310,43 @@ describe("회화 Advanced", () => {
     expect(at(track, 14.5)).toMatchObject({ target: "07-4-1-1" });
   });
 
+  it("「저,」를 떼고 뒷부분만 읽은 줄도 그 대사라, 말하는 동안 내 차례로 넘어가지 않는다", () => {
+    const talk: Sentence[] = [
+      { ja: "山はあっちです。", ko: "산은 저쪽입니다.", speaker: "가" },
+      {
+        ja: "ああ、本当に高いですね。すみません。あのう、川はどこですか。",
+        ko: "아아, 정말 높네요. 미안합니다. 저, 강은 어디예요?",
+        speaker: "나",
+      },
+      {
+        ja: "川ですか。こっちです。",
+        ko: "강이요? 이쪽입니다.",
+        speaker: "가",
+      },
+      { ja: "とても近いですね。", ko: "아주 가깝네요.", speaker: "나" },
+    ];
+    const { marks } = noteTrack(
+      {
+        ...LESSON,
+        examples: [example("07-4-2", "conversationAdvanced", talk)],
+      } as typeof LESSON,
+      "07-4-2",
+      cues(
+        [2, talk[0].ja],
+        [8, talk[2].ja],
+        [14, "♪"],
+        [16, "ああ、本当に高いですね。"],
+        [18, "すみません。"],
+        [20, "川はどこですか。"],
+        [26, talk[3].ja],
+      ),
+    );
+    const now = (pos: number) => marks[indexAt(marks, pos)];
+    expect(now(20.5).target).toBe("07-4-2-1");
+    expect(now(20.5).mine).toBeUndefined();
+    expect(now(23)).toMatchObject({ target: "07-4-2-2", mine: true });
+  });
+
   it("바퀴 이름은 학습자가 맡는 사람이다(먼저 말하는 사람이 왼쪽)", () => {
     expect(partLabels(LESSON.examples[3])).toEqual([
       "오른쪽 사람 되어 말하기",
@@ -344,6 +381,18 @@ describe("강의", () => {
   it("문형을 설명하는 동안에는 그 문형 머리를 짚는다", () => {
     expect(at(track, 21).target).toBe("07-3-head-1");
     expect(at(track, 41).target).toBe("07-3-head-2");
+  });
+
+  it("「1단계」 앞에서 맛보기로 들려주는 회화의 낱말은 짚지 않는다", () => {
+    const preview = noteTrack(
+      LESSON,
+      "L07",
+      cues([2, "山"], [5, "1단계"], [8, "山"], [12, "川"]),
+    );
+    expect(preview.marks.map((m) => [m.start, m.target])).toEqual([
+      [8, "07-2-0"],
+      [12, "07-2-1"],
+    ]);
   });
 
   it("설명 중에 앞 낱말이 다시 나와도 위로 되돌아가지 않는다", () => {
