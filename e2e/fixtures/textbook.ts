@@ -249,6 +249,22 @@ const QUIZ_TALK = [
   { ja: "あの川は長い？", ko: "저 강은 길어?", speaker: "A" },
   { ja: "海の前が長い。", ko: "바다 앞이 길어.", speaker: "B" },
 ];
+/** 연습 문제 음성: 글은 교재 자료에 없고 자막에서 문제지를 짠다 */
+export const EXERCISE = { id: "01-5", lesson: 1, seconds: 30 } as const;
+export const EXERCISE_CUES = [
+  { start: 0.5, end: 1.5, text: "연습 문제", lang: "ko" },
+  { start: 2, end: 2.5, text: "1.", lang: "ko" },
+  { start: 3, end: 5, text: "주어진 단어로 만들어 보세요.", lang: "ko" },
+  { start: 6, end: 6.5, text: "보기", lang: "ko" },
+  { start: 7, end: 7.6, text: "山", lang: "ja" },
+  { start: 8.6, end: 9.6, text: "山の前。", lang: "ja" },
+  { start: 11, end: 11.5, text: "1.", lang: "ko" },
+  { start: 12, end: 12.6, text: "川", lang: "ja" },
+  { start: 16, end: 17, text: "川の前。", lang: "ja" },
+  { start: 20, end: 20.5, text: "2.", lang: "ko" },
+  { start: 21, end: 21.6, text: "海", lang: "ja" },
+  { start: 25, end: 26, text: "海の前。", lang: "ja" },
+] as const;
 const QUIZ_WORD_CUES = QUIZ_WORDS.map((w, i) => ({
   start: i * 0.5,
   end: i * 0.5 + 0.4,
@@ -327,6 +343,13 @@ function ilmutaLesson(no: number) {
                   example(NOTE_TALK.id, "conversationBasic", {
                     sentences: NOTE_TALK.lines,
                     durationSec: NOTE_TALK.seconds,
+                  }),
+                ]
+              : []),
+            ...(no === EXERCISE.lesson
+              ? [
+                  example(EXERCISE.id, "exercise", {
+                    durationSec: EXERCISE.seconds,
                   }),
                 ]
               : []),
@@ -449,6 +472,17 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
     }),
   );
 
+  writeFileSync(
+    path.join(contentDir, "transcripts", "ilmuta", `${EXERCISE.id}.json`),
+    JSON.stringify({
+      book: "ilmuta",
+      item: EXERCISE.id,
+      kind: "example",
+      durationSec: EXERCISE.seconds,
+      segments: EXERCISE_CUES,
+    }),
+  );
+
   const quizWords = `${nn(QUIZ_LESSON)}-2`;
   writeFileSync(
     path.join(contentDir, "transcripts", "ilmuta", `${quizWords}.json`),
@@ -498,6 +532,7 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
   const followMp3 = silentMp3(FOLLOW_EXAMPLE.seconds);
   const talkMp3 = silentMp3(TALK_LECTURE.seconds);
   const talkBasicMp3 = silentMp3(NOTE_TALK.seconds);
+  const exerciseMp3 = silentMp3(EXERCISE.seconds);
   const followFile = `${FOLLOW_EXAMPLE.id}.mp3`;
   const files = [
     ...ilmuta.lessons.flatMap((l) => [
@@ -522,9 +557,11 @@ export function writeFakeTextbook(contentDir: string, mediaDir: string) {
             ? followMp3
             : file.endsWith(`/${NOTE_TALK.id}.mp3`)
               ? talkBasicMp3
-              : file.endsWith(`/${talkItem}.mp3`) && book === "ilmuta"
-                ? talkMp3
-                : mp3,
+              : file.endsWith(`/${EXERCISE.id}.mp3`) && book === "ilmuta"
+                ? exerciseMp3
+                : file.endsWith(`/${talkItem}.mp3`) && book === "ilmuta"
+                  ? talkMp3
+                  : mp3,
     );
   }
   // 가나 소리(운영 media/kana처럼 기본·탁음·반탁음 71개). 가나 화면 받아 두기가 모두 받는다

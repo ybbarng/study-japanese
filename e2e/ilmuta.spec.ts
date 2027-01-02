@@ -18,7 +18,8 @@ test("일무따 강 화면에서 강의를 틀면 재생 막대·펼친 재생 �
   await expect.poll(() => audioIsPlaying(page)).toBe(true);
 
   await bar.click();
-  await expect(page.getByText("1 / 5", { exact: true })).toBeVisible();
+  // 시험용 1강은 강의 하나와 예문 다섯(연습 문제까지)
+  await expect(page.getByText("1 / 6", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "접기" }).click();
   await expect(page.getByRole("button", { name: "접기" })).toBeHidden();
 

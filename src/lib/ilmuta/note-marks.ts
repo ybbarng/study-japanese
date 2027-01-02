@@ -6,6 +6,11 @@ import {
   spokenPart,
   type TextRange,
 } from "@/lib/context/spoken-part";
+import {
+  exerciseMarks,
+  exerciseSections,
+  hasExerciseSheet,
+} from "@/lib/ilmuta/exercise";
 import { alignParts, type PartPlace } from "@/lib/player/align-parts";
 import {
   alignSentences,
@@ -86,6 +91,11 @@ export function noteTrack(
   if (item === lectureItem(lesson.no))
     return { marks: lectureMarks(lesson, cues), parts: [] };
   const example = lesson.examples.find((e) => e.id === item);
+  if (example?.kind === "exercise" && hasExerciseSheet(lesson.no))
+    return {
+      marks: exerciseMarks(item, exerciseSections(heard) ?? []),
+      parts: [],
+    };
   if (!example || example.sentences.length === 0) return EMPTY;
   if (example.kind === "words" || example.kind === "patterns")
     return {
