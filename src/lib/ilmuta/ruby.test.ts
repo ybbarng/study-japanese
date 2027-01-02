@@ -67,6 +67,24 @@ describe("문장에 읽는 법 달기", () => {
     ).toEqual([{ text: "会社員", reading: "かいしゃいん" }, { text: "だ" }]);
   });
 
+  it("나라 이름 바로 뒤의 人은 じん으로, 따로 선 人은 ひと로 읽는다", () => {
+    expect(
+      rubySegments("あの人はカナダ人で中国人だ", {
+        人: "ひと",
+        中国: "ちゅうごく",
+      }),
+    ).toEqual([
+      { text: "あの" },
+      { text: "人", reading: "ひと" },
+      { text: "はカナダ" },
+      { text: "人", reading: "じん" },
+      { text: "で" },
+      { text: "中国", reading: "ちゅうごく" },
+      { text: "人", reading: "じん" },
+      { text: "だ" },
+    ]);
+  });
+
   it("사전이 비면 문장 그대로 한 조각이다", () => {
     expect(rubySegments("やあ。", {})).toEqual([{ text: "やあ。" }]);
   });

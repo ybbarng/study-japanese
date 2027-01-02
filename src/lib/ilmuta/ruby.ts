@@ -80,6 +80,9 @@ function pushPlain(out: RubySegment[], text: string) {
   else out.push({ text });
 }
 
+/** 나라 이름 바로 뒤의 人은 ひと가 아니라 じん이다(中国人·カナダ人) */
+const NATIONALITY_BEFORE = /(?:[ァ-ヺー]|[国本湾])$/u;
+
 /** 문장 속에서 사전에 있는 가장 긴 낱말을 앞에서부터 찾아 읽는 법을 단다 */
 export function rubySegments(text: string, glossary: Glossary): RubySegment[] {
   const byFirst = new Map<string, string[]>();
@@ -94,7 +97,10 @@ export function rubySegments(text: string, glossary: Glossary): RubySegment[] {
   let i = 0;
   while (i < text.length) {
     const hit = byFirst.get(text[i])?.find((k) => text.startsWith(k, i));
-    if (hit) {
+    if (hit === "人" && NATIONALITY_BEFORE.test(text.slice(0, i))) {
+      out.push({ text: hit, reading: "じん" });
+      i++;
+    } else if (hit) {
       for (const seg of splitOkurigana(hit, glossary[hit])) {
         if (seg.reading) out.push(seg);
         else pushPlain(out, seg.text);
