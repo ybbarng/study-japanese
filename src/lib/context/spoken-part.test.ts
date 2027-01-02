@@ -88,6 +88,20 @@ describe("문장이 여럿인 대사의 한 문장만 말한 줄", () => {
     expect(spokenMeanings(cue)).toEqual(["강 거야."]);
   });
 
+  it("한 문장의 짧은 토막만 말해도 그 말이 든 문장만 보인다", () => {
+    const cue = talk("それは");
+    expect(shownText(cue)).toBe("それは山じゃない。");
+    expect(spokenMeanings(cue)).toEqual(["그건 산이 아니야."]);
+  });
+
+  it("짧은 토막이 두 문장에 다 들어 있으면 어느 쪽인지 몰라 다 보인다", () => {
+    const ja = "あの山のそばにある木。あの川のそばにある家。";
+    const cue = talk("そば");
+    cue.card.sentences[0].ja = ja;
+    cue.card.sentences[0].ruby = [{ text: ja }];
+    expect(shownText(cue)).toBe(ja);
+  });
+
   it("두 문장을 다 말했으면 다 보인다", () => {
     const cue = talk("それは山じゃない 川の");
     expect(shownText(cue)).toBe("それは山じゃない。川の。");

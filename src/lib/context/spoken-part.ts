@@ -130,7 +130,12 @@ function spokenSentence(cue: SpokenCue): SentencePart | null {
     heard.length,
     normalizeJa(s.ja.slice(start, end)).length,
   );
-  return 1 - best / length >= MIN_ALIKE ? found : null;
+  if (1 - best / length >= MIN_ALIKE) return found;
+  // 문장의 한 토막만 말해 글자 수가 많이 다르면, 그 말이 든 문장이 하나뿐일 때만 그 문장으로 정한다
+  const holders = (sentenceParts(s) ?? []).filter(({ range }) =>
+    formsOf(s, range.start, range.end).some((f) => f.includes(heard)),
+  );
+  return holders.length === 1 ? holders[0] : null;
 }
 
 /**
