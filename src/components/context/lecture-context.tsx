@@ -313,7 +313,11 @@ export function LectureContext({
           >
             <CueHeadline
               cue={held}
-              size={size === "stage" ? headlineSize(held, "stage") : size}
+              size={
+                size === "stage" || size === "card"
+                  ? headlineSize(held, size)
+                  : size
+              }
               detail
             />
           </button>
@@ -369,6 +373,8 @@ const HEADLINE_LIMIT = {
   full: [20, 34, 70],
   /** PC 가운데 칸 */
   stage: [60, 110, Number.POSITIVE_INFINITY],
+  /** PC 곁칸. 늘 card로 적다가, 아래 「지금 말」을 화면 밖으로 밀 만큼 긴 줄만 작게 */
+  card: [0, 70, Number.POSITIVE_INFINITY],
 } as const;
 
 /**
